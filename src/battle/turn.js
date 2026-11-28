@@ -195,20 +195,8 @@ function resolveTurnActions() {
     addMessage(battlePetName(pet) + reason, "action", battlePetSide(pet));
   }
   // 双方空过也走完整回合管线，持续效果和计时均正常推进。
-  var pPrio = pAction?.kind === "switch" ? 8 : pSkill ? (pSkill.dimoFastThrough >= gameState.turnCount ? 12 : player.priorityOverride ?? pSkill.priority ?? 8) : 0;
-  var aPrio = aSkill ? (aSkill.dimoFastThrough >= gameState.turnCount ? 12 : ai.priorityOverride ?? aSkill.priority ?? 8) : 0;
-  // 迷雾天气：幽灵系技能先手值+1
-  if (gameState.weather === "mist") {
-    if (pSkill && getEffectiveSkillElement(player, pSkill.element) === "ghost") pPrio += 1;
-    if (aSkill && getEffectiveSkillElement(ai, aSkill.element) === "ghost") aPrio += 1;
-  }
-  // 梦境环境：清翎覆尘出招速度反转为后手-7（先手+7→后手-7）
-  if (gameState.field === "dream") {
-    if (pSkill && pSkill.id === "sk_qy_1") pPrio = 1;
-    if (aSkill && aSkill.id === "sk_qy_1") aPrio = 1;
-  }
-  if (pSkill) pPrio -= pSkill.qingnianPriorityLoss || 0;
-  if (aSkill) aPrio -= aSkill.qingnianPriorityLoss || 0;
+  var pPrio = pAction?.kind === "switch" ? 8 : pSkill ? getEffectiveSkillPriority(player, pSkill) : 0;
+  var aPrio = aSkill ? getEffectiveSkillPriority(ai, aSkill) : 0;
   if (pSkill) pAction.effectivePriority = pPrio;
   if (aSkill) aAction.effectivePriority = aPrio;
   

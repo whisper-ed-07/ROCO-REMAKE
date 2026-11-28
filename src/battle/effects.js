@@ -303,9 +303,11 @@ function resolveCreationStage(owner, opponent, stage, ctx) {
     gainPP(owner, owner.skills[0], Infinity, "sk_cszn", "创世之能·次回合");
   } else {
     const cap = owner.maxHp + (owner.maxHpBonus || 0);
-    if (owner.hp < cap * 0.3) ctx.doHeal(owner, Math.floor((cap - owner.hp) * 0.7));
-    const skill = owner.skills.find(item => item.id === "sk_cszn");
-    if (skill) setSkillPP(owner, skill, 0, "清空自身 PP", "创世之能·末回合", "当前精力 " + owner.hp + "/" + cap);
+    if (owner.hp < cap * 0.3) {
+      ctx.doHeal(owner, Math.floor((cap - owner.hp) * 0.7));
+      const skill = owner.skills.find(item => item.id === "sk_cszn");
+      if (skill) setSkillPP(owner, skill, 0, "清空自身 PP", "创世之能·末回合", "当前精力 " + owner.hp + "/" + cap);
+    }
   }
 }
 
@@ -382,6 +384,14 @@ function setSkillElement(pet, source, element, turns) {
   const effects = pet.skillElementEffects ||= new Map();
   effects.delete(source);
   effects.set(source, { element, throughTurn: gameState.turnCount + turns - 1 });
+}
+
+function getEffectiveSkillPriority(pet, skill, forecastTurn) {
+  const turn = forecastTurn ?? gameState.turnCount;
+  let priority = skill.dimoFastThrough >= turn ? 12 : pet.priorityOverride ?? skill.priority ?? 8;
+  if (gameState.weather === "mist" && getEffectiveSkillElement(pet, skill.element, forecastTurn) === "ghost") priority++;
+  if (gameState.field === "dream") priority = skill.dreamPriority ?? priority;
+  return priority - (skill.qingnianPriorityLoss || 0);
 }
 
 function getEffectiveSkillElement(pet, baseElement, forecastTurn) {

@@ -3,6 +3,7 @@
 // 覆盖:技能结构 / 宠物结构与引用完整性 / 属性克制表 / 引擎硬编码 id 耦合
 const path = require('path');
 const { loadEngine } = require('./lib/harness');
+const { readGame } = require('./lib/game-assets');
 
 const HTML = path.join(__dirname, '..', 'ROCO REMAKE.html');
 let pass = 0;
@@ -50,6 +51,7 @@ skills.forEach(s => {
   if (typeof s.pp === 'number' && typeof s.maxPp === 'number' && s.pp !== s.maxPp) warn(id + ' pp(' + s.pp + ') != maxPp(' + s.maxPp + ')');
   if (typeof s.accuracy !== 'number' || s.accuracy < 30 || s.accuracy > 100) warn(id + ' 命中率可疑: ' + s.accuracy);
   if (s.priority !== undefined && (typeof s.priority !== 'number' || s.priority < 1 || s.priority > 20)) warn(id + ' 先手值可疑: ' + s.priority);
+  if (s.dreamPriority !== undefined && (!Number.isInteger(s.dreamPriority) || s.dreamPriority < 1 || s.dreamPriority > 20)) bad(id + ' 梦境先手覆盖无效');
   if (s.onUse !== undefined && typeof s.onUse !== 'function') bad(id + ' onUse 不是函数');
   ok();
 });
@@ -106,9 +108,13 @@ let defined = 0, total = 0;
 elemKeys.forEach(a => elemKeys.forEach(d => { total++; if (TYPE_CHART[a] && TYPE_CHART[a][d] !== undefined) defined++; }));
 console.log('  已显式定义 ' + defined + '/' + total + ' 组,其余默认 1 倍');
 
-// ---------- [4] 引擎硬编码 id 耦合(见 AGENTS.md §12) ----------
+// ---------- [4] 战斗引擎中的内置 ID 引用 ----------
 console.log('\n[4] 引擎硬编码引用检查');
-const src = loaded.code;
+const battleDir = path.join(path.dirname(HTML), 'src', 'battle');
+const src = readGame(HTML).scripts
+  .filter(script => path.dirname(script.filename) === battleDir)
+  .map(script => script.content).join('\n');
+if (!src) bad('入口未加载 src/battle 下的战斗脚本');
 function literals(re) {
   const out = new Set();
   (src.match(re) || []).forEach(m => out.add(m.replace(/["']/g, '')));
@@ -118,7 +124,7 @@ const hardSkills = literals(/["']sk_[a-z0-9_]+["']/g);
 const hardPets = literals(/["']pet_[a-z0-9_]+["']/g);
 hardSkills.forEach(id => { if (!allSkillIds.has(id)) bad('引擎引用了不存在的技能 id: ' + id); });
 hardPets.forEach(id => { if (!allPetIds.has(id)) bad('引擎引用了不存在的宠物 id: ' + id); });
-console.log('  硬编码技能引用 ' + hardSkills.size + ' 个,宠物引用 ' + hardPets.size + ' 个');
+console.log('  引用 ' + hardSkills.size + ' 个不同的技能 ID、' + hardPets.size + ' 个不同的宠物 ID（含 AI）');
 
 const bloodlineNames = pets.filter(p => p.bloodline && p.bloodline.name).map(p => p.bloodline.name);
 const namedInEngine = bloodlineNames.filter(n => src.indexOf('"' + n + '"') >= 0 || src.indexOf("'" + n + "'") >= 0);

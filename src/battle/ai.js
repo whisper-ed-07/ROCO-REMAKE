@@ -22,7 +22,7 @@ function chooseSoloSkill(user, target) {
 
   const turn = gameState.turnCount + 1;
   const previous = target.skills.find(skill => skill.id === target.lastUsedSkillId);
-  const targetPriority = predictSkillPriority(target, previous, turn);
+  const targetPriority = previous ? getEffectiveSkillPriority(target, previous, turn) : 8;
   const speedDifference = user.getStat("spd") - target.getStat("spd");
   const maxHp = user.maxHp + (user.maxHpBonus || 0);
   const inverted = user.qinglingInvertThrough >= turn || user.qinglingInvertNext ||
@@ -40,15 +40,6 @@ function chooseSoloSkill(user, target) {
   return best;
 }
 
-function predictSkillPriority(pet, skill, turn) {
-  if (!skill) return 8;
-  const element = getEffectiveSkillElement(pet, skill.element, turn);
-  let priority = skill.dimoFastThrough >= turn ? 12 : pet.priorityOverride ?? skill.priority ?? 8;
-  if (gameState.weather === "mist" && element === "ghost") priority++;
-  if (gameState.field === "dream" && skill.id === "sk_qy_1") priority = 1;
-  return priority - (skill.qingnianPriorityLoss || 0);
-}
-
 function soloStatusCanHelp(pet, status) {
   if (!status || hasStatusImmunity(pet, status) || pet.status === status) return false;
   if (status === "poison") return !pet.poisoned;
@@ -62,7 +53,7 @@ function scoreSoloSkill(skill, context) {
   const { user, target, turn, maxHp, missingHp, inverted, targetPriority, speedDifference } = context;
   const paid = Math.min(skill.pp, getRequiredPPCost(user, skill, undefined, turn));
   const element = getEffectiveSkillElement(user, skill.element, turn);
-  const priority = predictSkillPriority(user, skill, turn) - targetPriority;
+  const priority = getEffectiveSkillPriority(user, skill, turn) - targetPriority;
   const order = priority || speedDifference;
   const first = gameState.field === "dream" ? order < 0 : order > 0;
   const plan = soloSkillBenefits(skill, context, paid, first);

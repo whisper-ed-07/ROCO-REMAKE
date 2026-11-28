@@ -385,7 +385,13 @@ function createBattleContext() {
       addMessage("环境变更为" + name + "，" + (options.locked ? "锁定 " : "持续 ") + turns + " 回合。", "system");
       return true;
     },
-    addCritBonus: function(target, amount, turns) { target.critRateBonus = (target.critRateBonus || 0) + amount; var self = this; setTimeout(function() { target.critRateBonus = Math.max(0, (target.critRateBonus || 0) - amount); }, turns * 1000 || 2000); },
+    addCritBonus: function(target, amount, turns = 2) {
+      if (!Number.isFinite(amount) || !Number.isInteger(turns) || turns < 1) return;
+      const turn = gameState.turnCount;
+      target.critRateBonuses = target.critRateBonuses.filter(bonus => bonus.through >= turn);
+      // 结算中施加时计入本回合，开战前施加时从第 1 回合起算。
+      target.critRateBonuses.push({ amount, through: Math.max(1, turn) + turns - 1 });
+    },
     invertHealing: function(target, pct, turns) {
       if (pct > 0) recordAttemptedNegativeEffect(this, target, (ctx, target) => ctx.invertHealing(target, pct, turns));
       target = skillEffectTarget(this, target, "heal");

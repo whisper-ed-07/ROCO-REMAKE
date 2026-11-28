@@ -66,7 +66,7 @@ class BattlePet {
     this.healInvertPct = 0;            // 倒置治疗比例（0-1）
     this.healInvertTurns = 0;         // 倒置治疗剩余回合
     this.statLockedThrough = -1;      // 强化锁定至指定回合
-    this.critRateBonus = 0;            // 暴击率加成（0-1）
+    this.critRateBonuses = [];         // 每笔暴击率加成及最后生效回合
     // === 极影迪莫明念引擎字段 ===
     this.lastDealtDamage = 0;         // 上回合造成伤害总值
     this.outputThisTurn = 0;          // 本回合累计对敌输出（含固伤）
@@ -101,6 +101,10 @@ class BattlePet {
         grantStatusImmunity(this, "创世之能（0 PP）", Infinity, { active: () => creationSkill.pp === 0 });
       }
     }
+  }
+  get critRateBonus() {
+    return Math.max(0, this.critRateBonuses.reduce((sum, bonus) =>
+      bonus.through >= gameState.turnCount ? sum + bonus.amount : sum, 0));
   }
   getStat(stat) {
     var stages = { atk: this.atkStage, def: this.defStage, spatk: this.spatkStage, spdef: this.spdefStage, spd: this.spdStage };

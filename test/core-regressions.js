@@ -21,6 +21,25 @@ function built(e,id,ids) { return new e.api.BattlePet({...e.api.findPet(id),skil
 const qids = ['sk_qy_3','sk_qy_4','sk_qy_5','sk_qy_2'];
 const jids = ['sk_jydm_2','sk_jydm_3','sk_jydm_4','sk_jydm_5'];
 
+test('暴击率加成按战斗回合独立叠加、到期，场下与等待时间不影响期限', () => {
+  const e = env(), a = pet(e, 'a'), reserve = pet(e, 'reserve');
+  const p = pet(e, 'p', skill('crit', (_u, _t, ctx) => {
+    ctx.addCritBonus(reserve, 0.25, 2);
+    ctx.addCritBonus(reserve, 0.125, 1);
+  }));
+  setup(e, p, a);
+  e.api.gameState.playerParty.push(reserve);
+  turn(e, 0, -1);
+  assert.strictEqual(reserve.critRateBonus, 0.375);
+  e.clock.advance(3000);
+  assert.strictEqual(e.api.gameState.turnCount, 1);
+  assert.strictEqual(reserve.critRateBonus, 0.375);
+  turn(e, -1, -1);
+  assert.strictEqual(reserve.critRateBonus, 0.25);
+  turn(e, -1, -1);
+  assert.strictEqual(reserve.critRateBonus, 0);
+});
+
 test('E01 普通回合天气、环境和降华只递减一次', () => {
   const e=env(), p=pet(e,'p'), a=pet(e,'a'); setup(e,p,a);
   Object.assign(e.api.gameState,{weather:'sandstorm',weatherTurns:6,field:'dream',fieldTurns:6,forceSkillElement:'light',forceSkillElementTurns:6}); turn(e);
@@ -513,6 +532,7 @@ for (const [petId, source, name] of [
       assert.ok(p.skillContinuations.has(source));
       turn(e, interrupt ? 1 : -1, interrupt ? 0 : -1);
       assert.equal(p.skillContinuations.has(source), !interrupt);
+      if (source === 'sk_cszn') p.hp = 2000;
       turn(e, 1, -1);
       const messages = e.api.gameState.messages.map(m => m.text);
       assert.equal(messages.some(text => text.includes('带出「' + name + '」第 2')), false);

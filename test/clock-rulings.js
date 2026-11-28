@@ -72,6 +72,28 @@ test('创世吸取按格回复实际扣量，双损包括并列0PP，速度随�
   assert.equal(reserve.creationSpeedSources.size, 1);
 });
 
+test('创世之能末段只在精力严格低于三成时回血并清空本招 PP', () => {
+  for (const hp of [500, 150, 149]) {
+    const { owner, state, sandbox } = fixture(['sk_cszn', 'sk_fthy']);
+    owner.maxHp = owner.hp = 500;
+    owner.skills[1] = { ...owner.skills[1], onUse() {} };
+    const round = slot => {
+      state.pendingPlayerSkill = slot;
+      state.pendingAISkill = -1;
+      sandbox.resolveTurn();
+    };
+    round(0);
+    round(1);
+    const ppBefore = owner.skills[0].pp;
+    assert.ok(ppBefore > 0);
+    owner.hp = hp;
+    round(1);
+    assert.equal(state.turnCount, 3);
+    assert.equal(owner.skills[0].pp, hp < 150 ? 0 : ppBefore);
+    assert.equal(owner.hp, hp < 150 ? 394 : hp);
+  }
+});
+
 test('回溯初始精力与寄生，重衍只恢复一份全队最低总PP快照', () => {
   const { owner, foe, state, build, ctx } = fixture(['sk_cszn', 'sk_nlex', 'sk_fthy']);
   const mirror = build('pet_bmhs', ['sk_cszn', 'sk_nlex', 'sk_fthy']);
