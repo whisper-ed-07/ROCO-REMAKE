@@ -496,6 +496,54 @@ async function test(browserConnection, origin) {
     }
   }
 
+  // 受控回合不启动倒计时或自动推进；用页面时钟越过正常选招期限。
+  for (const [mode, pp] of [['solo', 5], ['developer', 0]]) {
+    await open('/game?controlled=' + mode, '#intro-screen');
+    await inspect(() => click('#intro-screen'));
+    await until(() => inspect(() => !document.querySelector('#intro-screen')), '受控测试前的启动页淡出');
+    await evaluate(`click('#mode-${mode}'); enterBattle();`);
+    await evaluate(`(() => {
+      stopTurnTimer();
+      const player = gameState.playerActive;
+      player.bloodline = null;
+      player.status = 'sleep';
+      player.statusTurns = 2;
+      player.skills = [{ id: 'browser-controlled', name: '受控测试招式', element: 'normal',
+        pp: ${pp}, maxPp: 5, priority: 8, accuracy: 100, power: 0, category: 'status', onUse() {} }];
+      gameState.aiActive.bloodline = null;
+      gameState.aiActive.skills = [{ id: 'browser-controlled-opponent', name: '对手测试招式', element: 'normal',
+        pp: 5, maxPp: 5, priority: 8, accuracy: 100, power: 0, category: 'status', onUse() {} }];
+      window.controlledRealNow = Date.now;
+      renderBattleActions();
+      Date.now = () => controlledRealNow() + 30000;
+    })()`);
+    const checkControlled = () => {
+      eq(get('#battle-pass').textContent, '结束回合', '受控时手动结束回合');
+      eq(document.querySelectorAll('#battle-actions button').length, 1, '受控时只有结束回合可操作');
+      eq(document.querySelector('.skill-btn:enabled'), null, '受控时无法选招');
+      eq(getComputedStyle(get('#turn-timer')).display, 'none', '受控时隐藏倒计时');
+      eq(gameState.turnTimer == null, true, '受控时没有选招计时器');
+    };
+    await inspect(checkControlled);
+    await delay(1300);
+    await evaluate(`eq(gameState.turnCount, 0, '超过自动跳过间隔及选招期限后仍等待玩家'); eq(gameState.playerActive.skills[0].pp, ${pp}, '等待期间不扣 PP');`);
+    await inspect(() => { Date.now = controlledRealNow; click('#battle-pass'); });
+    await until(() => inspect(() => gameState.turnCount === 1 && !gameState.resolvingTurn && !!document.querySelector('#battle-pass')), '受控持续后的下一回合');
+    await inspect(checkControlled);
+    await inspect(() => {
+      eq(gameState.playerActive.status, 'sleep', '首次结束回合后控制仍持续');
+      eq(gameState.aiActive.skills[0].pp, 4, '手动结束后对手完成行动');
+      click('#battle-pass');
+    });
+    await until(() => inspect(() => gameState.turnCount === 2 && !gameState.resolvingTurn && gameState.playerActive.status === null && gameState.turnTimer != null), '控制解除后正常选招');
+    await inspect(() => {
+      eq(getComputedStyle(get('#turn-timer')).display, 'flex', '控制解除后恢复正常倒计时');
+      eq(get('#turn-timer-text').textContent, '20s', '正常倒计时从完整期限开始');
+      eq(gameState.aiActive.skills[0].pp, 3, '第二回合对手完成行动');
+      stopTurnTimer();
+    });
+  }
+
   await size(320);
   await media('light', 'reduce');
   await open('/game?developer-log', '#intro-screen');

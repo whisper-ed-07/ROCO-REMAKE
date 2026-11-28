@@ -89,7 +89,7 @@ function canSubmitPlayerAction() {
 function playerUseSkill(skillIdx) {
   if (!canSubmitPlayerAction() || gameState.waitingForSwitch) return;
   const player = gameState.playerActive;
-  if (!player || player.isFainted()) return;
+  if (!player || player.isFainted() || hasActionBlockingStatus(player)) return;
   const skill = player.skills[skillIdx];
   // 对手先锁定选招，避免读到我方这回合预付后的 PP。
   const opponentMove = gameState.battleMode === "solo" && canSelectSkill(skill)
@@ -109,9 +109,7 @@ function submitPlayerAction(action, opponentMove) {
 
 function stopTurnTimer() {
   clearInterval(gameState.turnTimer);
-  clearTimeout(gameState.autoSkipTimer);
   gameState.turnTimer = null;
-  gameState.autoSkipTimer = null;
   battlePresentation.timerStopped?.();
 }
 
@@ -570,6 +568,10 @@ function hasSwitchLock(pet) {
 }
 
 function canSwitchPet(user) {
+  if (hasActionBlockingStatus(user)) {
+    addMessage(battlePetName(user) + " 处于" + STATUS_LABELS[user.status] + "状态，无法换宠。", "status", battlePetSide(user));
+    return false;
+  }
   if (user.bindTurns > 0) { addMessage(battlePetName(user) + " 受到束缚，无法换宠！", "status", battlePetSide(user)); return false; }
   if (hasSwitchLock(user)) { addMessage(battlePetName(user) + " 受到换宠限制，无法换宠！", "status", battlePetSide(user)); return false; }
   return true;

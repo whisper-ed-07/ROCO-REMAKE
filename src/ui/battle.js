@@ -254,35 +254,48 @@ function showFleeConfirm() {
   ov.addEventListener("click", function(e) { if (e.target === ov) cancel(); });
 }
 
-function renderBattleActions() { if (!canSubmitPlayerAction()) return; var container = document.querySelector("#battle-actions"); if (!container) return; var oldList = container.querySelector(".battle-skill-list"); if (oldList) battleVisual.skillScroll = oldList.scrollLeft; container.innerHTML = ""; var player = gameState.playerActive; if (!player || player.isFainted()) return;
-  // 异常状态可自动跳过；没有可选技能时仍可通过换宠或空过行动。
-  const noAvailableSkill = !player.skills.some(canSelectSkill);
-  if (["sleep", "deep_sleep", "freeze", "fear"].includes(player.status) && !noAvailableSkill) {
-    var reason = (player.status==="sleep"?"正在睡觉":player.status==="deep_sleep"?"正在沉睡":player.status==="freeze"?"被冰冻":player.status==="fear"?"被恐惧":player.status==="paralyze"?"麻痹无法行动":"无法行动");
-    document.querySelector("#battle-actions").innerHTML = "<div style=text-align:center;padding:20px;color:var(--text2);font-size:14px>"+player.name+reason+"<br>自动跳过...</div>";
+function renderBattleActions() {
+  if (!canSubmitPlayerAction()) return;
+  const container = document.querySelector("#battle-actions");
+  if (!container) return;
+  const oldList = container.querySelector(".battle-skill-list");
+  if (oldList) battleVisual.skillScroll = oldList.scrollLeft;
+  container.innerHTML = "";
+  const player = gameState.playerActive;
+  if (!player || player.isFainted()) return;
+  const blocked = hasActionBlockingStatus(player);
+  if (blocked) {
     stopTurnTimer();
-    const battleId = gameState.battleId;
-    gameState.autoSkipTimer = setTimeout(function() {
-      if (!canSubmitPlayerAction() || gameState.battleId !== battleId || gameState.playerActive !== player) return;
-      submitPlayerAction(null);
-    }, 800);
-    return;
+    const reason = document.createElement("div");
+    reason.className = "battle-control-reason";
+    reason.textContent = player.name + "处于" + STATUS_LABELS[player.status] + "状态，本回合无法行动。";
+    container.appendChild(reason);
+  } else {
+    startTurnTimer();
+    const skillList = createBattleSkillList(player);
+    container.appendChild(skillList);
+    skillList.scrollLeft = battleVisual.skillScroll || 0;
   }
-  startTurnTimer();
-  const skillList = createBattleSkillList(player);
   var utilities = document.createElement('div'); utilities.className = 'battle-utility-list';
-  container.appendChild(skillList); container.appendChild(utilities);
-  if (noAvailableSkill) {
-    var pass = document.createElement('button'); pass.className = 'action-btn'; pass.id = 'battle-pass'; pass.textContent = '跳过回合';
-    pass.addEventListener('click', function() { if (canSubmitPlayerAction() && !gameState.waitingForSwitch) submitPlayerAction(null); });
+  container.appendChild(utilities);
+  if (blocked || !player.skills.some(canSelectSkill)) {
+    const pass = document.createElement('button');
+    pass.className = 'action-btn'; pass.id = 'battle-pass'; pass.textContent = blocked ? '结束回合' : '跳过回合';
+    const { battleId, turnCount } = gameState;
+    pass.addEventListener('click', function() {
+      if (!canSubmitPlayerAction() || gameState.waitingForSwitch || gameState.battleId !== battleId ||
+          gameState.turnCount !== turnCount || gameState.playerActive !== player) return;
+      pass.disabled = true;
+      submitPlayerAction(null);
+    });
     utilities.appendChild(pass);
   }
+  if (blocked) return;
   var swBtn = document.createElement('button'); swBtn.className = 'action-btn';
   if (player.bindTurns > 0) { swBtn.textContent = '🔒 束缚中'; swBtn.disabled = true; }
   else if (hasSwitchLock(player)) { swBtn.textContent = '🔒 换宠锁定'; swBtn.disabled = true; }
   else { swBtn.textContent = '↔ 换宠'; swBtn.addEventListener('click', showSwitchPanel); }
   utilities.appendChild(swBtn);
-  skillList.scrollLeft = battleVisual.skillScroll || 0;
 }
 
 function createBattleSkillList(player, locked = false) {
@@ -317,7 +330,9 @@ function createBattleSkillList(player, locked = false) {
   return skillList;
 }
 
-function showSwitchPanel() { if (!canSubmitPlayerAction() || gameState.waitingForSwitch) return; var panel = document.querySelector("#switch-panel"), list = document.querySelector("#switch-list"); if (!panel || !list) return; gameState.waitingForSwitch = true; if (panel.closeLayer) panel.closeLayer(true); prepareLayer(panel, function() { panel.classList.remove("show", "closing"); }); document.querySelector("#switch-cancel").disabled = false; panel.classList.add("show"); list.innerHTML = ""; gameState.playerParty.forEach(function(pet, idx) { if (pet === gameState.playerActive) return; var btn = document.createElement("button"); btn.className = "switch-pet-btn" + (pet.isFainted() ? " fainted" : ""); btn.disabled = pet.isFainted(); var hpPct = Math.max(0, (pet.hp / pet.maxHp) * 100); var hpCls = hpPct < 25 ? " critical" : hpPct < 50 ? " low" : ""; var stBadges = renderAbnormalBadges(pet); btn.innerHTML = '<span class="switch-emoji">' + pet.emoji + '</span><div class="switch-pet-info"><span style="font-weight:700">' + pet.name + ' <span style="font-size: 12px;color:var(--text2)">Lv.' + pet.level + '</span></span><div class="switch-pet-hpwrap"><div class="switch-pet-hpbar"><div class="switch-pet-hpfill' + hpCls + '" style="width:' + hpPct + '%"></div></div><span style="font-size: 12px;color:var(--text2)">' + pet.hp + '/' + pet.maxHp + '</span></div><div class="switch-pet-status">' + stBadges + '</div></div>'; btn.addEventListener("click", function() { playerSwitch(idx); }); list.appendChild(btn); }); }
+function showSwitchPanel() {
+  if (!canSubmitPlayerAction() || gameState.waitingForSwitch || hasActionBlockingStatus(gameState.playerActive)) return;
+  var panel = document.querySelector("#switch-panel"), list = document.querySelector("#switch-list"); if (!panel || !list) return; gameState.waitingForSwitch = true; if (panel.closeLayer) panel.closeLayer(true); prepareLayer(panel, function() { panel.classList.remove("show", "closing"); }); document.querySelector("#switch-cancel").disabled = false; panel.classList.add("show"); list.innerHTML = ""; gameState.playerParty.forEach(function(pet, idx) { if (pet === gameState.playerActive) return; var btn = document.createElement("button"); btn.className = "switch-pet-btn" + (pet.isFainted() ? " fainted" : ""); btn.disabled = pet.isFainted(); var hpPct = Math.max(0, (pet.hp / pet.maxHp) * 100); var hpCls = hpPct < 25 ? " critical" : hpPct < 50 ? " low" : ""; var stBadges = renderAbnormalBadges(pet); btn.innerHTML = '<span class="switch-emoji">' + pet.emoji + '</span><div class="switch-pet-info"><span style="font-weight:700">' + pet.name + ' <span style="font-size: 12px;color:var(--text2)">Lv.' + pet.level + '</span></span><div class="switch-pet-hpwrap"><div class="switch-pet-hpbar"><div class="switch-pet-hpfill' + hpCls + '" style="width:' + hpPct + '%"></div></div><span style="font-size: 12px;color:var(--text2)">' + pet.hp + '/' + pet.maxHp + '</span></div><div class="switch-pet-status">' + stBadges + '</div></div>'; btn.addEventListener("click", function() { playerSwitch(idx); }); list.appendChild(btn); }); }
 
 // ---------- SKILL DETAIL (完整机制展示) ----------
 function renderSkillPassiveTag(skill) {

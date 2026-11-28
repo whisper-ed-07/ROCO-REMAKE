@@ -72,7 +72,7 @@
 | 微灵封体 | `qingling-bloodline` | 全队防御封锁与固有效果例外、入场处理、威力免疫边界、六回合发放印记与离场中止。 |
 | 万念俱灰 | `qingling-power` | 实际威力与首格边界、固定伤害、先手必暴、后手双方治疗、清 PP 遵守免删。 |
 | 封灵千噬 | `qingling-power` | 首段必中与后手效果免疫、连续发动、额外耗 PP 与防控、跟随在场对手、次段物理伤害、末段联动太虚灵威。 |
-| 太虚灵威 | `qingling-pressure` | 首次成功前免删、未命中路径、恐惧失败才加换宠锁、微灵高层斩杀。恐惧与主动换宠的界面差异见下方复查。 |
+| 太虚灵威 | `qingling-pressure` | 首次成功前免删、未命中路径、恐惧失败时施加独立换宠锁、微灵高层斩杀。 |
 | 万古遗恨 | `qingling-pressure` | 迷雾成功与失败、实时万念威力、记录施放双方输出及下一回合治疗当时的对手。 |
 
 ### 清羽
@@ -111,7 +111,7 @@
 
 - 主动换宠占用本回合行动，换宠方保留技能 PP，对手选招按普通规则扣费。换宠固定 8，对手技能带入有效先手值。同值比较换下前宠物的有效速度。梦境反转比较方向。 [开发手册](../AGENTS.md) · [回合排序与换宠执行](../src/battle/turn.js)
 - 普通场地中，先手值 9 的对手技能先打旧宠，先手值 7 的对手技能打新宠。换宠若先完成，进场效果先结算。两者同为 8 时，旧宠速度较高可先换，较低时由旧宠先挨打。梦境探针中，换宠 8 先于技能 9 结算。 [换宠回归](../test/switch-turn-regressions.js)
-- 先行动的对手击倒旧宠时，主动换宠取消，由阵亡流程安排替补。若先手施加换宠锁，则已提交的换宠也会被拦截。引擎按束缚和换宠锁判断主动换宠，控制异常与界面的差异见下文。 [换宠回归](../test/switch-turn-regressions.js) · [操作栏](../src/ui/battle.js)
+- 束缚、换宠锁、冰冻、睡眠、沉睡和恐惧都能阻止主动换宠，行动执行时再次检查。冰冻、睡眠、沉睡和恐惧期间也无法选招，玩家须手动结束回合，期间暂停选招倒计时。驱逐与阵亡替补照常结算。 [换宠回归](../test/switch-turn-regressions.js) · [操作栏](../src/ui/battle.js)
 
 ### 异常、防控与寄生
 
@@ -140,7 +140,7 @@
 | `node test/regression-extras.js` | 29 项通过，覆盖全空 PP、睡眠与沉睡、残念换宠锁、双损和三损等交互。 |
 | `node test/stat-stage-regressions.js` | 6 项通过，覆盖七项等级和同先手时的有效速度。 |
 | `node reviews/2026-11-25-random-team-battles/probes.js` | 复现 Q9，回合末替补的限伤、减伤和治疗倒置各从 3 变 2。光幕加速回到 1。创世之能归档用例后两回合均空过，需用下文步骤带出末段。 |
-| `node reviews/2026-11-25-mechanic-interactions/probes.js` | 复现恐惧界面与引擎换宠权限不一致、逆流历史精力差值偏差，以及双方末位 PP 全空后空过到 40 回合仍继续。 |
+| `node reviews/2026-11-25-mechanic-interactions/probes.js` | 历史探针涵盖逆流历史精力差值偏差，以及双方末位 PP 全空后空过到 40 回合仍继续。 |
 
 ## 第二批核对记录
 
@@ -159,55 +159,8 @@
 
 | 差异 | 设计依据 | 当前表现及复现 |
 | --- | --- | --- |
-| 控制异常隐藏主动换宠 | 太虚灵威原文把换宠限制放在恐惧失败分支。按原文与引擎，恐惧成功本身应允许主动换宠。主动换宠引擎以束缚、换宠锁为阻断条件。 [玩家 TXT](../pets/清灵.txt) · [换宠结算](../src/battle/turn.js) | 有可用招时界面隐藏换宠并在 800 毫秒后空过，技能 PP 为 0 则展示换宠。直接走引擎的主动换宠入口，两种 PP 均可换下。恐惧、睡眠、沉睡、冰冻都复现同样分支。 [操作栏](../src/ui/battle.js) · [长局探针](../reviews/2026-11-25-mechanic-interactions/probes.js) |
 | 创世之能末段无条件清空本招 | 原文将回复精力和清空本招一起放在精力低于 30% 的条件内。 [玩家 TXT](../pets/创世神钟.txt) | 用随机归档探针导出的 `battle` 建立神钟（创世之能、覆体魂衣）对清羽（残念余梦），对手始终空过。按技能格提交 `round(0)`、`round(1)`、`round(1)`。神钟连续三个回合精力为 524、446、380／524，创世 PP 为 2、2、0。结算仅用 30% 限制回复精力。把后两轮改为空过，PP 保持 2，续段未发动。 [探针夹具](../reviews/2026-11-25-random-team-battles/probes.js) · [末段结算](../src/battle/effects.js) |
 | 逆流而行用未截断精力计算固伤 | 原文写「（回溯前后双方精力差值）」。 [玩家 TXT](../pets/创世神钟.txt) | 迪莫带明念记录 598 精力快照，标记结束后当前上限和实际精力均为 548。回溯前后实际精力均为 548，回溯函数仍返回差值 50。 [长局探针](../reviews/2026-11-25-mechanic-interactions/probes.js) · [回溯实现](../src/battle/context.js) |
-
-#### 控制异常换宠复现
-
-从主副本根目录在 PowerShell 执行以下探针。我方前排是携带瞬华若霜的极影迪莫，后备为携带残风临霜的清羽，对手为携带太虚灵威的清灵。探针记录界面是否排定自动空过、换宠按钮是否可用，以及直接提交换宠是否成功。 [战斗夹具](../reviews/2026-11-25-random-team-battles/probes.js) · [DOM 夹具](../test/lib/harness.js)
-
-```powershell
-@'
-const assert = require('node:assert/strict');
-const { battle } = require('./reviews/2026-11-25-random-team-battles/probes.js');
-const { makeEl } = require('./test/lib/harness');
-for (const status of ['fear', 'sleep', 'deep_sleep', 'freeze']) {
-  for (const pp of [1, 0]) {
-    const { api, engine, state, renderActions } = battle(
-      [['pet_jydm', ['sk_jydm_4']], ['pet_qy', ['sk_qy_4']]],
-      [['pet_qingling', ['sk_ql_4']]]
-    );
-    const player = state.playerActive;
-    assert(api.createBattleContext().applyStatus(player, status, { turns: 2 }));
-    player.skills[0].pp = pp;
-    const view = makeEl();
-    const query = engine.document.querySelector;
-    engine.document.querySelector = selector => selector === '#battle-actions' ? view : query(selector);
-    renderActions();
-    const autoPass = view.innerHTML.includes('\u81ea\u52a8\u8df3\u8fc7');
-    const utility = view.children.find(node => node.className === 'battle-utility-list');
-    const switchButton = (utility?.children || []).some(button =>
-      button.textContent.includes('\u6362\u5ba0') && !button.disabled);
-    engine.aiDecideAndResolve = () => {
-      state.pendingAISkill = -1;
-      engine.resolveTurn();
-    };
-    engine.playerSwitch(1);
-    const engineSwitched = state.playerActive === state.playerParty[1];
-    assert.deepEqual([autoPass, switchButton, engineSwitched], [pp > 0, pp === 0, true]);
-    console.log(status, pp, autoPass, switchButton, engineSwitched);
-  }
-}
-'@ | node
-```
-
-| 异常 | 1 PP 的输出 | 0 PP 的输出 |
-| --- | --- | --- |
-| 恐惧 | `fear 1 true false true` | `fear 0 false true true` |
-| 睡眠 | `sleep 1 true false true` | `sleep 0 false true true` |
-| 沉睡 | `deep_sleep 1 true false true` | `deep_sleep 0 false true true` |
-| 冰冻 | `freeze 1 true false true` | `freeze 0 false true true` |
 
 ### 交玩家裁定或复测
 
@@ -221,6 +174,5 @@ for (const status of ['fear', 'sleep', 'deep_sleep', 'freeze']) {
 | Q10 | 逆流终结以实际出招、威力招通过命中判定、还是造成正数威力伤害为门槛？当前基础威力大于零且通过命中判定便可触发，即使威力伤害被免疫。 [结算](../src/battle/turn.js) · [交互复查](../reviews/2026-11-25-mechanic-interactions/README.md) |
 | Q11 | 哪些技能召唤疾风？默认几回合，除了改变清翎覆尘的倒置比例和持续期，还触发哪些效果？相关回归通过手动设定疾风来覆盖分支。 [清羽机制](../pets/清羽.md) · [补充回归](../test/regression-extras.js) |
 | Q12 | 最近 24 回合全队 PP 总量最低的快照并列时，取哪一个回合？当前取时间最早的一份。 [PP 回溯](../src/battle/context.js) |
-| 控制与主动换宠 | 恐惧按太虚灵威原文和现有换宠结算应放行。睡眠、沉睡、冰冻是否也应允许主动换宠？若某项应禁换，是否同时覆盖仍有可用招和全空 PP 两种情况？ [上文复现](#控制异常换宠复现) |
 
 待核对范围从通用目录和四宠列表继续推进。将新增复现与裁定填回对应条目，再更新游戏内说明。 [裁定登记](../OPEN-QUESTIONS.md)

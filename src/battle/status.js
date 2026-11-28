@@ -29,6 +29,10 @@ const STATUS_LABELS = { burn: "烧伤", freeze: "冰冻", paralyze: "麻痹", po
 const STATUS_MESSAGES = { burn: "烧伤了", freeze: "被冰冻了", paralyze: "麻痹了", poison: "中毒了",
   sleep: "睡着了", deep_sleep: "陷入沉睡", fear: "被恐惧了", confuse: "混乱了", bind: "被束缚了", leech_seed: "被寄生种子缠住了" };
 
+function hasActionBlockingStatus(pet) {
+  return ["freeze", "sleep", "deep_sleep", "fear"].includes(pet?.status);
+}
+
 function grantStatusImmunity(pet, source, turns, options = {}) {
   const sources = pet.statusImmunitySources;
   const previous = sources.get(source);

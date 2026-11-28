@@ -1,7 +1,7 @@
 // ---------- TURN TIMER ----------
 var TURN_TIME_LIMIT = 20;
 function startTurnTimer() {
-  if (!canSubmitPlayerAction()) return;
+  if (!canSubmitPlayerAction() || hasActionBlockingStatus(gameState.playerActive)) return;
   if (gameState.turnTimer !== null && gameState.turnTimer !== undefined) {
     renderTurnTimer();
     return;
@@ -27,6 +27,7 @@ function startTurnTimer() {
       gameState.waitingForSwitch = false;
       battlePresentation.switchSelected?.();
     }
+    if (hasActionBlockingStatus(player)) { renderBattleActions(); return; }
     const available = player.skills.filter(canSelectSkill);
     if (!available.length) { submitPlayerAction(null); return; }
     const move = available[Math.floor(Math.random() * available.length)];

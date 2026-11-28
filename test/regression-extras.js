@@ -685,7 +685,7 @@ test('普通睡眠和沉睡均为1至6回合，命中只唤醒普通睡眠', () 
   assert.equal(a.status, null);
 });
 
-test('残念的换宠锁跟随沉睡目标，换下不解除，净化或阵亡解除', () => {
+test('残念的换宠锁跟随沉睡目标，驱逐不解除，净化或阵亡解除', () => {
   const e = env();
   const p = built(e, 'pet_qy', ['sk_qy_3']);
   const old = pet(e, 'old');
@@ -697,7 +697,10 @@ test('残念的换宠锁跟随沉睡目标，换下不解除，净化或阵亡�
   e.api.executeSkillTurn(p, old, p.skills[0], 'player');
   assert.equal(old.status, 'deep_sleep');
   assert.equal(e.sandbox.hasSwitchLock(p), true);
-  e.sandbox.executeSwitchAction({ user: old, incoming: next }, 'ai');
+  assert.equal(e.sandbox.executeSwitchAction({ user: old, incoming: next }, 'ai'), null);
+  assert.equal(state.aiActive, old);
+  assert.equal(e.sandbox.forceSwitchPet(old), next);
+  assert.equal(state.aiActive, next);
   assert.equal(e.sandbox.hasSwitchLock(p), true);
   e.api.createBattleContext().cleanseAbnormalStatuses(old);
   assert.equal(e.sandbox.hasSwitchLock(p), false);

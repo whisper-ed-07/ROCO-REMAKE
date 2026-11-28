@@ -113,7 +113,7 @@ class BattlePet {
   isFainted() { return this.hp <= 0; }
   canAct() {
     // 控制状态即时复查；只缓存麻痹随机数，不能缓存尚未受控时的 true。
-    if (this.isFainted() || this.status === "freeze" || this.status === "sleep" || this.status === "deep_sleep" || this.status === "fear") return false;
+    if (this.isFainted() || hasActionBlockingStatus(this)) return false;
     if (this.status !== "paralyze") return true;
     var turn = gameState.turnCount || 0;
     if (this.__canActTurn === turn && this.__canActValue !== undefined) return this.__canActValue;
@@ -224,7 +224,7 @@ var gameState = {
   screen: "menu", battleMode: "solo", opponentAIId: null, playerParty: [], aiParty: [],
   playerActive: null, aiActive: null,
   messages: [], isPlayerTurn: true,
-  battleOver: false, waitingForSwitch: false, pendingPlayerSkill: null, pendingAISkill: null, pendingPlayerAction: null, resolvingTurn: false, turnTimer: null, autoSkipTimer: null, turnTimeLeft: 0,
+  battleOver: false, waitingForSwitch: false, pendingPlayerSkill: null, pendingAISkill: null, pendingPlayerAction: null, resolvingTurn: false, turnTimer: null, turnTimeLeft: 0,
   selectedTeamIds: [], opponentTeamIds: [],
   turnCount: 0, weather: null, weatherTurns: 0, field: null, fieldTurns: 0, banEffects: null, logFilter: "all", logCollapsed: {},
   wanguHeals: [],      // 万古遗恨施放回合的输出及下一回合的治疗
