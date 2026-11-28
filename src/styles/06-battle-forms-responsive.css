@@ -6,6 +6,16 @@
   grid-template-areas: "weather weather weather" "timer round exit";
   align-items: center; gap: 5px 10px; padding: 0 0 12px; border-bottom: 1px solid var(--border);
 }
+.battle-action-cue {
+  position: sticky; top: max(6px, env(safe-area-inset-top)); z-index: 5; align-self: center;
+  max-width: 100%; min-height: 28px; margin-block: -12px; padding: 3px 12px; border: 1px solid transparent; border-radius: 8px;
+  text-align: center; color: var(--text); font-size: 14px; font-weight: 700; line-height: 20px; overflow-wrap: anywhere; pointer-events: none;
+}
+.battle-action-cue:not(:empty) { background: var(--surface); border-color: var(--gold); box-shadow: var(--shadow); }
+.player-side { --acting-color: var(--accent); }
+.enemy-side { --acting-color: var(--gold); }
+.battle-side .pet-info-card.battle-acting { box-shadow: 0 0 0 2px var(--acting-color), var(--shadow); }
+.pet-sprite.battle-acting::after { background: radial-gradient(ellipse, var(--acting-color), transparent 72%); }
 .turn-indicator { grid-area: round; margin: 0; padding: 3px 10px; background: var(--ui-gold-soft); border: 1px solid var(--border); border-radius: 9px; font-size: 13px; letter-spacing: .5px; font-variant-numeric: tabular-nums; }
 .battle-top .turn-timer { grid-area: timer; }
 .battle-top .flee-btn { grid-area: exit; justify-self: end; }

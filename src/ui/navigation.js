@@ -93,7 +93,7 @@ function showScreen(id) {
   }
   ["skill-detail-overlay", "modal-overlay", "flee-overlay", "skill-limit-overlay"].forEach(removeBodyLayer);
   ["switch-panel", "result-overlay"].forEach(function(key) { var layer = document.getElementById(key); if (layer && layer.closeLayer) layer.closeLayer(true); });
-  if (previous === "battle" && id !== "battle") resetBattleVisual();
+  if (previous === "battle" && id !== "battle") { cancelBattlePlayback(); resetBattleVisual(); }
   gameState.screen = id; app.innerHTML = "";
   switch (id) {
     case "intro": renderIntro(app); break;

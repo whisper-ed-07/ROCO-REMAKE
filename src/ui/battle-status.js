@@ -9,31 +9,41 @@ function enterBattleSprite(sprite) {
   sprite.classList.remove("pet-enter"); void sprite.offsetWidth; sprite.classList.add("pet-enter");
   sprite.finishEnter = battleVisualTask(sprite, motionDuration("--motion-panel", 180), function() { sprite.classList.remove("pet-enter"); sprite.finishEnter = null; });
 }
-function syncBattleIdentity(side, pet) {
+function syncBattleIdentity(side, pet, elementId = pet.element, mode = qingyuBloodlineMode(pet)) {
   var sprite = document.querySelector("#" + side + "-sprite"), info = document.querySelector("#" + side + "-info");
   if (!sprite) return;
-  if (info) syncBattleBloodline(info.querySelector(".battle-bloodline-slot"), pet);
-  if (sprite.visualPet === pet) return;
-  var changed = sprite.visualPet !== undefined;
+  if (info) syncBattleBloodline(info.querySelector(".battle-bloodline-slot"), pet, mode);
+  if (sprite.visualPet === pet && sprite.visualElement === elementId) return;
+  var changed = sprite.visualPet !== undefined && sprite.visualPet !== pet;
   if (sprite.finishHit) sprite.finishHit();
   if (sprite.finishEnter) sprite.finishEnter();
   sprite.classList.remove("hit", "pet-enter"); sprite.textContent = pet.emoji;
   sprite.visualPet = pet;
-  var el = ELEMENTS[pet.element], name = info && info.querySelector(".pet-info-name");
+  sprite.visualElement = elementId;
+  var el = ELEMENTS[elementId] || { name: "无属系", color: "#a6b0c1", bg: "transparent" }, name = info && info.querySelector(".pet-info-name");
   var level = info && info.querySelector(".pet-info-lv"), element = info && info.querySelector(".pet-info-element");
   if (name) name.textContent = pet.name;
   if (level) level.textContent = "Lv." + pet.level;
-  if (info && el) info.style.borderLeft = "3px solid " + el.color;
-  if (element && el) { element.style.background = el.bg; element.style.color = el.color; element.innerHTML = elemIcon(pet.element) + el.name; }
+  if (info) info.style.borderLeft = "3px solid " + el.color;
+  if (element) { element.style.background = el.bg; element.style.color = el.color; element.innerHTML = elemIcon(elementId) + el.name; }
   if (changed) enterBattleSprite(sprite);
 }
-function updateBattleSide(side, pet) {
+function captureBattleSide(pet) {
+  if (!pet) return null;
+  return {
+    pet, hp: pet.hp, maxHp: battleMaxHp(pet), shield: pet.shield, element: pet.element, mode: qingyuBloodlineMode(pet),
+    marks: Object.entries(pet.marks).map(([name, value]) => name + ":" + value).join(" "),
+    status: renderStatusBadges(pet), stages: renderStages(pet)
+  };
+}
+function updateBattleSide(side, view) {
   var bar = document.querySelector("#" + side + "-hp-bar");
-  if (!pet || !bar) return;
-  syncBattleIdentity(side, pet);
+  if (!view || !bar) return;
+  const { pet, hp, maxHp } = view;
+  syncBattleIdentity(side, pet, view.element, view.mode);
   var ghost = bar.parentNode.querySelector(".hp-bar-ghost"), text = document.querySelector("#" + side + "-hp-text");
   var shield = document.querySelector("#" + side + "-shield"), marks = document.querySelector("#" + side + "-marks"), status = document.querySelector("#" + side + "-status");
-  var pct = hpPercent(pet), previous = battleVisual[side], fresh = !previous || previous.pet !== pet;
+  var pct = Math.max(0, Math.min(100, hp / maxHp * 100)), previous = battleVisual[side], fresh = !previous || previous.pet !== pet;
   if (!ghost) { ghost = document.createElement("div"); ghost.className = "hp-bar-ghost"; ghost.style.width = pct + "%"; bar.parentNode.insertBefore(ghost, bar); }
   if (fresh) { bar.style.transition = "none"; ghost.style.transition = "none"; bar.style.width = pct + "%"; ghost.style.width = pct + "%"; void bar.offsetWidth; bar.style.transition = ""; ghost.style.transition = ""; }
   else if (pct !== previous.hp) {
@@ -42,16 +52,16 @@ function updateBattleSide(side, pet) {
     bar.style.width = pct + "%";
   }
   bar.className = "hp-bar-inner" + (pct < 25 ? " critical" : pct < 50 ? " low" : "");
-  if (text) text.textContent = pet.hp + "/" + battleMaxHp(pet);
-  var shieldPct = Math.min(100, pet.shield / battleMaxHp(pet) * 100);
+  if (text) text.textContent = hp + "/" + maxHp;
+  var shieldPct = Math.min(100, view.shield / maxHp * 100);
   if (shield) {
     var fill = shield.querySelector(".shield-bar-inner");
-    if (pet.shield > 0) {
+    if (view.shield > 0) {
       if (shield.finishShield) { shield.finishShield(); shield.finishShield = null; fill = shield.querySelector(".shield-bar-inner"); }
       if (!fill) { shield.innerHTML = '<div class="shield-bar-outer"><div class="shield-bar-inner"></div></div><div class="shield-value"></div>'; fill = shield.querySelector(".shield-bar-inner"); if (fill) fill.style.width = shieldPct + "%"; }
       else if (fresh) { fill.style.transition = "none"; fill.style.width = shieldPct + "%"; void fill.offsetWidth; fill.style.transition = ""; }
       else if (previous.shieldPct !== shieldPct) fill.style.width = shieldPct + "%";
-      var value = shield.querySelector(".shield-value"); if (value) value.textContent = "🛡️" + pet.shield;
+      var value = shield.querySelector(".shield-value"); if (value) value.textContent = "🛡️" + view.shield;
     } else if (fill && fresh) { shield.innerHTML = ""; }
     else if (fill && previous && previous.shield > 0) {
       fill.style.width = "0%";
@@ -59,19 +69,20 @@ function updateBattleSide(side, pet) {
       shield.finishShield = battleVisualTask(shield, motionDuration("--motion-hp", 280), function() { shield.innerHTML = ""; shield.finishShield = null; });
     }
   }
-  if (marks) marks.textContent = Object.keys(pet.marks).length > 0 ? Object.entries(pet.marks).map(function(e) { return e[0] + ":" + e[1]; }).join(" ") : "";
-  if (status) syncBattleStatus(status, pet);
-  battleVisual[side] = { pet: pet, hp: pct, shield: pet.shield, shieldPct };
+  if (marks) marks.textContent = view.marks;
+  if (status) syncBattleStatus(status, pet, view.status);
+  setMarkupIfChanged(document.querySelector("#" + side + "-stages"), view.stages);
+  battleVisual[side] = { pet: pet, hp: pct, shield: view.shield, shieldPct };
 }
 function updateBattleUI() {
-  var p = gameState.playerActive, a = gameState.aiActive;
+  const frame = battlePlayback?.visible;
+  if (battlePlayback && !frame) return;
   if (battleVisual.battleId !== gameState.battleId) { resetBattleVisual(); battleVisual.battleId = gameState.battleId; }
-  updateBattleSide("player", p); updateBattleSide("ai", a);
+  updateBattleSide("player", frame ? frame.player : captureBattleSide(gameState.playerActive));
+  updateBattleSide("ai", frame ? frame.ai : captureBattleSide(gameState.aiActive));
   var msgs = document.querySelector("#battle-messages");
   if (msgs) renderBattleLog();
-  updateBattleHeader();
-  var pSt = document.querySelector("#player-stages"); if (pSt && p) pSt.innerHTML = renderStages(p);
-  var aSt = document.querySelector("#ai-stages"); if (aSt && a) aSt.innerHTML = renderStages(a);
+  updateBattleHeader(frame?.header);
 }
 
 function renderStages(pet) {
@@ -100,8 +111,7 @@ function renderAbnormalBadges(pet) {
   return h;
 }
 
-function syncBattleStatus(node, pet) {
-  const markup = renderStatusBadges(pet);
+function syncBattleStatus(node, pet, markup) {
   const samePet = node.statusPet === pet;
   if (samePet && node.visualMarkup === markup) return;
   const open = new Set();

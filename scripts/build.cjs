@@ -42,6 +42,7 @@ const sourceFiles = [
   'battle/turn.js',
   'ui/bloodline.js',
   'ui/battle-status.js',
+  'ui/battle-playback.js',
   'ui/navigation.js',
   'ui/wiki.js',
   'ui/team-selection.js',

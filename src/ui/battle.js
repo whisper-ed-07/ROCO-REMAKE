@@ -3,7 +3,12 @@ setBattlePresentation({
     document.querySelectorAll("#battle-actions button").forEach(button => { button.disabled = true; });
   },
   awaitingAction() { renderBattleActions(); },
-  roundStarted() { updateBattleHeader(); },
+  inputLocked() { return Boolean(battlePlayback); },
+  roundResolving: beginBattlePlayback,
+  actionResolved: recordBattleAction,
+  roundAborted: cancelBattlePlayback,
+  roundResolved: playBattleRound,
+  roundStarted() { if (!battlePlayback) updateBattleHeader(); },
   timerStopped() {
     const timer = document.querySelector("#turn-timer");
     if (timer) timer.style.display = "none";
@@ -14,22 +19,33 @@ setBattlePresentation({
     else if (panel) panel.classList.remove("show");
   },
   activePetChanged({ reason }) {
+    if (battlePlayback) return;
     if (reason === "voluntary") updateBattleUI();
     else renderBattle(document.querySelector("#app"));
   },
-  elementChanged() { renderBattle(document.querySelector("#app")); },
-  refresh() { updateBattleUI(); },
-  floatText(pet, text, type) { spawnFloatText(pet, text, type); },
+  elementChanged() { if (!battlePlayback) renderBattle(document.querySelector("#app")); },
+  refresh() { if (!battlePlayback) updateBattleUI(); },
+  floatText: presentBattleFloat,
   messageAdded() { scheduleDeveloperBattleLog(); },
   battleEnding() { closeBloodlinePreview(); },
-  battleEnded(playerWin, fled) { showBattleResult(playerWin, fled); }
+  battleEnded(playerWin, fled) {
+    if (battlePlayback && !fled) {
+      battlePlayback.result = [playerWin, fled];
+      const leave = document.querySelector("#flee-btn");
+      if (leave) leave.disabled = true;
+      return;
+    }
+    cancelBattlePlayback();
+    showBattleResult(playerWin, fled);
+  }
 });
 
 function showBattleResult(playerWin, fled) {
   updateBattleUI();
-  if (isDeveloperBattle()) {
-    const leave = document.querySelector("#flee-btn");
-    if (leave) { leave.textContent = "返回主菜单"; leave.title = "返回主菜单"; }
+  const leave = document.querySelector("#flee-btn");
+  if (leave) {
+    leave.disabled = false;
+    if (isDeveloperBattle()) { leave.textContent = "返回主菜单"; leave.title = "返回主菜单"; }
   }
   document.querySelector("#result-overlay").classList.add("show");
   document.querySelector("#result-emoji").textContent = fled ? "" : playerWin ? "\u{1F3C6}" : "\u{1F494}";
@@ -48,11 +64,16 @@ function displayedPercent(node, fallback) {
   }
   var value = parseFloat(node.style.width); return isFinite(value) ? value : fallback;
 }
-function updateBattleHeader() {
+function captureBattleHeader() {
+  const { weather, weatherTurns, field, fieldTurns } = gameState;
+  return { turn: Math.max(1, battleDisplayTurn()), weather, weatherTurns, field, fieldTurns };
+}
+
+function updateBattleHeader(header = captureBattleHeader()) {
   const indicator = document.querySelector("#turn-indicator");
   const weather = document.querySelector("#battle-weather");
   if (indicator) {
-    const label = "第 " + Math.max(1, battleDisplayTurn()) + " 回合";
+    const label = "第 " + header.turn + " 回合";
     if (indicator.textContent !== label) indicator.textContent = label;
   }
   if (!weather) return;
@@ -62,11 +83,27 @@ function updateBattleHeader() {
       value[0] + '</span><span>' + value[1] + '</span><span class="w-turns">' + turns + '回合</span></span>';
   }
   setMarkupIfChanged(weather,
-    slot("天气", "weather", WEATHER_DISPLAY[gameState.weather], gameState.weatherTurns) +
-    slot("环境", "field", FIELD_DISPLAY[gameState.field], gameState.fieldTurns));
+    slot("天气", "weather", WEATHER_DISPLAY[header.weather], header.weatherTurns) +
+    slot("环境", "field", FIELD_DISPLAY[header.field], header.fieldTurns));
+}
+
+function showBattleActionCue(side, text) {
+  var cue = document.querySelector("#battle-action-cue");
+  if (cue) {
+    cue.textContent = text || "";
+    cue.title = text || "";
+  }
+  ["player", "ai"].forEach(function(name) {
+    var sprite = document.querySelector("#" + name + "-sprite");
+    var info = document.querySelector("#" + name + "-info");
+    if (sprite) sprite.classList.toggle("battle-acting", side === name);
+    if (info) info.classList.toggle("battle-acting", side === name);
+  });
 }
 
 function renderBattle(app) {
+  if (battlePlayback && gameState.battleId !== battlePlayback.battleId) cancelBattlePlayback();
+  if (battlePlayback && app.querySelector("#battle-messages")) { updateBattleUI(); return; }
   closeBloodlinePreview();
   var p = gameState.playerActive, a = gameState.aiActive;
   var sameBattle = battleVisual.battleId === gameState.battleId;
@@ -97,6 +134,7 @@ function renderBattle(app) {
       '<div class="turn-timer" id="turn-timer" style="display:none"><span>\u23F3</span><div class="turn-timer-bar"><div class="turn-timer-fill" id="turn-timer-fill" style="width:100%"></div></div><span id="turn-timer-text">20s</span></div>' +
       '<button class="flee-btn" id="flee-btn" title="' + leaveLabel + '">' + (leaveLabel === "逃跑" ? "\u{1F3C3} " : "") + leaveLabel + '</button>' +
     '</div>' +
+    '<div class="battle-action-cue" id="battle-action-cue" role="status" aria-live="polite"></div>' +
     // 双宠对置行：玩家左 / 舞台中 / 敌方右
     '<div class="battle-row">' +
       '<div class="battle-side player-side">' +
@@ -231,33 +269,9 @@ function renderBattleActions() { if (!canSubmitPlayerAction()) return; var conta
     return;
   }
   startTurnTimer();
-  var skillList = document.createElement('div'); skillList.className = 'battle-skill-list';
-  skillList.setAttribute('aria-label', '出战技能，按第一至第四格排列');
+  const skillList = createBattleSkillList(player);
   var utilities = document.createElement('div'); utilities.className = 'battle-utility-list';
   container.appendChild(skillList); container.appendChild(utilities);
-  player.skills.forEach(function(skill, idx) {
-    const element = getEffectiveSkillElement(player, skill.element);
-    const displaySkill = element === skill.element ? skill : { ...skill, element };
-    var el = ELEMENTS[element] || {color: '#a6b0c1',bg: 'transparent'};
-    var prio = getSkillPriority(skill), prioStr = prio > 8 ? '+' + (prio-8) : prio < 8 ? '-' + (8-prio) : '±0';
-    var card = document.createElement('div'); card.className = 'skill-card';
-    var btn = document.createElement('button');
-    const sealed = isSkillSealed(skill, gameState.turnCount + 1);
-    btn.disabled = !canSelectSkill(skill);
-    btn.className = 'skill-btn' + (btn.disabled ? ' no-pp' : '');
-    btn.style.setProperty('--el',el.color);
-    var slotNumber = idx + 1;
-    btn.setAttribute('aria-label', '第' + slotNumber + '格：使用' + skill.name + '，剩余' + skill.pp + 'PP' + (skill.passiveLabel ? '，' + skill.passiveLabel : '') + (sealed ? '，封技' : ''));
-    btn.innerHTML = '<div class="skill-btn-header"><div class="skill-btn-icon" style="background:' + el.bg + '">' + getSkillIcon(displaySkill) + '</div><div class="skill-btn-name">' + escapeHtml(skill.name) + '</div><div class="skill-btn-prio ' + (prio > 8 ? 'fast' : prio < 8 ? 'slow' : 'normal') + '">' + prioStr + '</div></div><div class="skill-btn-body"><span class="skill-power">' + (sealed ? '封技' : skill.power ? '威力 ' + Math.round(getSkillPower(skill,skill.power)*100)/100 : '变化') + '</span>' + renderSkillPassiveTag(skill) + '<span class="skill-pp-info"><span class="' + (skill.pp/skill.maxPp < .3 ? 'pp-empty' : '') + '">' + skill.pp + '</span> / ' + skill.maxPp + ' PP</span></div>';
-    btn.addEventListener('click', function() { btn.classList.add('pressed'); btn.classList.add('selected'); playerUseSkill(idx); });
-    var slot = document.createElement('span');
-    slot.className = 'skill-slot-label skill-order'; slot.textContent = String(slotNumber);
-    slot.setAttribute('aria-hidden', 'true');
-    var info = document.createElement('button'); info.className = 'skill-info'; info.textContent = 'i';
-    info.setAttribute('aria-label', '查看' + skill.name + '的技能详情');
-    info.addEventListener('click', function() { showSkillDetail(displaySkill,info); });
-    card.appendChild(btn); card.appendChild(slot); card.appendChild(info); skillList.appendChild(card);
-  });
   if (noAvailableSkill) {
     var pass = document.createElement('button'); pass.className = 'action-btn'; pass.id = 'battle-pass'; pass.textContent = '跳过回合';
     pass.addEventListener('click', function() { if (canSubmitPlayerAction() && !gameState.waitingForSwitch) submitPlayerAction(null); });
@@ -269,6 +283,38 @@ function renderBattleActions() { if (!canSubmitPlayerAction()) return; var conta
   else { swBtn.textContent = '↔ 换宠'; swBtn.addEventListener('click', showSwitchPanel); }
   utilities.appendChild(swBtn);
   skillList.scrollLeft = battleVisual.skillScroll || 0;
+}
+
+function createBattleSkillList(player, locked = false) {
+  const skillList = document.createElement('div'); skillList.className = 'battle-skill-list';
+  skillList.setAttribute('aria-label', '出战技能，按第一至第四格排列');
+  const turn = battleDisplayTurn();
+  player.skills.forEach(function(skill, idx) {
+    const element = getEffectiveSkillElement(player, skill.element);
+    const displaySkill = element === skill.element ? skill : { ...skill, element };
+    var el = ELEMENTS[element] || {color: '#a6b0c1',bg: 'transparent'};
+    var prio = getSkillPriority(skill), prioStr = prio > 8 ? '+' + (prio-8) : prio < 8 ? '-' + (8-prio) : '±0';
+    var card = document.createElement('div'); card.className = 'skill-card';
+    var btn = document.createElement('button');
+    const sealed = isSkillSealed(skill, turn);
+    const unavailable = sealed || skill.pp <= 0;
+    btn.disabled = locked || unavailable;
+    btn.className = 'skill-btn' + (unavailable ? ' no-pp' : '');
+    btn.style.setProperty('--el',el.color);
+    var slotNumber = idx + 1;
+    btn.setAttribute('aria-label', '第' + slotNumber + '格：使用' + skill.name + '，剩余' + skill.pp + 'PP' + (skill.passiveLabel ? '，' + skill.passiveLabel : '') + (sealed ? '，封技' : ''));
+    btn.innerHTML = '<div class="skill-btn-header"><div class="skill-btn-icon" style="background:' + el.bg + '">' + getSkillIcon(displaySkill) + '</div><div class="skill-btn-name">' + escapeHtml(skill.name) + '</div><div class="skill-btn-prio ' + (prio > 8 ? 'fast' : prio < 8 ? 'slow' : 'normal') + '">' + prioStr + '</div></div><div class="skill-btn-body"><span class="skill-power">' + (sealed ? '封技' : skill.power ? '威力 ' + Math.round(getSkillPower(skill,skill.power)*100)/100 : '变化') + '</span>' + renderSkillPassiveTag(skill) + '<span class="skill-pp-info"><span class="' + (skill.pp/skill.maxPp < .3 ? 'pp-empty' : '') + '">' + skill.pp + '</span> / ' + skill.maxPp + ' PP</span></div>';
+    if (!locked) btn.addEventListener('click', function() { btn.classList.add('pressed'); btn.classList.add('selected'); playerUseSkill(idx); });
+    var slot = document.createElement('span');
+    slot.className = 'skill-slot-label skill-order'; slot.textContent = String(slotNumber);
+    slot.setAttribute('aria-hidden', 'true');
+    var info = document.createElement('button'); info.className = 'skill-info'; info.textContent = 'i';
+    info.setAttribute('aria-label', '查看' + skill.name + '的技能详情');
+    info.disabled = locked;
+    if (!locked) info.addEventListener('click', function() { showSkillDetail(displaySkill,info); });
+    card.appendChild(btn); card.appendChild(slot); card.appendChild(info); skillList.appendChild(card);
+  });
+  return skillList;
 }
 
 function showSwitchPanel() { if (!canSubmitPlayerAction() || gameState.waitingForSwitch) return; var panel = document.querySelector("#switch-panel"), list = document.querySelector("#switch-list"); if (!panel || !list) return; gameState.waitingForSwitch = true; if (panel.closeLayer) panel.closeLayer(true); prepareLayer(panel, function() { panel.classList.remove("show", "closing"); }); document.querySelector("#switch-cancel").disabled = false; panel.classList.add("show"); list.innerHTML = ""; gameState.playerParty.forEach(function(pet, idx) { if (pet === gameState.playerActive) return; var btn = document.createElement("button"); btn.className = "switch-pet-btn" + (pet.isFainted() ? " fainted" : ""); btn.disabled = pet.isFainted(); var hpPct = Math.max(0, (pet.hp / pet.maxHp) * 100); var hpCls = hpPct < 25 ? " critical" : hpPct < 50 ? " low" : ""; var stBadges = renderAbnormalBadges(pet); btn.innerHTML = '<span class="switch-emoji">' + pet.emoji + '</span><div class="switch-pet-info"><span style="font-weight:700">' + pet.name + ' <span style="font-size: 12px;color:var(--text2)">Lv.' + pet.level + '</span></span><div class="switch-pet-hpwrap"><div class="switch-pet-hpbar"><div class="switch-pet-hpfill' + hpCls + '" style="width:' + hpPct + '%"></div></div><span style="font-size: 12px;color:var(--text2)">' + pet.hp + '/' + pet.maxHp + '</span></div><div class="switch-pet-status">' + stBadges + '</div></div>'; btn.addEventListener("click", function() { playerSwitch(idx); }); list.appendChild(btn); }); }

@@ -10,16 +10,20 @@ function decorateMessage(text) {
     .replace(/(\d+)\s*点(伤害|精力)/g, '<b class="n">$1</b> 点$2');
 }
 
-function renderDeveloperBattleLog(list) {
+function visibleBattleLogEnd() {
+  return battlePlayback?.visible?.logEnd ?? gameState.messages.length;
+}
+
+function renderDeveloperBattleLog(list, end) {
   const messages = gameState.messages;
-  if (list.logSource !== messages || list.logCount > messages.length) {
+  if (list.logSource !== messages || list.logCount > end) {
     list.innerHTML = "";
     list.logSource = messages;
     list.logCount = 0;
   }
   let out = "";
   const types = ["action", "damage", "heal", "status", "system", "turn"];
-  for (let i = list.logCount; i < messages.length; i++) {
+  for (let i = list.logCount; i < end; i++) {
     const raw = messages[i];
     const text = typeof raw === "string" ? raw : raw.text;
     const logType = raw.type || classifyMessage(text);
@@ -31,10 +35,10 @@ function renderDeveloperBattleLog(list) {
   }
   if (out) {
     list.insertAdjacentHTML("beforeend", out);
-    list.logCount = messages.length;
+    list.logCount = end;
   }
   const count = document.querySelector("#developer-log-count");
-  if (count) count.textContent = "完整日志 · " + messages.length + " 条";
+  if (count) count.textContent = "完整日志 · " + end + " 条";
 }
 
 function renderBattleLog() {
@@ -43,13 +47,14 @@ function renderBattleLog() {
   var jump = document.querySelector("#log-jump");
   var atBottom = msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 40;
   var prevTop = msgs.scrollTop;
+  const end = visibleBattleLogEnd();
   if (isDeveloperBattle()) {
-    renderDeveloperBattleLog(msgs);
+    renderDeveloperBattleLog(msgs, end);
     msgs.scrollTop = atBottom ? msgs.scrollHeight : prevTop;
     if (jump) jump.hidden = atBottom;
     return;
   }
-  var arr = gameState.messages.slice(-200);
+  var arr = gameState.messages.slice(Math.max(0, end - 200), end);
   var filter = gameState.logFilter || "all";
   var out = "";
   arr.forEach(function(raw) {
@@ -76,7 +81,7 @@ function renderBattleLog() {
 }
 
 function copyBattleLog() {
-  var text = gameState.messages.map(function(m) { return typeof m === "string" ? m : m.text; }).join("\n");
+  var text = gameState.messages.slice(0, visibleBattleLogEnd()).map(function(m) { return typeof m === "string" ? m : m.text; }).join("\n");
   var btn = document.querySelector("#log-copy");
   var done = function() { if (!btn) return; var old = btn.textContent; btn.textContent = "已复制"; setTimeout(function() { btn.textContent = old; }, 1200); };
   var fallback = function() {
@@ -121,11 +126,14 @@ function battleVisualTask(node, duration, cleanup) {
   return finish;
 }
 function spawnFloatText(pet, text, type) {
-  var spriteId = pet === gameState.playerActive ? "#player-sprite" : pet === gameState.aiActive ? "#ai-sprite" : null;
-  if (!spriteId) return;
-  var sprite = document.querySelector(spriteId);
+  const side = pet === gameState.playerActive ? "player" : pet === gameState.aiActive ? "ai" : null;
+  if (!side) return;
+  syncBattleIdentity(side, pet);
+  floatTextOnSprite(side, text, type);
+}
+function floatTextOnSprite(side, text, type) {
+  var sprite = document.querySelector("#" + side + "-sprite");
   if (!sprite) return;
-  syncBattleIdentity(spriteId === "#player-sprite" ? "player" : "ai", pet);
   if (prefersReducedMotion()) return;
   if (type === "dmg") {
     if (sprite.finishHit) sprite.finishHit();

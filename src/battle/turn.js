@@ -83,7 +83,7 @@ function reserveSkillAction(user, skill, turn = gameState.turnCount) {
 }
 
 function canSubmitPlayerAction() {
-  return gameState.isPlayerTurn && !gameState.battleOver && !gameState.resolvingTurn;
+  return gameState.isPlayerTurn && !gameState.battleOver && !gameState.resolvingTurn && !battlePresentation.inputLocked?.();
 }
 
 function playerUseSkill(skillIdx) {
@@ -138,7 +138,11 @@ function resolveTurn() {
   gameState.resolvingTurn = true;
   gameState.isPlayerTurn = false;
   try {
+    battlePresentation.roundResolving?.();
     resolveTurnActions();
+  } catch (error) {
+    battlePresentation.roundAborted?.();
+    throw error;
   } finally {
     gameState.resolvingTurn = false;
     gameState.roundActions = null;
@@ -150,6 +154,7 @@ function resolveTurn() {
     gameState.pendingAISkill = null;
   }
   endTurnCleanup();
+  battlePresentation.roundResolved?.();
 }
 
 function resolveTurnActions() {
@@ -245,10 +250,12 @@ function resolveTurnActions() {
     addMessage("双方本回合没有行动。");
   }
   const firstIncoming = runTurnAction(firstAction, secondPet, firstSide);
+  if (firstAction) battlePresentation.actionResolved?.(firstSide, firstAction, firstIncoming);
   // 主动换宠已完成时，后出手的对手以新上场宠物为目标。
   let secondIncoming = null;
   if (!player.isFainted() && !ai.isFainted()) {
     secondIncoming = runTurnAction(secondAction, firstIncoming || firstPet, secondSide);
+    if (secondAction) battlePresentation.actionResolved?.(secondSide, secondAction, secondIncoming);
   } else if (!gameState.battleOver && secondAction?.kind === "skill") {
     const fainted = player.isFainted() ? player : ai;
     addMessage(battlePetName(secondPet) + " 的「" + secondAction.skill.name + "」未能使出，因为" + battlePetName(fainted) + "已倒下。", "action", secondSide);

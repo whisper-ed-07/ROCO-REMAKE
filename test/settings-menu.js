@@ -115,6 +115,62 @@ function pageSetup() {
     const log = get('#battle-messages');
     return [log.getBoundingClientRect().height, parseFloat(getComputedStyle(log).fontSize)];
   };
+  const selectionReady = turn => get('#turn-indicator').textContent === '第 ' + turn + ' 回合' &&
+    getComputedStyle(get('#turn-timer')).display !== 'none' && !!document.querySelector('.skill-btn:enabled');
+  const startPacedRound = (first, scenario) => {
+    const skills = {};
+    const knockout = scenario === 'knockout';
+    const switching = scenario === 'switch';
+    const hp = side => Number(get('#' + side + '-hp-text').textContent.split('/')[0]);
+    for (const [side, pet] of [['player', gameState.playerActive], ['ai', gameState.aiActive]]) {
+      pet.bloodline = null;
+      const skill = {
+        id: 'browser-paced-' + side, name: (side === 'player' ? '我方' : '对方') + (knockout ? '击倒测试' : '分段招式'),
+        element: 'normal', pp: 5, maxPp: 5, priority: side === first ? 9 : 7,
+        accuracy: 100, power: 0, category: 'status',
+        onUse(user, target, ctx) { ctx.doFixedDamage(target, 15, user, { scaled: true }); }
+      };
+      pet.skills = [skill];
+      skills[side] = skill;
+      if (knockout && side !== first) pet.hp = 15;
+    }
+    const incoming = switching ? new BattlePet({ ...DEFAULT_PETS[1], name: '替换测试宠', bloodline: null }) : null;
+    if (incoming) {
+      incoming.skills = [{ ...skills.player, name: '替换测试招式', pp: 3 }];
+      gameState.playerParty.push(incoming);
+    }
+    updateBattleUI();
+    renderBattleActions();
+    const baseline = { player: hp('player'), ai: hp('ai') };
+    const read = () => ({
+      time: performance.now(), player: hp('player'), ai: hp('ai'),
+      order: [...get('#battle-messages').querySelectorAll('.msg-text')].flatMap(node => Object.keys(skills).filter(side =>
+        node.textContent.includes('使用了「' + skills[side].name + '」'))),
+      turn: get('#turn-indicator').textContent,
+      timer: getComputedStyle(get('#turn-timer')).display === 'none' ? null : get('#turn-timer-text').textContent,
+      skillName: document.querySelector('.skill-btn-name')?.textContent,
+      skillPP: document.querySelector('.skill-pp-info')?.textContent,
+      cue: get('#battle-action-cue').textContent,
+      acting: ['player', 'ai'].filter(side => get('#' + side + '-info').classList.contains('battle-acting')),
+      result: get('#result-overlay').classList.contains('show'),
+      canSelect: !!document.querySelector('.skill-btn:enabled')
+    });
+    const frames = [];
+    const observer = new MutationObserver(() => {
+      const frame = read();
+      const last = frames.at(-1);
+      if (!last || last.cue !== frame.cue || last.canSelect !== frame.canSelect || last.result !== frame.result) frames.push(frame);
+    });
+    observer.observe(get('#app'), { subtree: true, childList: true, attributes: true, characterData: true });
+    const button = get('.skill-btn');
+    button.scrollIntoView({ block: 'center' });
+    const incomingHp = incoming?.hp;
+    if (switching) {
+      click('#battle-actions .action-btn');
+      click('.switch-pet-btn');
+    } else button.click();
+    window.pacedRound = { baseline, skills, frames, observer, button, read, incomingHp };
+  };
   const checkBattleHeader = () => {
     const weather = get('#battle-weather');
     const round = get('#turn-indicator');
@@ -145,7 +201,8 @@ function pageSetup() {
     eq(weather.textContent, '无天气无环境', '场地到期恢复空位');
     eq(JSON.stringify(slots()), initial, '场地到期位置稳定');
   };
-  Object.assign(window, { get, eq, click, root, choice, selected, font, layout, enterBattle, logMetrics, checkBattleHeader });
+  Object.assign(window, { get, eq, click, root, choice, selected, font, layout, enterBattle, logMetrics, checkBattleHeader,
+    selectionReady, startPacedRound });
 }
 
 async function test(browserConnection, origin) {
@@ -163,8 +220,8 @@ async function test(browserConnection, origin) {
       { name: 'prefers-reduced-motion', value: motion }
     ]
   });
-  const size = width => send('Emulation.setDeviceMetricsOverride', {
-    width, height: 800, deviceScaleFactor: 1, mobile: false
+  const size = (width, height = 800) => send('Emulation.setDeviceMetricsOverride', {
+    width, height, deviceScaleFactor: 1, mobile: false
   });
   const open = async (suffix, selector) => {
     const url = origin + suffix;
@@ -341,6 +398,104 @@ async function test(browserConnection, origin) {
   assert.ok(standard[0] >= 300 && adjusted[0] > standard[0], '桌面默认日志至少 300px，扩大设置进一步增加高度');
   assert.ok(adjusted[1] > standard[1], '大号日志使实际文字变大');
 
+  for (const [mode, first, motion] of [
+    ['solo', 'player', 'no-preference'], ['developer', 'ai', 'reduce']
+  ]) {
+    if (mode === 'developer') await size(360, 550);
+    await media('light', motion);
+    await open('/game?paced=' + mode, '#intro-screen');
+    await inspect(() => click('#intro-screen'));
+    await until(() => inspect(() => !document.querySelector('#intro-screen')), '分段回合前的启动页淡出');
+    await evaluate(`click('#mode-${mode}'); enterBattle(); startPacedRound('${first}');`);
+    await until(() => inspect(() => pacedRound.read().order.length === 1), mode + ' 先手画面');
+    await inspect(() => {
+      eq(pacedRound.button.disabled, true, '展示期间禁用已提交的招式');
+      pacedRound.button.click();
+      eq(gameState.turnCount, 1, '展示期间重复点击无法提交下一回合');
+      eq(pacedRound.skills.player.pp, 4, '重复点击只支付一次 PP');
+      eq(pacedRound.skills.ai.pp, 4, '对手只支付一次 PP');
+      if (innerWidth <= 360) {
+        eq(get('.battle-top').getBoundingClientRect().bottom < 0, true, '窄屏已滚动到选招区域');
+        const { top, bottom } = get('#battle-action-cue').getBoundingClientRect();
+        eq(top >= 0 && bottom <= innerHeight, true, '窄屏滚动后仍看得到出招提示');
+      }
+    });
+    await until(() => inspect(() => selectionReady(2)), mode + ' 分段回合结束后可以选招');
+    const { frames, baseline } = await inspect(() => {
+      pacedRound.observer.disconnect();
+      return { frames: pacedRound.frames, baseline: pacedRound.baseline };
+    });
+    const second = first === 'player' ? 'ai' : 'player';
+    const firstFrame = frames.find(frame => frame.order.length === 1);
+    const secondFrame = frames.find(frame => frame.order.length === 2);
+    const readyFrame = frames.find(frame => frame.canSelect);
+    assert.deepEqual(firstFrame?.order, [first], mode + ' 先展示实际先手');
+    assert.equal(firstFrame[first], baseline[first], mode + ' 先手精力尚未受到后手伤害');
+    assert.equal(firstFrame[second], baseline[second] - 15, mode + ' 后手当场显示受到的伤害');
+    assert.deepEqual(secondFrame?.order, [first, second], mode + ' 后手日志按真实顺序追加');
+    assert.equal(secondFrame[first], baseline[first] - 15, mode + ' 后手行动时更新先手精力');
+    for (const [side, frame] of [[first, firstFrame], [second, secondFrame]]) {
+      const label = side === 'player' ? '我方' : '对方';
+      assert.match(frame.cue, new RegExp('^' + label + '.+ · ' + label + '分段招式$'), mode + ' 出招提示包含阵营和招式');
+      assert.deepEqual(frame.acting, [side], mode + ' 高亮当前行动方');
+      assert.equal(frame.skillPP, '4 / 5 PP', mode + ' 行动画面显示选招扣费后的 PP');
+      assert.equal(frame.turn, '第 1 回合', mode + ' 展示时保留当前回合号');
+      assert.equal(frame.timer, null, mode + ' 展示时停止选招倒计时');
+      assert.equal(frame.canSelect, false, mode + ' 展示时不能选招');
+    }
+    // 观察器在 DOM 更新完成后取样，保留一轮渲染的时差。
+    assert.ok(secondFrame.time - firstFrame.time >= 2150, mode + ' 两段行动之间留出约 2.2 秒');
+    assert.equal(readyFrame?.timer, '20s', mode + ' 展示完成后从完整 20 秒开始选招');
+    assert.equal(readyFrame.cue, '', mode + ' 开始选招时清除出招提示');
+    assert.deepEqual(readyFrame.acting, [], mode + ' 开始选招时清除行动高亮');
+    assert.ok(readyFrame.time - secondFrame.time >= 1450, mode + ' 后手行动后留出约 1.5 秒');
+
+    if (mode === 'solo') {
+      await inspect(() => {
+        click('.skill-btn');
+        click('#flee-btn');
+        click('#flee-confirm');
+        enterBattle();
+      });
+      await delay(4000);
+      await inspect(() => {
+        eq(selectionReady(1), true, '展示期间逃跑后，新局仍在等待首回合选招');
+        eq(parseInt(get('#turn-timer-text').textContent, 10) <= 17, true, '已离场的展示不重启新局倒计时');
+        eq(gameState.turnCount, 0, '已离场的展示不进入新局');
+        eq(get('#battle-messages').textContent.includes('分段招式'), false, '新局未显示上一局剩余行动');
+      });
+      await inspect(() => startPacedRound('player', 'switch'));
+      await until(() => inspect(() => selectionReady(2)), '主动换宠回合展示完成');
+      const { frames: [swap, hit], incomingHp } = await inspect(() => {
+        pacedRound.observer.disconnect();
+        return { frames: pacedRound.frames.filter(frame => frame.cue), incomingHp: pacedRound.incomingHp };
+      });
+      assert.match(swap.cue, /^我方.+ · 换上替换测试宠$/, '先手提示主动换宠');
+      assert.equal(swap.player, incomingHp, '新宠先按上场时的精力显示');
+      assert.match(hit.cue, /^对方.+ · 对方分段招式$/, '后手提示对方攻击');
+      assert.equal(hit.player, incomingHp - 15, '后手击中新上场的宠物');
+      for (const frame of [swap, hit]) {
+        assert.equal(frame.skillName, '替换测试招式', '换宠后立即显示新宠的技能卡');
+        assert.equal(frame.skillPP, '3 / 5 PP', '新宠技能卡显示该宠物的 PP');
+        assert.equal(frame.canSelect, false, '展示期间仍无法选招');
+      }
+    } else {
+      await inspect(() => startPacedRound('player', 'knockout'));
+      await until(() => inspect(() => pacedRound.read().result), '先手击倒后显示结算弹窗');
+      const knockout = await inspect(() => {
+        pacedRound.observer.disconnect();
+        return pacedRound.frames;
+      });
+      const result = knockout.find(frame => frame.result);
+      assert.equal(knockout[0].ai, 0, '先手击倒时先显示对方精力归零');
+      assert.equal(knockout[0].result, false, '击倒画面出现时结算弹窗尚未出现');
+      assert.deepEqual(knockout.filter(frame => frame.cue).map(frame => frame.acting), [['player']], '倒下的对手不播放行动');
+      assert.deepEqual(result.order, ['player'], '结果只有我方的实际行动');
+      assert.ok(result.time - knockout[0].time >= 1450 && result.time - knockout[0].time < 2150,
+        '先手击倒后只保留末段阅读时间');
+    }
+  }
+
   await size(320);
   await media('light', 'reduce');
   await open('/game?developer-log', '#intro-screen');
@@ -361,6 +516,9 @@ async function test(browserConnection, origin) {
     eq(gameState.battleMode, 'developer', '测试模式进入实际对战');
     eq(gameState.messages[0].text, '━━━ 战斗开始 ━━━', '保留开局');
     click('.skill-btn');
+  });
+  await until(() => inspect(() => selectionReady(2)), '开发者回合展示完成');
+  await inspect(() => {
     stopTurnTimer();
     eq(gameState.turnCount, 1, '正常选招并结算对手');
     eq(get('#turn-indicator').textContent, '第 2 回合', '双方行动完毕后显示下次选招的回合');
@@ -456,7 +614,9 @@ async function test(browserConnection, origin) {
     eq(attacker.pp, 5, '单机对手低精力时保留攻击 PP');
     eq(heal.pp, 4, '单机真实回合选中治疗招式');
     eq(gameState.aiActive.hp > 70, true, '单机对手实际回复精力');
-
+  });
+  await until(() => inspect(() => selectionReady(2)), '单机治疗回合展示完成');
+  await inspect(() => {
     // 逐招走已生成的技能按钮，验证浏览器解码与换行显示。
     const player = gameState.playerActive;
     for (const pet of DEFAULT_PETS) {
@@ -583,6 +743,10 @@ async function testFileReplacement(connection, gameFile, game) {
     eq(gameState.playerActive.name, '存档宠物', '存档宠物实际出战');
     eq(gameState.playerActive.skills[0].name, '存档招式', '存档技能实际出战');
     click('.skill-btn');
+  });
+  await until(() => inspect(() => selectionReady(2) || !!document.querySelector('#result-overlay.show')),
+    '文件替换后的回合展示完成');
+  await inspect(() => {
     stopTurnTimer();
     eq(gameState.turnCount, 1, '开发者对战完成一回合');
     eq(gameState.messages.some(({ text }) => /^【PP】我方场上.*选招扣费/.test(text)), true, '开发者 PP 日志');

@@ -118,18 +118,20 @@ function showBloodlinePreview(trigger, name, original, ruling) {
   return bloodlinePreview === view ? view : null;
 }
 
-function syncQingyuBloodlineMode(entry, pet) {
+function qingyuBloodlineMode(pet) {
   // 原初血脉没有清念或残脉形态，保持两段名称为中性色。
-  const mode = pet.bloodlineData?.modeEntered ? pet.bloodlineData.mode : "";
+  return pet.bloodlineData?.modeEntered ? pet.bloodlineData.mode : "";
+}
+function syncQingyuBloodlineMode(entry, mode) {
   if (entry.dataset.mode === mode) return;
   entry.dataset.mode = mode;
   entry.setAttribute("aria-label", mode ? "血脉 清念/残脉，当前" + mode : "血脉 清念/残脉");
 }
 
-function syncBattleBloodline(slot, pet) {
+function syncBattleBloodline(slot, pet, mode = qingyuBloodlineMode(pet)) {
   if (!slot) return;
   if (slot.bloodlinePet === pet) {
-    if (slot.qingyuBloodline) syncQingyuBloodlineMode(slot.qingyuBloodline, pet);
+    if (slot.qingyuBloodline) syncQingyuBloodlineMode(slot.qingyuBloodline, mode);
     return;
   }
   slot.bloodlinePet = pet;
@@ -158,7 +160,7 @@ function syncBattleBloodline(slot, pet) {
       value.appendChild(fragment);
     }
     slot.qingyuBloodline = entry;
-    syncQingyuBloodlineMode(entry, pet);
+    syncQingyuBloodlineMode(entry, mode);
   } else {
     value.textContent = name;
   }
