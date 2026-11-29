@@ -373,13 +373,15 @@ async function testWiki({ send }) {
 
   await size(1280, 800);
   await open();
-  await checkArticle('pp-commit', /^选招与技能的 PP$/, /PP是技能的使用资源/);
+  await checkArticle('pp-commit', /^选招与技能的 PP$/, /PP 是技能的使用资源/);
   await selectArticle('switch-turn');
-  await checkArticle('switch-turn', /^主动换宠$/, /出招速度为 8/, true);
-  assert.match((await readArticle()).sections[0].paragraphs[0], /\n\/\/“梦境”环境下，上述规则反转/);
+  await checkArticle('switch-turn', /^主动换宠$/, /先手值固定为 8/, true);
+  assert.match((await readArticle()).sections[0].paragraphs[0], /梦境中优先结算先手值低的动作/);
   await click('#settings-btn');
   await click('#settings-back');
-  await checkArticle('switch-turn', /^主动换宠$/, /出招速度为 8/);
+  await checkArticle('switch-turn', /^主动换宠$/, /先手值固定为 8/);
+  await selectArticle('battle-flow');
+  await checkArticle('battle-flow', /选招倒计时/, /玩家需要点击「结束回合」/, true);
   await selectArticle('turn-order');
   await checkArticle('turn-order', /回合|行动/, /梦境/, true);
   await selectArticle('stat-stages');
