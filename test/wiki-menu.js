@@ -157,6 +157,35 @@ async function testWiki({ send }) {
     if (focus) assert.ok(article.focused, '切换后焦点移到条目标题');
   }
 
+  async function checkElementShortcuts() {
+    const shortcuts = await inspect(() => [...document.querySelectorAll('[data-wiki-shortcut]')].map(button => {
+      const box = button.getBoundingClientRect();
+      return { label: button.textContent, visible: box.width > 0 && box.top >= 0 && box.bottom <= innerHeight };
+    }));
+    assert.deepEqual(shortcuts, [
+      { label: '天气与环境', visible: true },
+      { label: '异常状态', visible: true },
+      { label: '强化项目', visible: true }
+    ], '进入 RRWIKI 即可看到三类战斗元素');
+
+    for (const [group, overview, detail, heading, body, count] of [
+      ['weather', 'weather-and-field', 'weather-rain', /^暴雨$/, /1\.5/, 9],
+      ['statuses', 'abnormal-effects', 'status-sleep', /^睡眠$/, /结束回合/, 12],
+      ['stages', 'stat-stages', 'stage-accuracy', /命中/, /概率|命中率/, 8]
+    ]) {
+      await click('[data-wiki-shortcut="' + group + '"]');
+      await waitForArticle(overview);
+      const selection = await inspect(() => ({
+        category: document.querySelector('#wiki-category').value,
+        pressed: [...document.querySelectorAll('[data-wiki-shortcut][aria-pressed="true"]')].map(button => button.dataset.wikiShortcut),
+        count: document.querySelectorAll('[data-wiki-group]:not([hidden]) [data-wiki-article]').length
+      }));
+      assert.deepEqual(selection, { category: group, pressed: [group], count });
+      await selectArticle(detail);
+      await checkArticle(detail, heading, body, true);
+    }
+  }
+
   function readArticle() {
     return inspect(() => {
       const article = document.querySelector('#wiki-article');
@@ -374,6 +403,9 @@ async function testWiki({ send }) {
   await size(1280, 800);
   await open();
   await checkArticle('pp-commit', /^选招与技能的 PP$/, /PP 是技能的使用资源/);
+  await checkElementShortcuts();
+  await checkLayout(false);
+  await selectCategory('basics', 'pp-commit');
   await selectArticle('switch-turn');
   await checkArticle('switch-turn', /^主动换宠$/, /先手值固定为 8/, true);
   assert.match((await readArticle()).sections[0].paragraphs[0], /梦境中优先结算先手值低的动作/);
@@ -384,8 +416,7 @@ async function testWiki({ send }) {
   await checkArticle('battle-flow', /选招倒计时/, /玩家需要点击「结束回合」/, true);
   await selectArticle('turn-order');
   await checkArticle('turn-order', /回合|行动/, /梦境/, true);
-  await selectArticle('stat-stages');
-  await checkArticle('stat-stages', /强化/, /速度/, true);
+  await selectCategory('statuses', 'abnormal-effects');
   await inspect(selector => document.querySelector(selector).focus(), selectorFor('status-immunity'));
   await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' });
   await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
@@ -411,6 +442,8 @@ async function testWiki({ send }) {
 
   await size(320, 640, true);
   await open();
+  await checkElementShortcuts();
+  await selectCategory('statuses', 'abnormal-effects');
   await selectArticle('status-immunity');
   await checkArticle('status-immunity', /异常|防控/, /寄生/, true);
   await evaluate('window.scrollTo({ top: 0, behavior: "instant" })');

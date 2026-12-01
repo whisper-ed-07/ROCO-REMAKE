@@ -11,6 +11,10 @@ function renderWiki(app) {
   const options = WIKI_GROUPS.map(group =>
     '<option value="' + uiAttr(group.id) + '">' + escapeHtml(group.title) + '</option>'
   ).join("");
+  const shortcuts = WIKI_ELEMENT_GROUPS.map(group =>
+    '<button type="button" data-wiki-shortcut="' + uiAttr(group.id) +
+      '" aria-controls="wiki-directory" aria-pressed="false">' + escapeHtml(group.title) + '</button>'
+  ).join("");
   const contents = WIKI_GROUPS.map(group =>
     '<ul data-wiki-group="' + uiAttr(group.id) + '" hidden>' + group.articles.map(({ id }) =>
       '<li><button type="button" data-wiki-article="' + uiAttr(id) + '" aria-controls="wiki-article">' +
@@ -22,6 +26,8 @@ function renderWiki(app) {
     : '';
   app.innerHTML = '<main class="screen active wiki-screen">' + pageHeader("RRWIKI", "wiki-back") +
     '<div class="wiki-layout"><nav class="wiki-contents" aria-labelledby="wiki-contents-title">' +
+      '<div class="wiki-shortcuts" role="group" aria-labelledby="wiki-elements-title">' +
+        '<div class="wiki-contents-title" id="wiki-elements-title">基础战斗元素</div>' + shortcuts + '</div>' +
       '<label class="wiki-contents-title" id="wiki-contents-title" for="wiki-category">条目目录</label>' +
       '<select id="wiki-category" aria-controls="wiki-directory">' + options + '</select>' +
       '<div class="wiki-directory" id="wiki-directory">' + contents + '</div></nav>' +
@@ -31,6 +37,7 @@ function renderWiki(app) {
       '<button type="button" class="btn btn-secondary wiki-to-contents">返回目录</button></article></div></main>';
 
   const list = app.querySelector(".wiki-contents");
+  const shortcutButtons = [...list.querySelectorAll("[data-wiki-shortcut]")];
   const category = list.querySelector("#wiki-category");
   const directory = list.querySelector("#wiki-directory");
   const directories = [...directory.querySelectorAll("[data-wiki-group]")];
@@ -50,6 +57,9 @@ function renderWiki(app) {
     if (activeDirectory.hidden) {
       category.value = activeDirectory.dataset.wikiGroup;
       directories.forEach(group => { group.hidden = group !== activeDirectory; });
+      shortcutButtons.forEach(button => {
+        button.setAttribute("aria-pressed", String(button.dataset.wikiShortcut === category.value));
+      });
       directory.scrollTop = 0;
     }
     heading.textContent = entry.title;
@@ -67,10 +77,15 @@ function renderWiki(app) {
     app.querySelector("#btn-wiki").focus();
   }
 
-  category.addEventListener("change", () => {
-    const group = WIKI_GROUPS.find(group => group.id === category.value);
+  function showCategory(id) {
+    const group = WIKI_GROUPS.find(group => group.id === id);
     showArticle(entries.get(group.articles[0].id), false);
     heading.scrollIntoView({ block: "nearest", behavior: "instant" });
+  }
+
+  category.addEventListener("change", () => showCategory(category.value));
+  shortcutButtons.forEach(button => {
+    button.addEventListener("click", () => showCategory(button.dataset.wikiShortcut));
   });
   buttons.forEach((button, id) => {
     button.addEventListener("click", () => showArticle(entries.get(id), true));

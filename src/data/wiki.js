@@ -39,26 +39,6 @@ const WIKI_BASIC_ARTICLES = [
     ]
   },
   {
-    id: "status-immunity",
-    title: "异常状态、净化与防控",
-    summary: "净化清除已有的异常，防控阻挡之后施加的异常，两者的范围取决于具体技能或血脉。",
-    sections: [
-      {
-        title: "异常互斥与共存规则",
-        paragraphs: [
-          "同组的不同异常只能保留一种，后施加的异常生效时会覆盖原有异常。\n• 烧伤、冰冻、麻痹、睡眠、沉睡、恐惧和混乱同属一组。\n• 中毒和寄生同属一组。已中毒的宠物若被成功寄生，中毒会被替换。若寄生被免疫，中毒仍然保留。\n• 束缚单独计算，可以与上述两组各一种异常同时存在。"
-        ]
-      },
-      {
-        title: "净化与防控的生效范围",
-        paragraphs: [
-          "净化可清除已经生效的异常，包括寄生和束缚。覆盖全部异常的防控也能挡住寄生和束缚。部分技能或血脉只防指定异常，例如创世神钟携带的创世之能仍有 PP 时，只提供束缚、恐惧、睡眠和冰冻免疫。这招降到 0 PP 后，免疫范围立即扩大到全部异常。",
-          "多个防控来源各自计时。展开战斗状态栏中的防控图标，可查看每个来源能挡哪些异常、还剩几回合。"
-        ]
-      }
-    ]
-  },
-  {
     id: "turn-order",
     title: "回合与行动顺序",
     summary: "双方提交行动后，先比较实际先手值，同值时再比较双方在场宠物的有效速度。",
@@ -74,25 +54,6 @@ const WIKI_BASIC_ARTICLES = [
         title: "通常顺序与梦境顺序",
         paragraphs: [
           "• 通常先手值较高的一方先动。同值时，计入强化、场地和其他速度效果后，速度较高的一方先动。\n• 梦境中先手值较低的一方先动。同值时，速度较低的一方先动。\n• 如果先手值和速度都相同，通常场地与梦境都由我方先行动。"
-        ]
-      }
-    ]
-  },
-  {
-    id: "stat-stages",
-    title: "能力强化等级",
-    summary: "宠物的七项强化各自从 0 级起算，最低 −6 级，最高 +6 级。",
-    sections: [
-      {
-        title: "能力值修正范围",
-        paragraphs: [
-          "物攻、物防、魔攻、魔防和速度会按各自的强化等级计算实际能力值。例如基础速度为 200 的宠物升到速度 +1 级，且没有其他加速或减速时，有效速度为 300。两边先手值相同，就按这类修正后的速度比较。"
-        ]
-      },
-      {
-        title: "命中与闪避等级",
-        paragraphs: [
-          "命中与闪避也有 −6 至 +6 级，并会被统计强化或清除强化的技能计入。当前的命中概率仍由技能面板与该技能的特殊命中规则决定，命中与闪避等级暂不改变概率。"
         ]
       }
     ]
@@ -164,9 +125,16 @@ const WIKI_BASIC_ARTICLES = [
   }
 ];
 
+const WIKI_ELEMENT_GROUPS = [
+  { id: "weather", title: "天气与环境", articles: WIKI_WEATHER_ARTICLES },
+  { id: "statuses", title: "异常状态", articles: WIKI_STATUS_ARTICLES },
+  { id: "stages", title: "强化项目", articles: WIKI_STAGE_ARTICLES }
+];
+
 const WIKI_GROUPS = [
   { id: "basics", title: "战斗基础", articles: WIKI_BASIC_ARTICLES },
-  { id: "battle", title: "伤害、场地与资源", articles: WIKI_BATTLE_ARTICLES },
+  ...WIKI_ELEMENT_GROUPS,
+  { id: "battle", title: "伤害与资源", articles: WIKI_BATTLE_ARTICLES },
   { id: "clock", title: "创世神钟", articles: WIKI_CLOCK_ARTICLES },
   { id: "dimo", title: "极影迪莫", articles: WIKI_DIMO_ARTICLES },
   { id: "qingling", title: "清灵", articles: WIKI_QINGLING_ARTICLES },

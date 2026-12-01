@@ -1,6 +1,6 @@
 # RRWIKI 战斗百科维护目录
 
-首批于 2026-11-27 核对，战斗基线为主副本 `d4f5bb1`。第二批以 `25920f9` 核对，游戏内扩充至 28 篇，分为战斗基础、伤害场地与资源及四只内置宠物。表中以条目 ID 对照实现，第三列跟踪需要继续复查的细分机制。核对依据为玩家最新裁定、宠物 TXT、机制 MD、实现和定向复现。发现差异时，按复现记录交主开发窗口处理。 [游戏内目录](../src/data/wiki.js) · [开发手册](../AGENTS.md) · [协作约定](../COLLAB.md) · [裁定登记](../OPEN-QUESTIONS.md) · [2026-11-25 玩家答复](../reviews/2026-11-24-pet-mechanics/玩家答复-2026-11-25.txt)
+RRWIKI 现有 53 篇条目。目录上方的「基础战斗元素」可直接打开天气与环境、异常状态和强化项目。下表用条目 ID 对照玩家裁定、宠物 TXT、机制 MD、实现和定向复现。发现差异时，按复现记录交主开发窗口处理。 [游戏内目录](../src/data/wiki.js) · [开发手册](../AGENTS.md) · [协作约定](../COLLAB.md) · [裁定登记](../OPEN-QUESTIONS.md) · [2026-11-25 玩家答复](../reviews/2026-11-24-pet-mechanics/玩家答复-2026-11-25.txt)
 
 ## 在开发者模式编辑条目
 
@@ -19,6 +19,7 @@
 - 并列情形用短段或纯文本条目，先后步骤用编号。游戏会保留换行，并按纯文本显示正文。标题和正文使用可直接阅读的文字以及纯文本项目符号。
 - 反复出现的免删、禁回、免疫和上限可集中说一次。若能否回复、成功换宠或触发伤害会改变后续结果，就在条件处明确写出。保留有助于读懂公式的数字示例。
 - 选定技能、实际出招、技能命中分别说明。跨回合效果还应交代何时开始计时、作用于原目标还是当前目标，以及换宠后是否继续。
+- 可单独查阅的战斗元素用游戏内的名称做条目标题。总览写同类规则，单篇交代作用对象、数值、结算时机和常见例外。有必要时用短例子说明玩家会看到什么。
 - 引用玩家 TXT 时保留原文用字、标点和段落。数值、条件和例外对照现行规则，待裁定事项及实现证据放在维护页。
 
 ## 通用机制
@@ -33,6 +34,18 @@
 | 强化与命中 | `stat-stages`、`hit-and-dodge` | 七项等级、能力修正、面板命中、半必中、条件闪避。命中和闪避等级倍率见 Q8。 [能力等级](../src/battle/model.js) · [命中判定](../src/battle/turn.js) · [强化回归](../test/stat-stage-regressions.js) |
 | 异常、净化与防控 | `status-immunity`、`abnormal-effects` | 互斥、净化、防控以及十项异常的精力、行动或换宠影响。 [异常](../src/battle/status.js) · [回合](../src/battle/turn.js) · [防控回归](../test/status-immunity-regressions.js) |
 | 天气与环境 | `weather-and-field` | 暴晒、暴雨、沙暴、冰雹、迷雾、梦境与瞬华，含疾风与清翎的联动。疾风的召唤和独立效果见 Q11。 [场地](../src/battle/weather.js) · [召唤与锁定](../src/battle/context.js) · [场地名称](../src/data/elements.js) |
+
+### 基础战斗元素单篇条目
+
+此批在 `025f53f` 的战斗实现上核对。原总览与防控条目保留 ID，浏览器里已保存的改稿仍可按原 ID 读取。 [条目存储](../src/storage.js)
+
+| 分类 | 条目 ID | 核对入口 |
+| --- | --- | --- |
+| 天气与环境 | `weather-sun`、`weather-rain`、`weather-sand`、`weather-hail`、`weather-mist`、`weather-gale`、`field-dream`、`field-shunhua` | 暴晒、暴雨的伤害倍率，沙暴、冰雹的开场固伤与免疫属系，迷雾的先手与混乱，梦境的行动排序，瞬华的速度、回复和抵抗追加。疾风正文保留已实现的清翎联动，召唤来源、默认时长和独立效果仍见 Q11。 [条目](../src/data/wiki-weather.js) · [场地](../src/battle/weather.js) · [回合与出招](../src/battle/turn.js) · [清羽](../src/pets/qingyu.js) |
+| 异常状态 | `status-burn`、`status-freeze`、`status-paralyze`、`status-sleep`、`status-deep-sleep`、`status-fear`、`status-confuse`、`status-poison`、`status-leech-seed`、`status-bind` | 逐项说明掉血、出招或换宠限制以及解除条件，净化和防控并入同一目录。 [条目](../src/data/wiki-statuses.js) · [状态管理](../src/battle/status.js) · [宠物状态](../src/battle/model.js) · [防控回归](../test/status-immunity-regressions.js) |
+| 强化项目 | `stage-atk`、`stage-def`、`stage-spatk`、`stage-spdef`、`stage-spd`、`stage-accuracy`、`stage-evasion` | 分别说明五项实际能力和两项概率相关的等级。命中与闪避可被计入强化效果，等级目前暂不改变概率，公式见 Q8。 [条目](../src/data/wiki-stages.js) · [能力等级](../src/battle/model.js) · [强化回归](../test/stat-stage-regressions.js) |
+
+普通入口和单文件版均在阻断网络时通过百科浏览测试，覆盖桌面、320 像素窄屏、快捷入口、分类切换与开发者模式编辑。定向战斗回归和探针核对了迷雾两次混乱判定、瞬华的先手治疗及抵抗追伤、普通睡眠与沉睡的唤醒差异、寄生受护盾阻挡时的治疗，以及同先手时速度强化的排序。 [百科浏览测试](../test/wiki-menu.js) · [核心回归](../test/core-regressions.js) · [补充回归](../test/regression-extras.js) · [强化回归](../test/stat-stage-regressions.js)
 
 ## 宠物血脉和技能
 
@@ -101,6 +114,8 @@
 
 ## 首批核对记录
 
+首批于 2026-11-27 核对，战斗基线为 `d4f5bb1`。
+
 ### 选招预扣 PP
 
 - 开发手册及既有变更明确预扣。玩家选招时扣，AI 在该回合行动开始前预扣。PP 大于 0 且该招未被封禁就可提交。若应扣超过剩余值，扣到 0，已付费的行动仍可执行。 [开发手册](../AGENTS.md) · [战斗回合](../src/battle/turn.js) · [变更记录](../CHANGELOG.md)
@@ -143,6 +158,8 @@
 | `node reviews/2026-11-25-mechanic-interactions/probes.js` | 历史探针涵盖逆流历史精力差值偏差，以及双方末位 PP 全空后空过到 40 回合仍继续。 |
 
 ## 第二批核对记录
+
+第二批以 `25920f9` 核对，游戏内条目扩充至 28 篇。
 
 - 通用结算的定向探针核对了 200 点单段伤害先限为 80、减伤 25% 成 60、扣除 30 护盾后实损 30，以及治疗 100 倒置 30% 后净回复 40。另核对本系与暴击各乘 1.5、沙暴与冰雹掉血及免伤属系、寄生治疗转给当前对手。 [通用结算条目](../src/data/wiki-battle.js) · [伤害判定](../src/battle/status.js) · [承伤与治疗](../src/battle/model.js) · [天气](../src/battle/weather.js)
 - 神钟回归和定向探针核对创世时期灭世使用 170 威力、临时物攻 +3 和 200 治疗。迪莫回归核对重标叠印、删空即时降华、原神系封技、三损与后手梦境。瞬华探针复核光系加速、先手治疗和抵抗追加。 [神钟与迪莫条目](../src/data/wiki-clock-dimo.js) · [神钟回归](../test/clock-rulings.js) · [迪莫回归](../test/dimo-rulings.js)
