@@ -94,6 +94,36 @@ test('创世之能末段只在精力严格低于三成时回血并清空本招 P
   }
 });
 
+test('逆流追加固伤的精力差只计入实际回溯后的精力', () => {
+  const { owner, build, state, ctx } = fixture(['sk_nlex']);
+  const dimo = build('pet_jydm', ['sk_jydm_3']);
+  state.aiActive = dimo;
+  state.aiParty = [dimo];
+  dimo.maxHpBonus = 50;
+  dimo.hp = dimo.maxHp + dimo.maxHpBonus;
+  ctx.saveSnapshot();
+  dimo.maxHpBonus = 0;
+  dimo.hp = dimo.maxHp;
+  state.turnCount = 3;
+  assert.equal(ctx.restoreSnapshot(3), 0);
+  owner.hp -= 20;
+  dimo.hp -= 5;
+  assert.equal(ctx.restoreSnapshot(3), 25);
+});
+
+test('灭世之威先手附伤使用目标受明念提高的精力上限', () => {
+  const { owner, build, state, sandbox } = fixture(['sk_mszw']);
+  const dimo = build('pet_jydm', ['sk_jydm_3']);
+  state.aiActive = dimo;
+  state.aiParty = [dimo];
+  Object.assign(sandbox.mingnianData(dimo), { markTarget: owner, markThrough: 4 });
+  sandbox.syncMingnianMaxHP(dimo);
+  state.pendingPlayerSkill = 0;
+  state.pendingAISkill = -1;
+  sandbox.resolveTurn();
+  assert.equal(dimo.lastTakenSegments[1], 179);
+});
+
 test('回溯初始精力与寄生，重衍只恢复一份全队最低总PP快照', () => {
   const { owner, foe, state, build, ctx } = fixture(['sk_cszn', 'sk_nlex', 'sk_fthy']);
   const mirror = build('pet_bmhs', ['sk_cszn', 'sk_nlex', 'sk_fthy']);

@@ -100,7 +100,7 @@ const CLOCK_SKILLS = [
       var r;
       if (isFirst) {
         r = ctx.doDamage(user, target, basePower, "physical", "fighting", dmgOpts);
-        var bonus = Math.floor(target.maxHp * 0.3);
+        var bonus = Math.floor((target.maxHp + (target.maxHpBonus || 0)) * 0.3);
         ctx.doFixedDamage(target, bonus);
         ctx.detail("先手计算伤害 " + r.damage + " 点，追加固定伤害的计算值为 " + bonus + " 点。");
         ctx.fear(target);

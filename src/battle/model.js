@@ -141,13 +141,6 @@ class BattlePet {
       addMessage(battlePetName(this) + " 免疫了这段伤害。", "status", battlePetSide(this));
       return 0;
     }
-    // 致命伤害闪避（极影光幕）
-    if (this.dimoLethalDodgeThrough >= gameState.turnCount && this.dodgeLethalLeft > 0 && dmg >= this.hp && this.hp > 0) {
-      this.dodgeLethalLeft--;
-      for (const skill of this.skills) gainPP(this, skill, 1, "sk_jydm_3");
-      addMessage(battlePetName(this) + " 闪避了致命伤害！", "status", battlePetSide(this));
-      return 0;
-    }
     // 限伤检查
     if (!gameState.banEffects?.damageCap) {
       if (this.damageCapTurns > 0 && dmg > this.damageCapThreshold) dmg = Math.min(dmg, this.damageCap);
@@ -158,6 +151,17 @@ class BattlePet {
     // 伤害减免
     const reduction = this.getDamageReduction();
     if (reduction > 0) dmg = Math.floor(dmg * (100 - reduction) / 100);
+    // 先预估实际承伤。闪避成功时整段跳过，不扣护盾或降华额度。
+    if (source && source === getActiveOpponent(this) &&
+        this.dimoLethalDodgeThrough >= gameState.turnCount && this.dodgeLethalLeft > 0 && this.hp > 0) {
+      const shield = gameState.banEffects?.shield ? 0 : this.shield;
+      if (restrictJianghuaDamage(this, Math.max(0, dmg - shield), true) >= this.hp) {
+        this.dodgeLethalLeft--;
+        for (const skill of this.skills) gainPP(this, skill, 1, "sk_jydm_3");
+        addMessage(battlePetName(this) + " 闪避了致命伤害！", "status", battlePetSide(this));
+        return 0;
+      }
+    }
     // 护盾吸收（带日志+飘字）
     if (!gameState.banEffects?.shield && this.shield > 0) {
       if (this.shield >= dmg) { this.shield -= dmg; if (!this.shield && dmg > 0) dimoShieldBroke(this, source); addMessage(battlePetName(this) + " 的护盾吸收了全部 " + dmg + " 点伤害！", "status", battlePetSide(this)); battlePresentation.floatText?.(this, dmg, "shield"); return 0; }

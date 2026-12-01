@@ -40,6 +40,33 @@ test('暴击率加成按战斗回合独立叠加、到期，场下与等待时�
   assert.strictEqual(reserve.critRateBonus, 0);
 });
 
+test('清念翼系后续四回合分别治疗自己和当时在场的对手，计算量向上取整', () => {
+  const e = env(), p = built(e, 'pet_qy', ['sk_qy_1', 'sk_qy_4', 'sk_qy_2']);
+  const a = pet(e, 'a'), reserve = pet(e, 'reserve');
+  setup(e, p, a);
+  e.api.gameState.aiParty.push(reserve);
+  e.sandbox.callBloodlineEnter(p);
+  const amounts = [];
+  for (const target of [p, a, reserve]) {
+    const heal = target.heal;
+    target.heal = function (amount, options) {
+      amounts.push([this.id, amount]);
+      return heal.call(this, amount, options);
+    };
+  }
+  turn(e, 2, -1);
+  assert.equal(amounts.filter(([id]) => id === a.id).length, 1);
+  e.sandbox.executeSwitchAction({ user: a, incoming: reserve }, 'ai');
+  for (let index = 0; index < 5; index++) {
+    p.hp = reserve.hp = 1;
+    amounts.length = 0;
+    turn(e, -1, -1);
+    assert.equal(amounts.some(([id, amount]) => id === p.id && amount === 61), index < 4);
+    const qingnianHealsBoth = index !== 3;
+    assert.equal(amounts.filter(([id]) => id === reserve.id).length, Number(qingnianHealsBoth) + Number(index < 4));
+  }
+});
+
 test('E01 普通回合天气、环境和降华只递减一次', () => {
   const e=env(), p=pet(e,'p'), a=pet(e,'a'); setup(e,p,a);
   Object.assign(e.api.gameState,{weather:'sandstorm',weatherTurns:6,field:'dream',fieldTurns:6,forceSkillElement:'light',forceSkillElementTurns:6}); turn(e);

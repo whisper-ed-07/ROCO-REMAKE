@@ -320,12 +320,14 @@ const QINGYU_PET = { id: "pet_qy", name: "清羽", element: "flying", emoji: "�
           if (ctx.setDamageReduction(pet, reduction, 4)) {
             ctx.msg("【清念】速度-25%（3回合），减伤" + reduction + "%（4回合）" + (canStack?"（可叠加）":"") + "！");
           } else ctx.msg("【清念】速度-25%（3回合）！");
-          // (3) 4回合每回合回复10%最大精力
-          ctx.addTurnEffect(pet, "清念翼愈", 4, function(p){ ctx.doHeal(p, Math.floor(p.maxHp * 0.1)); ctx.detail("清念翼愈的治疗按最大精力的 10% 计算。"); }, null);
-          // 对敌方治疗：0.2×双方已损精力之和
-          var lostSum = (pet.maxHp - pet.hp) + (opp ? (opp.maxHp - opp.hp) : 0);
-          var oppHeal = Math.ceil(0.2 * lostSum);
-          if (opp && !opp.isFainted() && oppHeal > 0) { ctx.doHeal(opp, oppHeal); ctx.detail("【清念】对对方的治疗按 " + oppHeal + " 点计算。"); }
+          ctx.addTurnEffect(pet, "清念翼愈", 4, owner => {
+            const target = getActiveOpponent(owner);
+            const cap = owner.maxHp + (owner.maxHpBonus || 0);
+            const lost = cap - owner.hp +
+              (target ? target.maxHp + (target.maxHpBonus || 0) - target.hp : 0);
+            ctx.doHeal(owner, Math.ceil(cap * 0.1));
+            if (target && !target.isFainted() && lost > 0) ctx.doHeal(target, Math.ceil(lost * 0.2));
+          });
         }
         // 冰系技能触发血脉效果（仅残脉态）
         if (element === "ice" && bd.mode === "残脉") {

@@ -121,7 +121,7 @@ function run(seed, randomOpponent, maxTurns = 150) {
   try {
     for (let turn = 0; turn < maxTurns && !gs.battleOver; turn++) {
       const availableSkills = available(gs.playerActive);
-      const cannotChoose = availableSkills.length && preventSelection.has(gs.playerActive.status);
+      const cannotChoose = preventSelection.has(gs.playerActive.status);
       const reserves = gs.playerParty.filter(pet => pet !== gs.playerActive && !pet.isFainted());
       const attemptSwitch = !cannotChoose && reserves.length && !gs.playerActive.bindTurns &&
         !engine.hasSwitchLock(gs.playerActive) && random(100) < (availableSkills.length ? 17 : 45);

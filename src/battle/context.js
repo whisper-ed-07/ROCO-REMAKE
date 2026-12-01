@@ -299,11 +299,10 @@ function createBattleContext() {
       if (idx < 0) idx = 0;
       var snap = gameState.snapshots[idx];
       if (!snap) return 0;
-      var before = 0, after = 0;
+      const roster = [...gameState.playerParty, ...gameState.aiParty];
+      const before = roster.reduce((sum, pet) => sum + pet.hp, 0);
       [[gameState.playerParty, snap.player], [gameState.aiParty, snap.ai]].forEach(function(cfg) {
         var party = cfg[0] || [], saved = cfg[1] || [];
-        party.forEach(function(pet) { before += pet.hp; });
-        saved.forEach(function(s) { after += s.hp; });
         party.forEach(function(pet, slot) {
           var s = saved[slot];
           if (!s) return;
@@ -318,7 +317,7 @@ function createBattleContext() {
           pet.abnormalVersions = new Map(s.abnormalVersions);
         });
       });
-      return Math.abs(after - before);
+      return Math.abs(roster.reduce((sum, pet) => sum + pet.hp, 0) - before);
     },
     savePPState: function() {
       var make = function(party) { return (party || []).map(function(p) { return p.skills.map(function(sk) { return sk.pp; }); }); };
@@ -409,7 +408,10 @@ function createBattleContext() {
       });
       const target = skillEffectTarget(this, pet, "pp");
       if (target && (slot < 0 || target.skills[slot])) {
-        return setPPCostEffect(target, source, turns, { ...options, skill: slot < 0 ? undefined : target.skills[slot] });
+        const owner = this.skillAction?.user ?? this.sourceSkillOwner;
+        const followsOpponent = options.followOpponent && slot < 0 && owner && getActiveOpponent(owner) === target;
+        return setPPCostEffect(followsOpponent ? owner : target, source, turns,
+          { ...options, followOpponent: followsOpponent, skill: slot < 0 ? undefined : target.skills[slot] });
       }
     },
     lockSwitch: function(pet, source, turns) {

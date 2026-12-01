@@ -14,6 +14,39 @@ const init = ids => {
   for (const pet of [p,a,b]) pet.hp = pet.maxHp = 10000;
   return {p,a,b,ctx:api.createBattleContext(),g:api.gameState};
 };
+check('光幕仅闪避对手实际足以致死的一击，未闪避的伤害照常扣盾和限伤', () => {
+  const {p, a, ctx, g} = init(['sk_jydm_3', 'sk_jydm_1']);
+  p.skills[0].onUse(p, a, ctx);
+  p.skills[0].pp = 5;
+  p.hp = 100;
+  p.shield = 150;
+  ctx.doFixedDamage(p, 120, a);
+  assert.deepEqual([p.hp, p.shield, p.dodgeLethalLeft, p.skills[0].pp], [100, 30, 1, 5]);
+  Object.assign(vm.mingnianData(p), { jianghuaThrough: g.turnCount, jianghuaCap: 80 });
+  ctx.doFixedDamage(p, 200, a);
+  assert.deepEqual([p.hp, p.shield, p.dodgeLethalLeft], [20, 0, 1]);
+  g.turnCount++;
+  p.shield = 10;
+  ctx.doFixedDamage(p, 30, a);
+  assert.deepEqual([p.hp, p.shield, p.dodgeLethalLeft, p.skills[0].pp], [20, 10, 0, 6]);
+
+  p.dodgeLethalLeft = 1;
+  ctx.doFixedDamage(p, 30);
+  assert.deepEqual([p.hp, p.dodgeLethalLeft], [0, 1]);
+});
+
+check('只有明念当前标记的对手破盾才提高光幕盾量', () => {
+  const {p, a, ctx, g} = init(['sk_jydm_3', 'sk_jydm_1']);
+  p.skills[0].onUse(p, a, ctx);
+  p.shield = 30;
+  ctx.doFixedDamage(p, 34);
+  assert.equal(p.dimoScreenShieldBoost, false);
+  Object.assign(vm.mingnianData(p), { markTarget: a, markThrough: g.turnCount });
+  p.shield = 30;
+  ctx.doFixedDamage(p, 30, a);
+  assert.equal(p.dimoScreenShieldBoost, true);
+});
+
 check('明念在出招结束时标记，重标刷新到5，离场保留印记', ()=>{
   const {p,a,ctx,g}=init(['sk_jydm_2','sk_jydm_3']);
   p.bloodline.onActionEnd(p,a,ctx,p.skills[0]);

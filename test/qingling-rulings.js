@@ -40,6 +40,21 @@ function setup(skillIds = []) {
   return { api, sandbox, q, foe, ally, bench, state, round, mark };
 }
 
+test('封灵额外消耗随在场对手，换宠后实际预扣，第三回合后结束', () => {
+  const { sandbox, q, foe, bench, round } = setup(['sk_ql_3']);
+  round(0, -1);
+  assert.equal(sandbox.getRequiredPPCost(foe, foe.skills[0]), 2);
+  sandbox.executeSwitchAction({ user: foe, incoming: bench }, 'ai');
+  assert.equal(sandbox.getRequiredPPCost(foe, foe.skills[0]), 1);
+  round(-1, 0);
+  assert.equal(bench.skills[0].pp, 28);
+  round(-1, 0);
+  assert.equal(bench.skills[0].pp, 26);
+  assert.equal(q.skillContinuations.has('sk_ql_3'), false);
+  round(-1, 0);
+  assert.equal(bench.skills[0].pp, 25);
+});
+
 test('灵1 · 用实际先手入账，未命中仍计，负值归零，上限只限制新印记', () => {
   const { q, foe, state, round, mark } = setup();
   q.skills.push(slot('miss', { element: 'ghost', priority: 12, accuracy: 0, qingnianPriorityLoss: 3 }));

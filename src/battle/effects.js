@@ -176,21 +176,21 @@ function applyDimoScreenCosts(pet) {
 }
 
 function dimoShieldBroke(pet, source) {
-  if (!(pet.dimoScreenShieldThrough >= gameState.turnCount) || pet.bloodlineData?.markTarget !== source) return;
+  if (!source || !(pet.dimoScreenShieldThrough >= gameState.turnCount) ||
+      !isMingnianMarked(pet) || pet.bloodlineData.markTarget !== source) return;
   cleanseAbnormalStatuses(pet);
   for (const key of STAGE_FIELDS) if (pet[key] < 0) pet[key] = 0;
   pet.dimoScreenShieldBoost = true;
 }
 
-function restrictJianghuaDamage(pet, damage) {
+function restrictJianghuaDamage(pet, damage, preview = false) {
   const bd = pet.bloodlineData;
   if (!bd || !(bd.jianghuaThrough >= gameState.turnCount) || gameState.banEffects?.damageCap || damage <= 0) return damage;
-  if (bd.jianghuaDamageTurn !== gameState.turnCount) {
-    bd.jianghuaDamage = 0;
-    bd.jianghuaDamageTurn = gameState.turnCount;
-  }
-  const allowed = Math.min(damage, Math.max(0, bd.jianghuaCap - bd.jianghuaDamage));
-  bd.jianghuaDamage += allowed;
+  const used = bd.jianghuaDamageTurn === gameState.turnCount ? bd.jianghuaDamage : 0;
+  const allowed = Math.min(damage, Math.max(0, bd.jianghuaCap - used));
+  if (preview) return allowed;
+  bd.jianghuaDamageTurn = gameState.turnCount;
+  bd.jianghuaDamage = used + allowed;
   if (allowed < damage) countJianghuaRestriction(pet);
   return allowed;
 }

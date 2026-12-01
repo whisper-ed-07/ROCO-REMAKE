@@ -90,7 +90,7 @@ const QINGLING_SKILLS = [
       };
       endSkillContinuation(u, "sk_ql_3");
       ctx.grantStatusImmunity(u, "封灵千噬", 3, { statuses: ABNORMAL_WITHOUT_BIND });
-      const removeExtraCost = ctx.setPPCostEffect(t, "封灵千噬", 3, { extra: 1 });
+      const removeExtraCost = ctx.setPPCostEffect(t, "封灵千噬", 3, { extra: 1, followOpponent: true });
       strike(u, isFirst);
       u.immuneBackhandEffects = true;
       const slot = getRoundSkillSlot(t);

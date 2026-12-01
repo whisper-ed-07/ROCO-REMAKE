@@ -3,7 +3,7 @@
 
 function setPPCostEffect(pet, source, turns, options) {
   if (!pet || turns <= 0) return;
-  const effects = pet.ppCostEffects ||= new Map();
+  const effects = options.followOpponent ? (pet.opponentPPCostEffects ||= new Map()) : (pet.ppCostEffects ||= new Map());
   const effect = { ...options, throughTurn: gameState.turnCount + turns - 1 };
   effects.set(source, effect);
   return () => {
@@ -25,24 +25,27 @@ function getRequiredPPCost(pet, skill, breakdown, forecastTurn) {
   let extra = skill.extraPPCost || 0;
   let multiplier = pet.skillPPCostMult || 1;
   if (breakdown && extra > 0) breakdown.extraSource = "技能自身";
-  const opponent = pet === gameState.playerActive ? gameState.aiActive : gameState.playerActive;
+  const opponent = getActiveOpponent(pet);
   if (opponent?.lightWindThroughTurn >= turn) {
     const lightWind = getEffectiveSkillElement(pet, skill.element, forecastTurn) === "flying" ? 1 : 2;
     if (breakdown && lightWind > extra) breakdown.extraSource = "轻风散魂";
     extra = Math.max(extra, lightWind);
   }
-  for (const [source, effect] of pet.ppCostEffects || []) {
-    if (effect.throughTurn < turn) {
-      if (forecastTurn === undefined) pet.ppCostEffects.delete(source);
-      continue;
+  for (const effects of [pet.ppCostEffects, opponent?.opponentPPCostEffects]) {
+    if (!effects) continue;
+    for (const [source, effect] of effects) {
+      if (effect.throughTurn < turn) {
+        if (forecastTurn === undefined) effects.delete(source);
+        continue;
+      }
+      if (effect.skill && effect.skill !== skill) continue;
+      const factor = effect.multiplier || 1;
+      if (breakdown && factor > multiplier) breakdown.multiplierSource = getPPCostSourceLabel(source);
+      multiplier = Math.max(multiplier, factor);
+      const amount = effect.extraFor ? effect.extraFor(skill, getEffectiveSkillElement(pet, skill.element, forecastTurn)) : effect.extra;
+      if (breakdown && (amount || 0) > extra) breakdown.extraSource = getPPCostSourceLabel(source);
+      extra = Math.max(extra, amount || 0);
     }
-    if (effect.skill && effect.skill !== skill) continue;
-    const factor = effect.multiplier || 1;
-    if (breakdown && factor > multiplier) breakdown.multiplierSource = getPPCostSourceLabel(source);
-    multiplier = Math.max(multiplier, factor);
-    const amount = effect.extraFor ? effect.extraFor(skill, getEffectiveSkillElement(pet, skill.element, forecastTurn)) : effect.extra;
-    if (breakdown && (amount || 0) > extra) breakdown.extraSource = getPPCostSourceLabel(source);
-    extra = Math.max(extra, amount || 0);
   }
   if (breakdown) { breakdown.multiplier = multiplier; breakdown.extra = extra; }
   return Math.max(1, Math.round(multiplier + extra));
