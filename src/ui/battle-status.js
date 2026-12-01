@@ -52,7 +52,7 @@ function updateBattleSide(side, view) {
     bar.style.width = pct + "%";
   }
   bar.className = "hp-bar-inner" + (pct < 25 ? " critical" : pct < 50 ? " low" : "");
-  if (text) text.textContent = hp + "/" + maxHp;
+  if (text) text.textContent = hp + "/" + maxHp + (preferences.hpDisplay === "both" ? " · " + Math.round(pct) + "%" : "");
   var shieldPct = Math.min(100, view.shield / maxHp * 100);
   if (shield) {
     var fill = shield.querySelector(".shield-bar-inner");

@@ -7,13 +7,20 @@ function renderOpponentAISelect() {
     '<select id="opponent-ai-select">' + options + '</select></div>';
 }
 
+function pruneTeamSelection(opponent, pets = getAllPets()) {
+  const key = opponent ? "opponentTeamIds" : "selectedTeamIds";
+  const knownIds = new Set(pets.map(pet => pet.id));
+  gameState[key] = [...new Set(gameState[key])].filter(id => knownIds.has(id)).slice(0, 6);
+  return gameState[key];
+}
+
 function renderTeamChoice(app, opponent) {
-  var pets = getAllPets(), selected = opponent ? gameState.opponentTeamIds : gameState.selectedTeamIds;
+  var pets = getAllPets(), selected = pruneTeamSelection(opponent, pets);
   var back = opponent ? 'opp-back' : 'team-back', ready = opponent ? 'opp-ready' : 'btn-ready';
   var attr = opponent ? 'data-opp-id' : 'data-pet-id';
   const showAI = opponent && menuMode === "solo";
   var content = '<div class="screen active">' + pageHeader(opponent ? '选择对手宠物（1~6只）' : '选择出战宠物（1~6只）', back) +
-    (showAI ? renderOpponentAISelect() : '') + '<div class="pet-grid">';
+    (showAI ? renderOpponentAISelect() : '') + '<div class="team-lineup" id="team-lineup" aria-label="出战顺序"></div><div class="pet-grid">';
   pets.forEach(function(pet) { content += petChoiceCard(pet, attr, selected.includes(pet.id)); });
   app.innerHTML = content + '</div><div class="team-ready-bar"><div class="selected-count">已选择 <strong>' + selected.length + '</strong> / 6 只</div><button class="btn btn-primary" id="' + ready + '"' + (selected.length ? '' : ' disabled') + '>' + (opponent ? '确认对手并开战！' : '下一步：选择对手') + '</button></div></div>';
   document.querySelector('#' + back).addEventListener('click', function() { showScreen(opponent ? 'team' : 'menu'); });
@@ -26,8 +33,31 @@ function renderTeamChoice(app, opponent) {
     var card = document.querySelector('[' + attr + '="' + uiAttr(pet.id) + '"]');
     if (card) card.addEventListener('click', function() { opponent ? toggleOpponentSelection(pet.id) : toggleTeamSelection(pet.id); });
   });
+  renderTeamLineup(opponent);
 }
 function renderTeamSelect(app) { renderTeamChoice(app, false); }
+
+function renderTeamLineup(opponent) {
+  const list = document.getElementById("team-lineup");
+  if (!list) return;
+  const selected = opponent ? gameState.opponentTeamIds : gameState.selectedTeamIds;
+  const pets = getAllPets();
+  list.innerHTML = selected.map((id, index) => {
+    const pet = pets.find(candidate => candidate.id === id);
+    if (!pet) return "";
+    return '<div class="team-lineup-pet"><span class="team-lineup-slot">' + (index ? index + 1 : "首发") +
+      '</span><span>' + escapeHtml(pet.emoji) + ' ' + escapeHtml(pet.name) + '</span>' +
+      '<button type="button" data-lineup-move="' + index + '" aria-label="将' + uiAttr(pet.name) +
+      '向前调整一位"' + (index === 0 ? ' disabled' : '') + '>←</button></div>';
+  }).join("");
+  list.querySelectorAll("[data-lineup-move]").forEach(button => button.addEventListener("click", () => {
+    const index = Number(button.dataset.lineupMove);
+    if (index <= 0 || index >= selected.length) return;
+    [selected[index - 1], selected[index]] = [selected[index], selected[index - 1]];
+    renderTeamLineup(opponent);
+    list.querySelector('[data-lineup-move="' + Math.max(1, index - 1) + '"]')?.focus({ preventScroll: true });
+  }));
+}
 
 function focusPetChoice(attr, petId) {
   document.querySelectorAll('[' + attr + ']').forEach(function(card) {
@@ -43,6 +73,7 @@ function updateTeamChoice(opponent, petId) {
   });
   var count = document.querySelector('.selected-count strong'); if (count) count.textContent = selected.length;
   var ready = document.getElementById(opponent ? 'opp-ready' : 'btn-ready'); if (ready) ready.disabled = selected.length === 0;
+  renderTeamLineup(opponent);
   focusPetChoice(attr, petId);
 }
 function toggleTeamSelection(petId) { var idx = gameState.selectedTeamIds.indexOf(petId); if (idx >= 0) gameState.selectedTeamIds.splice(idx, 1); else if (gameState.selectedTeamIds.length < 6) gameState.selectedTeamIds.push(petId); updateTeamChoice(false, petId); }

@@ -15,6 +15,8 @@ const styleFiles = [
   'styles/07-motion-battle-controls.css',
   'styles/08-compact-layout-settings.css',
   'styles/09-wiki.css',
+  'styles/10-pet-workspace.css',
+  'styles/11-settings.css',
 ];
 // 保留现有浏览器全局作用域和初始化顺序。
 const sourceFiles = [
@@ -52,6 +54,7 @@ const sourceFiles = [
   'ui/battle.js',
   'ui/editors.js',
   'ui/settings.js',
+  'ui/data-transfer.js',
   'main.js',
 ];
 

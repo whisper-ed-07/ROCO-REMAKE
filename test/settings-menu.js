@@ -73,7 +73,7 @@ function pageSetup() {
   const eq = (actual, expected, message) => {
     if (actual !== expected) throw new Error(message + '：实际 ' + actual + '，预期 ' + expected);
   };
-  const click = selector => get(selector).click();
+  const click = selector => get(selector === '#settings-btn' && document.querySelector('#lobby-settings') ? '#lobby-settings' : selector).click();
   const root = name => document.documentElement.getAttribute('data-' + name);
   const choice = (name, value) => '[data-setting="' + name + '"][data-value="' + value + '"]';
   const selected = (name, value) => eq(get(choice(name, value)).getAttribute('aria-pressed'), 'true', name + ' 当前选项');
@@ -94,7 +94,7 @@ function pageSetup() {
     const solo = get('#mode-solo').getAttribute('aria-pressed') === 'true';
     click('#btn-battle');
     eq(document.querySelector('#opponent-ai-select'), null, '我方选宠不显示对手 AI');
-    click('[data-pet-id]');
+    if (!document.querySelector('[data-pet-id][aria-pressed="true"]')) click('[data-pet-id]');
     click('#btn-ready');
     const picker = document.querySelector('#opponent-ai-select');
     if (solo) {
@@ -185,7 +185,7 @@ function pageSetup() {
     });
     const initial = JSON.stringify(slots());
     const arena = get('.battle-row');
-    eq(Math.abs(center(weather) - center(arena)) < 1, true, '天气栏在对战区域正中');
+    eq(Math.abs(center(weather) - center(get('.battle-top'))) < 1, true, '天气栏在顶部区域正中');
     eq(Math.abs(center(round) - center(weather)) < 1 && box(round).top >= box(weather).bottom, true, '回合号在天气栏正下方');
     const arenaTop = box(arena).top;
     context.setWeather('gale', 2);
@@ -244,11 +244,43 @@ async function test(browserConnection, origin) {
     localStorage.setItem('test-unrelated', 'preserved');
   });
   await open('/game?legacy', '#intro-screen');
+  if (process.env.ROCO_SCREENSHOTS) {
+    const save = async name => {
+      await delay(600);
+      const result = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+      fs.writeFileSync(path.join(process.env.ROCO_SCREENSHOTS, name + '.png'), Buffer.from(result.data, 'base64'));
+    };
+    await inspect(() => click('#intro-screen'));
+    await until(() => inspect(() => !document.querySelector('#intro-screen')), '截图前启动页淡出');
+    await size(1440, 900);
+    await save('lobby');
+    await size(390, 844);
+    await save('lobby-mobile');
+    await size(1440, 900);
+    await inspect(() => click('#lobby-settings'));
+    await save('settings');
+    await size(390, 844);
+    await save('settings-mobile');
+    await size(1440, 900);
+    await inspect(() => { click('#settings-back'); click('#btn-pets'); });
+    await save('pets');
+    await size(390, 844);
+    await save('pets-mobile');
+    await size(1440, 900);
+    await inspect(() => { click('#mgmt-back'); enterBattle(); stopTurnTimer(); });
+    await save('battle');
+    await inspect(() => setPreference('theme', 'dark'));
+    await save('battle-dark');
+    await inspect(() => setPreference('theme', 'light'));
+    await size(390, 844);
+    await save('battle-mobile');
+    await size(1280);
+    await open('/game?legacy', '#intro-screen');
+  }
   await inspect(() => {
     eq(root('theme'), 'light', '旧主题在启动时生效');
     click('#intro-screen');
-    eq(get('.menu-title-cn').style.fontFamily.includes('Ma Shan Zheng') ||
-      getComputedStyle(get('.menu-title-cn')).fontFamily.includes('Ma Shan Zheng'), true, '旧中文字体应用到标题');
+    eq(getComputedStyle(get('.lobby-title')).fontFamily.includes('Ma Shan Zheng'), true, '旧中文字体应用到标题');
     click('#mode-online');
     eq(get('#btn-battle').disabled, true, '联机不可进入对战');
     eq(/未开放/.test(get('#app').textContent), true, '联机占位说明');
@@ -262,6 +294,22 @@ async function test(browserConnection, origin) {
     pet.click();
     click('#settings-btn');
     layout();
+    eq(document.querySelectorAll('.settings-tab[role="tab"]').length, 4, '设置分为四组');
+    click('#settings-tab-battle');
+    eq(get('#settings-panel-battle').hidden, false, '切换显示战斗设置');
+    click(choice('battlePace', 'fast'));
+    click(choice('hpDisplay', 'both'));
+    click(choice('logWidth', 'wide'));
+    click(choice('logFollow', 'off'));
+    eq(get('[data-preview-hp]').textContent.includes('75%'), true, '精力预览显示百分比');
+    click('#settings-tab-controls');
+    click(choice('hotkeys', 'on'));
+    click('#settings-tab-display');
+    click(choice('textSize', 'large'));
+    for (const [key, value] of Object.entries({
+      roco_battle_pace: 'fast', roco_hp_display: 'both', roco_log_width: 'wide',
+      roco_log_follow: 'off', roco_hotkeys: 'on', roco_text_size: 'large'
+    })) eq(localStorage.getItem(key), value, key + ' 已保存');
     selected('theme', 'light');
     eq(get('#font-cn').value, 'maShan', '旧中文字体');
     eq(get('#font-en').value, 'orbitron', '旧英文字体');
@@ -377,7 +425,19 @@ async function test(browserConnection, origin) {
     click('#settings-back');
     enterBattle();
     checkBattleHeader();
+    const arena = get('.battle-arena').getBoundingClientRect();
+    const panel = get('#battle-log-panel').getBoundingClientRect();
+    eq(panel.left >= arena.right - 1 && Math.abs(panel.top - arena.top) < 2 && panel.height >= arena.height - 2,
+      true, '桌面对战信息和技能在左，日志在右侧通高');
     eq(get('#battle-messages').tabIndex, 0, '单机日志可用键盘滚动');
+    const active = gameState.playerActive;
+    click('#battle-settings');
+    click('#settings-tab-battle');
+    click(choice('hpDisplay', 'both'));
+    eq(get('#player-hp-text').textContent.includes('%'), true, '战斗内设置立即更新精力百分比');
+    eq(gameState.playerActive, active, '战斗内设置保留当前对局');
+    click('#settings-back');
+    eq(gameState.playerActive, active, '关闭设置后保留当前对局');
     spawnFloatText(gameState.playerActive, 42, 'dmg');
     eq(get('#player-sprite .float-text').textContent, '-42', '默认显示伤害飘字');
     return logMetrics();
@@ -395,7 +455,7 @@ async function test(browserConnection, origin) {
     eq(document.querySelector('.float-text'), null, '关闭后不生成飘字');
     return logMetrics();
   });
-  assert.ok(standard[0] >= 300 && adjusted[0] > standard[0], '桌面默认日志至少 300px，扩大设置进一步增加高度');
+  assert.ok(standard[0] >= 300 && adjusted[0] >= standard[0], '桌面日志至少 300px，加高设置不会缩短日志');
   assert.ok(adjusted[1] > standard[1], '大号日志使实际文字变大');
 
   for (const [mode, first, motion] of [
@@ -556,6 +616,25 @@ async function test(browserConnection, origin) {
     eq(get('#btn-battle .menu-action-title').textContent, '开始测试', '测试入口');
     enterBattle();
     checkBattleHeader();
+    eq(get('#battle-log-toggle').getAttribute('aria-expanded'), 'true', '开发者模式日志默认展开');
+    const skills = [...document.querySelectorAll('.skill-btn')].map(button => button.getBoundingClientRect());
+    eq(skills.length >= 4 && Math.abs(skills[0].top - skills[1].top) < 2 && skills[2].top > skills[0].top,
+      true, '手机技能排列为两列');
+    const sides = [...document.querySelectorAll('.battle-side')].map(node => node.getBoundingClientRect());
+    eq(Math.abs(sides[0].top - sides[1].top) < 2, true, '手机双方信息并排');
+    click('#battle-log-toggle');
+    eq(get('#battle-log-toggle').getAttribute('aria-expanded'), 'false', '手机日志可收起');
+    click('#battle-log-toggle');
+    eq(get('#battle-log-toggle').getAttribute('aria-expanded'), 'true', '手机日志可再次展开');
+    const messages = get('#battle-messages');
+    for (let i = 0; i < 30; i++) addMessage('跟随检查 ' + i, 'system');
+    renderBattleLog();
+    messages.scrollTop = messages.scrollHeight;
+    click('#battle-log-toggle');
+    addMessage('收起期间的新记录', 'system');
+    renderBattleLog();
+    click('#battle-log-toggle');
+    eq(messages.scrollHeight - messages.scrollTop - messages.clientHeight < 2, true, '贴底收起后重新展开跟随最新日志');
     const viewport = document.documentElement.clientWidth;
     const logBounds = get('#battle-messages').getBoundingClientRect();
     eq(logBounds.left >= 0 && logBounds.right <= viewport, true, '窄屏日志位于视口内');
@@ -682,22 +761,91 @@ async function test(browserConnection, origin) {
     click('#flee-btn');
     click('#flee-confirm');
     click('#btn-pets');
-    const cards = [...document.querySelectorAll('.mgmt-pet')];
     for (const pet of DEFAULT_PETS) {
-      const card = cards.find(node => node.querySelector('.mgmt-item-name').textContent === pet.name);
-      card.querySelector('.mgmt-pet-toggle').click();
-      const profile = card.querySelector('.mgmt-pet-profile');
-      eq(profile.hidden, false, pet.name + ' 的资料可展开');
+      const card = [...document.querySelectorAll('.mgmt-pet')].find(node => node.dataset.petId === pet.id);
+      card.click();
+      eq(card.getAttribute('aria-pressed'), 'true', pet.name + ' 的资料已选中');
+      const profile = get('#pet-workspace-detail');
+      click('#pet-tab-stats');
       eq(profile.querySelectorAll('.mgmt-base-stats dd').length, 6, '六项种族值');
-      const bloodline = profile.querySelector('.mgmt-bloodline');
-      bloodline.querySelector('summary').click();
-      eq(bloodline.open, true, '局外可点开血脉');
-      eq(bloodline.querySelector('pre').textContent, BLOODLINE_ORIGINALS[pet.id], pet.name + ' 的血脉逐字对应原文');
-      const move = profile.querySelector('[data-profile-skill]');
-      move.click();
-      eq(get('.skill-detail-original').textContent, ORIGINAL_SKILL_TEXT[move.dataset.profileSkill], '局外技能原文');
+      click('#pet-tab-bloodline');
+      eq(profile.querySelector('.mgmt-bloodline pre').textContent, BLOODLINE_ORIGINALS[pet.id], pet.name + ' 的血脉逐字对应原文');
+      click('#pet-tab-loadout');
+      const move = profile.querySelector('[data-skill-id]');
+      move.querySelector('.swap-info-btn').click();
+      eq(get('.skill-detail-original').textContent, ORIGINAL_SKILL_TEXT[move.dataset.skillId], '局外技能原文');
       click('#skill-detail-close');
     }
+  });
+
+  await size(1280);
+  await open('/game?hotkeys', '#intro-screen');
+  await inspect(() => click('#intro-screen'));
+  await until(() => inspect(() => !document.querySelector('#intro-screen')), '快捷键测试启动页淡出');
+  await inspect(() => {
+    click('#settings-btn');
+    click('#settings-tab-controls');
+    click(choice('hotkeys', 'on'));
+    click('#settings-back');
+    gameState.selectedTeamIds = ['missing-1', 'missing-2', 'missing-3', 'missing-4', 'missing-5', 'missing-6'];
+    enterBattle();
+    eq(gameState.selectedTeamIds.length, 1, '失效选宠 ID 清理后可以重新选择');
+    window.hotkeyBefore = gameState.playerActive.skills[0].pp;
+  });
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: '1', code: 'Digit1', windowsVirtualKeyCode: 49, text: '1' });
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: '1', code: 'Digit1', windowsVirtualKeyCode: 49 });
+  await until(() => inspect(() => gameState.playerActive.skills[0].pp < hotkeyBefore || gameState.turnCount > 0), '快捷键选择技能');
+
+  await size(320, 640);
+  await open('/game?extra-text', '#intro-screen');
+  await inspect(() => click('#intro-screen'));
+  await until(() => inspect(() => !document.querySelector('#intro-screen')), '特大字号测试启动页淡出');
+  await inspect(() => {
+    click('#settings-btn');
+    click(choice('textSize', 'extra'));
+    layout();
+    click('#settings-back');
+    layout();
+    enterBattle();
+    layout();
+    stopTurnTimer();
+  });
+
+  await open('/game?data-import', '#intro-screen');
+  await inspect(() => click('#intro-screen'));
+  await until(() => inspect(() => !document.querySelector('#intro-screen')), '导入测试启动页淡出');
+  await inspect(() => {
+    click('#settings-btn');
+    click('#settings-tab-data');
+    window.importBefore = localStorage.getItem('pbg_pet_loadouts');
+    window.importData = JSON.parse(JSON.stringify(collectGameData()));
+    importData.preferences.textSize = 'large';
+    const pet = DEFAULT_PETS[0];
+    importData.loadouts[pet.id] = { skillIds: pet.skillIds.slice(0, 4).reverse() };
+    window.chooseImport = () => {
+      const files = new DataTransfer();
+      files.items.add(new File([JSON.stringify(importData)], 'test-save.json', { type: 'application/json' }));
+      get('#data-file').files = files.files;
+      get('#data-file').dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    chooseImport();
+  });
+  await until(() => inspect(() => !get('#data-review').hidden), '导入预览');
+  await inspect(() => {
+    click('#data-cancel');
+    eq(localStorage.getItem('pbg_pet_loadouts'), importBefore, '取消导入不写入配招');
+    chooseImport();
+  });
+  await until(() => inspect(() => !get('#data-review').hidden), '再次导入预览');
+  await inspect(() => {
+    click('#data-import');
+    eq(localStorage.getItem('roco_text_size'), 'large', '导入偏好生效');
+    eq(JSON.stringify(loadPetLoadouts()[DEFAULT_PETS[0].id].skillIds), JSON.stringify(importData.loadouts[DEFAULT_PETS[0].id].skillIds), '导入配招生效');
+  });
+  await open('/game?data-import-reload', '#intro-screen');
+  await inspect(() => {
+    eq(localStorage.getItem('roco_text_size'), 'large', '重载保留导入偏好');
+    eq(loadPetLoadouts()[DEFAULT_PETS[0].id].skillIds[0], DEFAULT_PETS[0].skillIds[3], '重载保留导入配招');
   });
 
   await inspect(() => localStorage.setItem('roco_theme', 'light'));
@@ -856,7 +1004,8 @@ async function main() {
     }
     server.closeAllConnections();
     server.close();
-    fs.rmSync(directory, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    try { fs.rmSync(directory, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); }
+    catch (error) { console.warn('无法清理 Chromium 临时目录：' + error.message); }
   }
 }
 

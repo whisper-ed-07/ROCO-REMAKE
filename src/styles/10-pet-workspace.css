@@ -1,0 +1,166 @@
+.pet-workspace-screen {
+  padding-bottom: 56px;
+}
+
+.pet-workspace-screen .pet-workspace-tools {
+  margin-bottom: 16px;
+}
+
+.pet-workspace {
+  display: grid;
+  grid-template-columns: minmax(190px, 1fr) minmax(0, 3fr);
+  align-items: start;
+  gap: clamp(16px, 3vw, 32px);
+}
+
+.pet-workspace-sidebar,
+.pet-workspace-detail {
+  min-width: 0;
+}
+
+.pet-workspace-pets {
+  display: grid;
+  gap: 8px;
+}
+
+.pet-workspace-pets .pet-workspace-pet {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 62px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.pet-workspace-pets .pet-workspace-pet[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--ui-teal-soft);
+}
+
+.pet-workspace-emoji {
+  flex: none;
+  font-size: 24px;
+  line-height: 1;
+}
+
+.pet-workspace-pet-label {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pet-workspace-pet-label > span {
+  color: var(--text2);
+  font-size: 12px;
+}
+
+.pet-workspace-sidebar .add-btn {
+  margin: 12px 0 0;
+}
+
+.pet-workspace-detail {
+  padding: clamp(12px, 2.6vw, 26px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  scroll-margin-top: 12px;
+}
+
+.pet-workspace-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 14px;
+}
+
+.pet-workspace-heading h2 {
+  margin: 0;
+  font-size: clamp(18px, 2.2vw, 24px);
+  overflow-wrap: anywhere;
+}
+
+.pet-workspace-heading .mgmt-item-actions {
+  margin-left: 0;
+}
+
+.pet-workspace-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.pet-workspace-tabs .mgmt-tab {
+  min-height: 44px;
+  padding: 6px 2px;
+}
+
+.pet-workspace-tabs .mgmt-tab[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--ui-teal-soft);
+  color: var(--accent);
+}
+
+.pet-workspace-detail .skill-swap-item {
+  grid-template-columns: 32px minmax(0, 1fr) auto 46px;
+  padding: 8px 10px;
+}
+
+.pet-workspace-detail .swap-info-btn {
+  width: 46px;
+  height: 42px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.pet-workspace-detail .swap-toggle {
+  min-height: 26px;
+  font-weight: 700;
+}
+
+.pet-workspace-detail .swap-feedback {
+  min-height: 0;
+  margin: 5px 0 0;
+}
+
+.pet-workspace-detail #swap-save {
+  bottom: max(8px, env(safe-area-inset-bottom));
+  width: 100%;
+  margin-top: 12px;
+}
+
+.pet-workspace-bloodline,
+.pet-workspace-stats-title {
+  margin: 0 0 10px;
+}
+
+.pet-workspace-bloodline pre {
+  color: var(--text);
+}
+
+@media (max-width: 700px) {
+  .pet-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .pet-workspace-pets {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pet-workspace-pets .pet-workspace-pet {
+    gap: 7px;
+    padding: 7px 8px;
+  }
+
+  .pet-workspace-detail .skill-swap-item {
+    grid-template-columns: 32px minmax(0, 1fr) 46px;
+  }
+}

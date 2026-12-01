@@ -27,7 +27,7 @@ setBattlePresentation({
   refresh() { if (!battlePlayback) updateBattleUI(); },
   floatText: presentBattleFloat,
   messageAdded() { scheduleDeveloperBattleLog(); },
-  battleEnding() { closeBloodlinePreview(); },
+  battleEnding() { closeBloodlinePreview(); closeBattleSettings(); },
   battleEnded(playerWin, fled) {
     if (battlePlayback && !fled) {
       battlePlayback.result = [playerWin, fled];
@@ -112,6 +112,7 @@ function renderBattle(app) {
   var previousPlayer = sameBattle && battleVisual.player && battleVisual.player.pet === p;
   var previousAi = sameBattle && battleVisual.ai && battleVisual.ai.pet === a;
   const fullLog = isDeveloperBattle();
+  if (!sameBattle) battleVisual.logExpanded = fullLog;
   const leaveLabel = fullLog && gameState.battleOver ? "返回主菜单" : "逃跑";
   var oldLog = sameBattle && document.querySelector("#battle-messages"), logTop = oldLog && oldLog.scrollTop;
   var logBottom = !oldLog || oldLog.scrollHeight - oldLog.scrollTop - oldLog.clientHeight < 40;
@@ -134,11 +135,11 @@ function renderBattle(app) {
       '<div class="turn-timer" id="turn-timer" style="display:none"><span>\u23F3</span><div class="turn-timer-bar"><div class="turn-timer-fill" id="turn-timer-fill" style="width:100%"></div></div><span id="turn-timer-text">20s</span></div>' +
       '<button class="flee-btn" id="flee-btn" title="' + leaveLabel + '">' + (leaveLabel === "逃跑" ? "\u{1F3C3} " : "") + leaveLabel + '</button>' +
     '</div>' +
-    '<div class="battle-action-cue" id="battle-action-cue" role="status" aria-live="polite"></div>' +
-    // 双宠对置行：玩家左 / 舞台中 / 敌方右
+    '<div class="battle-workspace"><div class="battle-arena">' +
+    // 双方状态与本回合操作。
     '<div class="battle-row">' +
       '<div class="battle-side player-side">' +
-        '<div class="pet-sprite player" id="player-sprite">' + p.emoji + '</div>' +
+        '<div class="pet-sprite player" id="player-sprite">' + escapeHtml(p.emoji) + '</div>' +
         '<div class="pet-info-card" id="player-info" style="border-left:3px solid ' + pEl.color + '">' +
           '<div class="pet-info-top"><span class="pet-info-side">我方</span><span class="pet-info-name">' + escapeHtml(p.name) + '</span><span class="pet-info-lv">Lv.' + p.level + '</span><span class="pet-info-element" style="background:' + pEl.bg + ';color:' + pEl.color + '">' + elemIcon(p.element) + pEl.name + '</span></div>' +
           '<div class="battle-bloodline-slot"></div>' +
@@ -150,9 +151,8 @@ function renderBattle(app) {
           '<div class="stages-bar" id="player-stages"></div>' +
         '</div>' +
       '</div>' +
-      '<div class="battle-stage"><div class="stage-vs">VS</div><div class="battle-ground"></div></div>' +
       '<div class="battle-side enemy-side">' +
-        '<div class="pet-sprite opponent" id="ai-sprite">' + a.emoji + '</div>' +
+        '<div class="pet-sprite opponent" id="ai-sprite">' + escapeHtml(a.emoji) + '</div>' +
         '<div class="pet-info-card" id="ai-info" style="border-left:3px solid ' + aEl.color + '">' +
           '<div class="pet-info-top"><span class="pet-info-side">对方</span><span class="pet-info-name">' + escapeHtml(a.name) + '</span><span class="pet-info-lv">Lv.' + a.level + '</span><span class="pet-info-element" style="background:' + aEl.bg + ';color:' + aEl.color + '">' + elemIcon(a.element) + aEl.name + '</span></div>' +
           '<div class="battle-bloodline-slot"></div>' +
@@ -165,18 +165,38 @@ function renderBattle(app) {
         '</div>' +
       '</div>' +
     '</div>' +
-    // 底部战斗台：日志左 / 技能面板右
-    '<div class="battle-bottom">' +
-      '<div class="battle-log"><div class="log-tools">' + logTools +
+    '<div class="battle-action-cue" id="battle-action-cue" role="status" aria-live="polite"></div>' +
+    '<div class="battle-panel"><div class="battle-actions" id="battle-actions"></div></div>' +
+    '<div class="battle-toolbar"><button type="button" class="action-btn battle-log-toggle" id="battle-log-toggle" aria-controls="battle-log-panel" aria-expanded="' +
+    !!battleVisual.logExpanded + '">' + (battleVisual.logExpanded ? '收起日志' : '展开日志') +
+    '</button><button type="button" class="action-btn" id="battle-settings">显示设置</button></div></div>' +
+      '<div class="battle-log' + (battleVisual.logExpanded ? ' log-expanded' : '') + '" id="battle-log-panel"><div class="log-tools">' + logTools +
       '<button class="log-copy" id="log-copy">复制</button></div><div class="battle-messages' + (fullLog ? " developer-log" : "") +
       '" id="battle-messages"' + logAttributes + '></div><button class="log-jump" id="log-jump" hidden>回到最新</button></div>' +
-      '<div class="battle-panel"><div class="battle-actions" id="battle-actions"></div></div>' +
     '</div>' +
     // 替换面板
     '<div class="switch-panel" id="switch-panel"><div style="font-size:13px;color:var(--text2);text-align:center;margin-bottom:4px;">选择替换的宠物：</div><div id="switch-list"></div><button class="btn btn-secondary btn-small" id="switch-cancel">取消</button></div>' +
     '</div>' +
     '<div class="result-overlay" id="result-overlay"><div class="result-emoji" id="result-emoji"></div><div class="result-text" id="result-text"></div><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;"><button class="btn btn-secondary" id="result-close">\u{1F4CB} 继续查看</button><button class="btn btn-primary" id="result-back">\u{1F519} 返回主菜单</button></div></div>';
   app.innerHTML = html;
+  app.querySelector("#battle-settings").addEventListener("click", event => openBattleSettings(event.currentTarget));
+  app.querySelector("#battle-log-toggle").addEventListener("click", event => {
+    const panel = app.querySelector("#battle-log-panel");
+    const messages = app.querySelector("#battle-messages");
+    if (battleVisual.logExpanded) {
+      battleVisual.logScrollTop = messages.scrollTop;
+      battleVisual.logWasAtBottom = messages.scrollHeight - messages.scrollTop - messages.clientHeight < 40;
+    }
+    battleVisual.logExpanded = !battleVisual.logExpanded;
+    panel.classList.toggle("log-expanded", battleVisual.logExpanded);
+    event.currentTarget.setAttribute("aria-expanded", String(battleVisual.logExpanded));
+    event.currentTarget.textContent = battleVisual.logExpanded ? "收起日志" : "展开日志";
+    if (battleVisual.logExpanded) {
+      messages.scrollTop = preferences.logFollow !== "off" && battleVisual.logWasAtBottom !== false
+        ? messages.scrollHeight : (battleVisual.logScrollTop || 0);
+      document.querySelector("#log-jump").hidden = messages.scrollHeight - messages.scrollTop - messages.clientHeight < 40;
+    }
+  });
   const logPlaceholder = document.querySelector("#battle-messages");
   if (fullLog && oldLog && logPlaceholder !== oldLog) logPlaceholder?.replaceWith?.(oldLog);
   var jumpBtn = document.querySelector("#log-jump");
@@ -205,7 +225,7 @@ function renderBattle(app) {
   updateBattleUI();
   if (previousPlayer && pGhost !== hpPercent(p)) { var pg = document.querySelector("#player-hp-bar").parentNode.querySelector(".hp-bar-ghost"); if (pg) pg.style.width = hpPercent(p) + "%"; }
   if (previousAi && aGhost !== hpPercent(a)) { var ag = document.querySelector("#ai-hp-bar").parentNode.querySelector(".hp-bar-ghost"); if (ag) ag.style.width = hpPercent(a) + "%"; }
-  if (oldLog) { var newLog = document.querySelector("#battle-messages"); if (newLog) { newLog.scrollTop = logBottom ? newLog.scrollHeight : logTop; var jump = document.querySelector("#log-jump"); if (jump) jump.hidden = logBottom; } }
+  if (oldLog) { var newLog = document.querySelector("#battle-messages"); if (newLog) { newLog.scrollTop = logBottom && preferences.logFollow !== "off" ? newLog.scrollHeight : logTop; var jump = document.querySelector("#log-jump"); if (jump) jump.hidden = newLog.scrollHeight - newLog.scrollTop - newLog.clientHeight < 40; } }
   if (sameBattle && !prefersReducedMotion()) {
     [previousPlayer ? null : "#player-sprite", previousAi ? null : "#ai-sprite"].forEach(function(selector) {
       var sprite = selector && document.querySelector(selector);
@@ -330,9 +350,21 @@ function createBattleSkillList(player, locked = false) {
   return skillList;
 }
 
+document.addEventListener("keydown", function(event) {
+  if (preferences.hotkeys !== "on" || gameState.screen !== "battle" || !canSubmitPlayerAction()) return;
+  if (event.defaultPrevented || event.repeat || event.isComposing || event.ctrlKey || event.altKey || event.metaKey) return;
+  if (!/^[1-4]$/.test(event.key)) return;
+  if (event.target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+  if (document.querySelector('.modal-overlay, dialog[open], .result-overlay.show, .switch-panel.show, #battle-bloodline-preview')) return;
+  const button = document.querySelectorAll("#battle-actions .skill-btn")[Number(event.key) - 1];
+  if (!button || button.disabled) return;
+  event.preventDefault();
+  button.click();
+});
+
 function showSwitchPanel() {
   if (!canSubmitPlayerAction() || gameState.waitingForSwitch || hasActionBlockingStatus(gameState.playerActive)) return;
-  var panel = document.querySelector("#switch-panel"), list = document.querySelector("#switch-list"); if (!panel || !list) return; gameState.waitingForSwitch = true; if (panel.closeLayer) panel.closeLayer(true); prepareLayer(panel, function() { panel.classList.remove("show", "closing"); }); document.querySelector("#switch-cancel").disabled = false; panel.classList.add("show"); list.innerHTML = ""; gameState.playerParty.forEach(function(pet, idx) { if (pet === gameState.playerActive) return; var btn = document.createElement("button"); btn.className = "switch-pet-btn" + (pet.isFainted() ? " fainted" : ""); btn.disabled = pet.isFainted(); var hpPct = Math.max(0, (pet.hp / pet.maxHp) * 100); var hpCls = hpPct < 25 ? " critical" : hpPct < 50 ? " low" : ""; var stBadges = renderAbnormalBadges(pet); btn.innerHTML = '<span class="switch-emoji">' + pet.emoji + '</span><div class="switch-pet-info"><span style="font-weight:700">' + pet.name + ' <span style="font-size: 12px;color:var(--text2)">Lv.' + pet.level + '</span></span><div class="switch-pet-hpwrap"><div class="switch-pet-hpbar"><div class="switch-pet-hpfill' + hpCls + '" style="width:' + hpPct + '%"></div></div><span style="font-size: 12px;color:var(--text2)">' + pet.hp + '/' + pet.maxHp + '</span></div><div class="switch-pet-status">' + stBadges + '</div></div>'; btn.addEventListener("click", function() { playerSwitch(idx); }); list.appendChild(btn); }); }
+  var panel = document.querySelector("#switch-panel"), list = document.querySelector("#switch-list"); if (!panel || !list) return; gameState.waitingForSwitch = true; if (panel.closeLayer) panel.closeLayer(true); prepareLayer(panel, function() { panel.classList.remove("show", "closing"); }); document.querySelector("#switch-cancel").disabled = false; panel.classList.add("show"); list.innerHTML = ""; gameState.playerParty.forEach(function(pet, idx) { if (pet === gameState.playerActive) return; var btn = document.createElement("button"); btn.className = "switch-pet-btn" + (pet.isFainted() ? " fainted" : ""); btn.disabled = pet.isFainted(); var hpPct = Math.max(0, (pet.hp / pet.maxHp) * 100); var hpCls = hpPct < 25 ? " critical" : hpPct < 50 ? " low" : ""; var stBadges = renderAbnormalBadges(pet); btn.innerHTML = '<span class="switch-emoji">' + escapeHtml(pet.emoji) + '</span><div class="switch-pet-info"><span style="font-weight:700">' + escapeHtml(pet.name) + ' <span style="font-size: 12px;color:var(--text2)">Lv.' + pet.level + '</span></span><div class="switch-pet-hpwrap"><div class="switch-pet-hpbar"><div class="switch-pet-hpfill' + hpCls + '" style="width:' + hpPct + '%"></div></div><span style="font-size: 12px;color:var(--text2)">' + pet.hp + '/' + pet.maxHp + '</span></div><div class="switch-pet-status">' + stBadges + '</div></div>'; btn.addEventListener("click", function() { playerSwitch(idx); }); list.appendChild(btn); }); }
 
 // ---------- SKILL DETAIL (完整机制展示) ----------
 function renderSkillPassiveTag(skill) {

@@ -36,7 +36,14 @@ var settingFields = {
   en: { label: "英文字体", key: "roco_font_en", initial: "cinzel", choices: fontChoices(FONT_OPTIONS_EN) },
   logSize: { label: "日志高度", key: "roco_log_size", initial: "standard", choices: { standard: "标准", expanded: "加高" } },
   logText: { label: "日志字号", key: "roco_log_text", initial: "standard", choices: { standard: "标准", large: "大字" } },
-  floatNumbers: { label: "战斗数值飘字", key: "roco_float_numbers", initial: "on", choices: { on: "显示", off: "隐藏" } }
+  floatNumbers: { label: "战斗数值飘字", key: "roco_float_numbers", initial: "on", choices: { on: "显示", off: "隐藏" } },
+  textSize: { label: "界面字号", key: "roco_text_size", initial: "standard", choices: { standard: "标准", large: "大字", extra: "特大" } },
+  battlePace: { label: "战斗节奏", key: "roco_battle_pace", initial: "standard", choices: { slow: "慢速", standard: "标准", fast: "快速" } },
+  hpDisplay: { label: "精力显示", key: "roco_hp_display", initial: "value", choices: { value: "数值", both: "数值与百分比" } },
+  logWidth: { label: "日志宽度", key: "roco_log_width", initial: "standard", choices: { standard: "标准", wide: "加宽" } },
+  logFollow: { label: "自动跟随最新日志", key: "roco_log_follow", initial: "on", choices: { on: "开启", off: "关闭" } },
+  hotkeys: { label: "战斗快捷键", key: "roco_hotkeys", initial: "off", choices: { off: "关闭", on: "开启" } },
+  detailsTrigger: { label: "血脉详情打开方式", key: "roco_details_trigger", initial: "both", choices: { both: "悬停或点击", click: "仅点击" } }
 };
 var preferences = {};
 Object.entries(settingFields).forEach(function(entry) {
@@ -78,13 +85,15 @@ function applyPreference(name) {
     case "theme": applyTheme(); break;
     case "motion": applyMotion(); break;
     case "cn": case "en": applyFont(name); break;
-    case "logSize": document.documentElement.setAttribute("data-log-size", preferences.logSize); break;
-    case "logText": document.documentElement.setAttribute("data-log-text", preferences.logText); break;
+    default:
+      document.documentElement.setAttribute("data-" + name.replace(/[A-Z]/g, function(letter) {
+        return "-" + letter.toLowerCase();
+      }), preferences[name]);
   }
 }
 function setPreference(name, value) {
   var field = settingFields[name];
-  if (!Object.hasOwn(field.choices, value)) return false;
+  if (!Object.hasOwn(settingFields, name) || !Object.hasOwn(field.choices, value)) return false;
   preferences[name] = value;
   applyPreference(name);
   try { localStorage.setItem(field.key, value); return true; } catch (_) { return false; }
@@ -106,33 +115,99 @@ function fontField(lang) {
 }
 
 var settingsOrigin = "menu", settingsScrollY = 0;
-function renderSettings(app) {
+var battleSettingsDialog = null;
+var settingGroups = {
+  display: "显示与阅读",
+  battle: "战斗与日志",
+  controls: "操作",
+  data: "数据管理"
+};
+
+function settingPanel(group, contents) {
+  return '<section class="settings-group" role="tabpanel" id="settings-panel-' + group +
+    '" aria-labelledby="settings-tab-' + group + '" tabindex="0"' + (group === "display" ? "" : " hidden") +
+    '>' + contents + '</section>';
+}
+
+function settingsPreview() {
+  return '<aside class="settings-preview" aria-label="设置预览"><h2>即时预览</h2>' +
+    '<div class="font-preview"><strong>洛克王国</strong><span>ROCO REMAKE</span></div>' +
+    '<div class="settings-preview-hp"><span>精力</span><strong data-preview-hp></strong></div>' +
+    '<progress class="settings-preview-bar" value="225" max="300" aria-label="示例精力"></progress>' +
+    '<div class="settings-preview-log"><p>第 1 回合</p><p>我方使用了光影斩杀。</p><p>对手失去 75 点精力。<span class="settings-preview-float" aria-hidden="true">−75</span></p></div>' +
+    '<p class="settings-preview-pace" data-preview-pace></p></aside>';
+}
+
+function renderSettings(app, options) {
+  options = options || {};
+  var groups = Object.keys(settingGroups).filter(function(group) { return !options.battle || group !== "data"; });
+  var tabs = groups.map(function(group) {
+    var selected = group === "display";
+    return '<button type="button" role="tab" class="settings-tab" id="settings-tab-' + group +
+      '" data-group="' + group + '" aria-selected="' + selected + '" tabindex="' + (selected ? 0 : -1) +
+      '" aria-controls="settings-panel-' + group + '">' + settingGroups[group] + '</button>';
+  });
   var resetButton = '<button type="button" class="settings-reset" id="settings-reset">恢复默认设置</button>';
-  app.innerHTML = '<main class="screen active settings-screen">' + pageHeader("设置", "settings-back", resetButton) +
-    '<div class="settings-grid"><section class="settings-group"><h2>界面外观</h2>' + choiceRow("theme") + choiceRow("motion") + '</section>' +
-    '<section class="settings-group"><h2>战斗显示</h2>' + choiceRow("logSize") + choiceRow("logText") + choiceRow("floatNumbers") + '<p class="motion-note">减少动效时自动隐藏飘字</p></section>' +
-    '<section class="settings-group font-settings"><h2>字体</h2><div class="font-fields">' + fontField("cn") + fontField("en") +
-    '<div class="font-preview" role="img" aria-label="中英文字体预览"><strong>洛克王国</strong><span>ROCO REMAKE</span></div></div></section></div>' +
-    '<p role="status" class="settings-feedback"></p></main>';
+  app.innerHTML = '<div class="screen active settings-screen">' + pageHeader("设置", "settings-back", resetButton) +
+    '<div class="settings-layout"><div class="settings-scroll"><div class="settings-tabs" role="tablist" aria-label="设置分类">' +
+    tabs.join("") + '</div>' +
+    settingPanel("display", choiceRow("theme") + choiceRow("motion") + choiceRow("textSize") +
+      '<div class="font-fields">' + fontField("cn") + fontField("en") + '</div>') +
+    settingPanel("battle", choiceRow("battlePace") + choiceRow("hpDisplay") + choiceRow("floatNumbers") +
+      '<p class="motion-note">减少动效时自动隐藏飘字</p>' + choiceRow("logWidth") + choiceRow("logSize") +
+      choiceRow("logText") + choiceRow("logFollow")) +
+    settingPanel("controls", choiceRow("hotkeys") + '<p class="settings-help">按 1–4 选择对应的技能。</p>' + choiceRow("detailsTrigger")) +
+    (options.battle ? "" : settingPanel("data", dataTransferPanel())) +
+    '<p role="status" class="settings-feedback"></p></div>' + settingsPreview() + '</div></div>';
   var choices = app.querySelectorAll("[data-setting]");
+  var tabButtons = Array.from(app.querySelectorAll(".settings-tab"));
   var reset = app.querySelector("#settings-reset");
   var status = app.querySelector(".settings-feedback");
+  var preview = app.querySelector(".settings-preview");
+  function selectTab(tab) {
+    tabButtons.forEach(function(button) {
+      var active = button === tab;
+      button.setAttribute("aria-selected", String(active));
+      button.tabIndex = active ? 0 : -1;
+      app.querySelector("#" + button.getAttribute("aria-controls")).hidden = !active;
+    });
+    app.querySelector(".settings-layout").classList.toggle("settings-layout-data", tab.dataset.group === "data");
+    preview.hidden = tab.dataset.group === "data";
+  }
+  tabButtons.forEach(function(tab, index) {
+    tab.addEventListener("click", function() { selectTab(tab); });
+    tab.addEventListener("keydown", function(event) {
+      var target;
+      if (event.key === "ArrowLeft") target = (index + tabButtons.length - 1) % tabButtons.length;
+      if (event.key === "ArrowRight") target = (index + 1) % tabButtons.length;
+      if (event.key === "Home") target = 0;
+      if (event.key === "End") target = tabButtons.length - 1;
+      if (target === undefined) return;
+      event.preventDefault();
+      selectTab(tabButtons[target]);
+      tabButtons[target].focus();
+    });
+  });
   function refresh() {
     choices.forEach(function(btn) {
       btn.setAttribute("aria-pressed", String(preferences[btn.getAttribute("data-setting")] === btn.getAttribute("data-value")));
     });
     ["cn", "en"].forEach(function(lang) { app.querySelector("#font-" + lang).value = preferences[lang]; });
     reset.disabled = Object.keys(settingFields).every(function(name) { return preferences[name] === settingFields[name].initial; });
+    preview.querySelector("[data-preview-hp]").textContent = preferences.hpDisplay === "both" ? "225 / 300 · 75%" : "225 / 300";
+    preview.querySelector("[data-preview-pace]").textContent = "战斗节奏 · " + settingFields.battlePace.choices[preferences.battlePace];
   }
   function leave() {
+    if (options.battle) { closeBattleSettings(); return; }
     showScreen(settingsOrigin);
-    var entry = document.getElementById("settings-btn");
+    var entry = document.getElementById("lobby-settings") || document.getElementById("settings-btn");
     if (entry) entry.focus({ preventScroll: true });
     if (window.scrollTo) window.scrollTo({ top: settingsScrollY, behavior: "instant" });
   }
   function report(saved, message) {
     status.textContent = saved ? message : "当前浏览器无法保存偏好，设置仅在本次打开期间生效。";
     refresh();
+    if (options.onChange) options.onChange();
   }
   choices.forEach(function(btn) {
     btn.addEventListener("click", function() {
@@ -155,7 +230,34 @@ function renderSettings(app) {
   app.querySelector(".settings-screen").addEventListener("keydown", function(event) {
     if (event.key === "Escape" && !event.defaultPrevented) { event.preventDefault(); leave(); }
   });
+  if (!options.battle) bindDataTransfer(app.querySelector("#settings-panel-data"), refresh);
   refresh();
+}
+
+function openBattleSettings(trigger) {
+  if (battleSettingsDialog?.open) return;
+  var dialog = document.createElement("dialog");
+  dialog.className = "battle-settings-dialog";
+  dialog.setAttribute("aria-label", "战斗设置");
+  renderSettings(dialog, { battle: true, onChange: updateBattleUI });
+  document.body.appendChild(dialog);
+  battleSettingsDialog = dialog;
+  dialog.addEventListener("cancel", function(event) {
+    event.preventDefault();
+    closeBattleSettings();
+  });
+  dialog.addEventListener("close", function() {
+    dialog.remove();
+    if (battleSettingsDialog === dialog) battleSettingsDialog = null;
+    if (!battleSettingsDialog && !gameState.battleOver && trigger?.isConnected && !trigger.disabled) {
+      trigger.focus({ preventScroll: true });
+    }
+  });
+  dialog.showModal();
+}
+
+function closeBattleSettings() {
+  if (battleSettingsDialog?.open) battleSettingsDialog.close();
 }
 function initSettings() {
   // 保留历史版本标记。禁用本地存储时，界面偏好仍可在本次游戏内使用。

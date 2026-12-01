@@ -1,6 +1,11 @@
 // 引擎同步结算；每次行动结束时只保存当时可见的数值、状态和日志位置。
 const ACTION_READ_MS = 2200;
 const LAST_ACTION_READ_MS = 1500;
+const BATTLE_PACE = {
+  slow: [3200, 2200],
+  standard: [ACTION_READ_MS, LAST_ACTION_READ_MS],
+  fast: [1100, 750]
+};
 let battlePlayback = null;
 
 function beginBattlePlayback() {
@@ -46,6 +51,7 @@ function playBattleFloats(events) {
 function playBattleRound() {
   const playback = battlePlayback;
   if (!playback) return;
+  const [actionRead, lastActionRead] = BATTLE_PACE[preferences.battlePace] || BATTLE_PACE.standard;
   let index = 0;
   function advance() {
     if (battlePlayback !== playback) return;
@@ -65,7 +71,7 @@ function playBattleRound() {
       frame.skillList.scrollLeft = battleVisual.skillScroll || 0;
       showBattleActionCue(frame.side, frame.text);
       playBattleFloats(frame.floats);
-      playback.timer = setTimeout(advance, index < playback.frames.length ? ACTION_READ_MS : LAST_ACTION_READ_MS);
+      playback.timer = setTimeout(advance, index < playback.frames.length ? actionRead : lastActionRead);
       return;
     }
     cancelBattlePlayback();

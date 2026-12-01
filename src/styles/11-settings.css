@@ -1,0 +1,258 @@
+/* ---------- 设置与游戏数据 ---------- */
+.settings-screen {
+  --settings-label-size: 14px;
+  --settings-control-size: 13px;
+  max-width: 1040px;
+  margin-inline: auto;
+}
+[data-text-size="large"] .settings-screen {
+  --settings-label-size: 16px;
+  --settings-control-size: 15px;
+}
+[data-text-size="extra"] .settings-screen {
+  --settings-label-size: 18px;
+  --settings-control-size: 16px;
+}
+.settings-screen .screen-header { padding-right: 0; margin-bottom: 18px; }
+.settings-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(220px, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.settings-layout-data { grid-template-columns: minmax(0, 1fr); }
+.settings-scroll, .settings-preview { min-width: 0; }
+.settings-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 12px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+}
+.settings-tab, .settings-reset, .settings-action, .setting-choices button {
+  min-width: 0;
+  min-height: 40px;
+  padding: 7px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--text2);
+  background: transparent;
+  font: inherit;
+  font-size: var(--settings-control-size);
+  line-height: 1.4;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  transition: background-color var(--motion-state), color var(--motion-state), border-color var(--motion-state);
+}
+.settings-tab { flex: 1 1 auto; }
+.settings-tab[aria-selected="true"], .setting-choices button[aria-pressed="true"] {
+  border-color: var(--border);
+  color: var(--accent2);
+  background: var(--surface2);
+  font-weight: 700;
+}
+.settings-reset, .settings-action {
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+.settings-reset { margin-left: auto; }
+.settings-reset:disabled { opacity: .55; cursor: default; }
+.settings-action-primary {
+  border-color: var(--accent);
+  background: var(--ui-teal-soft);
+  color: var(--text);
+  font-weight: 700;
+}
+@media (hover: hover) {
+  .settings-tab:hover, .settings-reset:not(:disabled):hover, .settings-action:hover, .setting-choices button:hover {
+    border-color: var(--accent);
+    color: var(--text);
+    background: var(--surface2);
+  }
+}
+.settings-group, .settings-preview {
+  min-width: 0;
+  padding: clamp(12px, 2vw, 22px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.settings-group[hidden], .settings-preview[hidden], .settings-data-review[hidden] { display: none; }
+.setting-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding-block: 10px;
+}
+.setting-row:first-child { padding-top: 0; }
+.setting-row:last-child { padding-bottom: 0; }
+.setting-row + .setting-row, .settings-help + .setting-row, .motion-note + .setting-row {
+  border-top: 1px solid var(--border);
+}
+.setting-choices {
+  display: inline-flex;
+  max-width: 100%;
+  flex-wrap: wrap;
+  gap: 3px;
+  min-width: 0;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--bg);
+}
+.setting-choices button { min-height: 34px; padding: 5px 10px; }
+.setting-label, .font-field label { color: var(--text); font-size: var(--settings-label-size); }
+.font-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 4px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.font-field { display: grid; min-width: 0; gap: 6px; }
+.font-field select {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  background: var(--bg);
+  font-size: var(--settings-control-size);
+}
+.settings-help, .motion-note, .settings-feedback, .settings-data-feedback {
+  color: var(--text2);
+  font-size: var(--settings-control-size);
+  line-height: 1.5;
+}
+.settings-help, .motion-note { padding-bottom: 10px; }
+.motion-note { display: none; }
+[data-reduced-motion="true"] .motion-note { display: block; }
+.settings-feedback:not(:empty), .settings-data-feedback:not(:empty) { margin-top: 14px; }
+.settings-preview h2, .settings-group h2 {
+  margin-bottom: 8px;
+  color: var(--gold);
+  font-size: calc(var(--settings-label-size) + 1px);
+  line-height: 1.55;
+}
+.font-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  min-height: 76px;
+  padding: 10px 6px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  background: var(--ui-gold-soft);
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.font-preview strong { font: 700 calc(var(--settings-label-size) + 8px)/1.45 var(--font-game-cn); }
+.font-preview span { color: var(--gold); font: 700 var(--settings-control-size)/1.5 var(--font-game-en), sans-serif; }
+.settings-preview-hp {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: space-between;
+  margin-block: 12px 4px;
+  color: var(--text2);
+  font-size: var(--settings-control-size);
+}
+.settings-preview-hp strong { color: var(--text); }
+.settings-preview-bar {
+  display: block;
+  width: 100%;
+  height: 8px;
+  margin-bottom: 12px;
+  accent-color: var(--green);
+}
+.settings-preview-log {
+  max-width: 92%;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: var(--settings-control-size);
+  line-height: 1.65;
+  color: var(--text2);
+  background: var(--bg);
+}
+[data-log-width="wide"] .settings-preview-log { max-width: 100%; }
+.settings-preview-log p:first-child { color: var(--gold); }
+[data-log-text="large"] .settings-preview-log { font-size: calc(var(--settings-control-size) + 2px); }
+[data-log-size="expanded"] .settings-preview-log { min-height: 112px; }
+.settings-preview-float { margin-inline-start: .4em; color: var(--accent2); font-weight: 700; }
+[data-float-numbers="off"] .settings-preview-float, [data-reduced-motion="true"] .settings-preview-float { display: none; }
+.settings-preview-pace { margin-top: 8px; color: var(--text2); font-size: var(--settings-control-size); }
+.settings-data-action {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 12px;
+}
+.settings-data-action:first-child { padding-top: 0; }
+.settings-data-action + .settings-data-action { border-top: 1px solid var(--border); }
+.settings-data-action p, .settings-data-review p, .settings-data-review dl {
+  color: var(--text2);
+  font-size: var(--settings-control-size);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.settings-file {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+.settings-file input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+.settings-file:focus-within { outline: 2px solid var(--gold); outline-offset: 2px; }
+.settings-data-review {
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--ui-gold-soft);
+}
+.settings-data-review dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
+  gap: 6px 12px;
+  margin-block: 8px;
+}
+.settings-data-review dt { color: var(--text); font-weight: 700; }
+.settings-data-review dd { margin: 0; }
+.settings-data-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.battle-settings-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(calc(100% - 24px), 960px);
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: clamp(10px, 2vw, 20px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+.battle-settings-dialog::backdrop { background: var(--ui-overlay); }
+.battle-settings-dialog .settings-screen { min-height: 0; padding: 0; }
+@media (max-width: 680px) {
+  .settings-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .settings-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .settings-tab, .settings-reset, .settings-action, .setting-choices button { min-height: 42px; }
+}

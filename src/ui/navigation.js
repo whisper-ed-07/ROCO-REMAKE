@@ -93,7 +93,7 @@ function showScreen(id) {
   }
   ["skill-detail-overlay", "modal-overlay", "flee-overlay", "skill-limit-overlay"].forEach(removeBodyLayer);
   ["switch-panel", "result-overlay"].forEach(function(key) { var layer = document.getElementById(key); if (layer && layer.closeLayer) layer.closeLayer(true); });
-  if (previous === "battle" && id !== "battle") { cancelBattlePlayback(); resetBattleVisual(); }
+  if (previous === "battle" && id !== "battle") { closeBattleSettings(); cancelBattlePlayback(); resetBattleVisual(); }
   gameState.screen = id; app.innerHTML = "";
   switch (id) {
     case "intro": renderIntro(app); break;
@@ -171,20 +171,35 @@ function petChoiceCard(pet, attr, selected) {
     (selected !== undefined ? ' aria-pressed="' + !!selected + '"' : '') + '><span class="pet-card-check" aria-hidden="true">✓</span><span class="pet-card-emoji" aria-hidden="true">' + escapeHtml(pet.emoji) + '</span><span class="pet-card-name">' + escapeHtml(pet.name) + '</span><span class="pet-card-element" style="color:' + el.color + '">' + elemIcon(pet.element) + el.name + '系</span></button>';
 }
 var menuMode = "solo";
+function renderLobbyTeam() {
+  const pets = getAllPets();
+  const selected = pruneTeamSelection(false, pets).map(id => pets.find(pet => pet.id === id));
+  if (!selected.length) return '<button type="button" class="lobby-empty-team" id="lobby-team-edit">选择出战宠物 →</button>';
+  return '<div class="lobby-roster">' + selected.map((pet, index) =>
+    '<div class="lobby-pet"><span class="lobby-pet-emoji" aria-hidden="true">' + escapeHtml(pet.emoji) +
+    '</span><div><strong>' + escapeHtml(pet.name) + '</strong><span>' + (index ? '后备 ' + index : '首发') +
+    ' · ' + Math.min(4, pet.skillIds.length) + ' 招</span></div></div>').join('') +
+    '</div><button type="button" class="lobby-edit-team" id="lobby-team-edit">调整队伍与顺序</button>';
+}
+
 function renderMenu(app) {
   app.innerHTML = '<div class="menu-screen-bg" aria-hidden="true"><div class="aurora-band b1"></div><div class="aurora-band b2"></div><div class="aurora-band b3"></div></div>' +
-    '<main class="screen active menu-shell">' +
-      '<div class="menu-topline"><span class="menu-brand-mini">ROCO REMAKE</span></div>' +
-      '<header class="menu-header"><div class="menu-logo">' + logoMarkSvg('Menu') + '</div><h1 class="menu-title-cn">洛克王国<span>对战重置版</span></h1></header>' +
-      '<nav class="menu-actions-area" aria-label="主菜单"><div class="mode-switch" role="group" aria-label="对战模式">' +
+    '<main class="screen active menu-shell lobby-shell">' +
+      '<header class="menu-topline"><div class="lobby-brand">' + logoMarkSvg('Menu') +
+      '<span class="menu-brand-mini">ROCO REMAKE</span></div><span class="lobby-version">V0.0.1-Alpha</span></header>' +
+      '<div class="lobby-heading"><h1 class="lobby-title">对战大厅</h1><button class="lobby-settings" id="lobby-settings" type="button">设置</button></div>' +
+      '<section class="lobby-battle"><div class="mode-switch" role="group" aria-label="对战模式">' +
         '<button type="button" id="mode-solo">单机模式</button>' +
         '<button type="button" id="mode-online" aria-label="联机模式，暂未开放">联机模式<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="7" width="9" height="7" rx="2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg></button>' +
-        '<button type="button" id="mode-developer">开发者·测试模式</button></div><div class="menu-buttons">' +
+        '<button type="button" id="mode-developer">开发者·测试模式</button></div>' +
+        '<h2>本次出战</h2>' + renderLobbyTeam() +
+        '<div id="lobby-ai">' + renderOpponentAISelect() + '</div><div class="menu-buttons">' +
         '<button class="btn btn-primary" id="btn-battle"><span class="menu-action-copy"><span class="menu-action-title">开始对战</span></span><span class="menu-action-arrow" aria-hidden="true">→</span></button>' +
-        '<button class="btn btn-secondary" id="btn-swap"><span class="menu-action-copy"><span class="menu-action-title">局外技能更换</span></span><span class="menu-action-arrow" aria-hidden="true">→</span></button>' +
-        '<button class="btn btn-secondary" id="btn-pets"><span class="menu-action-copy"><span class="menu-action-title">宠物管理</span></span><span class="menu-action-arrow" aria-hidden="true">→</span></button>' +
+        '</div></section><nav class="lobby-library menu-buttons" aria-label="主菜单"><h2>宠物与资料</h2>' +
+        '<button class="btn btn-secondary" id="btn-pets"><span class="menu-action-copy"><span class="menu-action-title">宠物与技能</span></span><span class="menu-action-arrow" aria-hidden="true">→</span></button>' +
+        '<button class="btn btn-secondary" id="btn-swap"><span class="menu-action-copy"><span class="menu-action-title">调整配招</span></span><span class="menu-action-arrow" aria-hidden="true">→</span></button>' +
         '<button class="btn btn-secondary" id="btn-wiki"><span class="menu-action-copy"><span class="menu-action-title">RRWIKI</span></span><span class="menu-action-arrow" aria-hidden="true">→</span></button>' +
-      '</div></nav><div class="menu-footer" aria-hidden="true"></div>' +
+      '</nav>' +
     '</main>';
   const battle = app.querySelector("#btn-battle");
   const modes = {
@@ -197,13 +212,19 @@ function renderMenu(app) {
     for (const [key, option] of Object.entries(modes)) option.button.setAttribute("aria-pressed", String(key === mode));
     battle.disabled = mode === "online";
     battle.querySelector(".menu-action-title").textContent = modes[mode].title;
+    app.querySelector("#lobby-ai").hidden = mode !== "solo";
   }
   selectMode(menuMode);
   for (const [mode, option] of Object.entries(modes)) option.button.addEventListener("click", function() { selectMode(mode); });
   battle.addEventListener('click', function() {
     if (menuMode === "online") return;
-    gameState.selectedTeamIds = []; showScreen('team');
+    showScreen('team');
   });
+  app.querySelector('#lobby-team-edit').addEventListener('click', function() { showScreen('team'); });
+  app.querySelector('#lobby-settings').addEventListener('click', function() {
+    settingsOrigin = "menu"; settingsScrollY = window.scrollY || 0; showScreen("settings");
+  });
+  app.querySelector('#opponent-ai-select').addEventListener('change', function(event) { selectedOpponentAIId = getSoloOpponentAI(event.target.value).id; });
   document.querySelector('#btn-swap').addEventListener('click', function() { showScreen('skillswap'); });
   document.querySelector('#btn-pets').addEventListener('click', function() { showScreen('pets'); });
   app.querySelector('#btn-wiki').addEventListener('click', openWiki);

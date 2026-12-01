@@ -174,7 +174,7 @@ function syncBattleBloodline(slot, pet, mode = qingyuBloodlineMode(pet)) {
   entry.setAttribute("aria-expanded", "false");
   const open = () => showBloodlinePreview(entry, name, original, BLOODLINE_TEMP_RULES[pet.id]);
   entry.addEventListener("pointerenter", function(event) {
-    if (event.pointerType !== "mouse") return;
+    if (event.pointerType !== "mouse" || preferences.detailsTrigger === "click") return;
     if (bloodlinePreview && bloodlinePreview.trigger === entry) {
       clearTimeout(bloodlinePreview.dismissTimer);
       return;
@@ -189,7 +189,7 @@ function syncBattleBloodline(slot, pet, mode = qingyuBloodlineMode(pet)) {
     cancelBloodlineHover(entry);
     dismissBloodlinePreviewSoon(entry);
   });
-  entry.addEventListener("focus", function() { if (entry.matches(":focus-visible")) open(); });
+  entry.addEventListener("focus", function() { if (preferences.detailsTrigger !== "click" && entry.matches(":focus-visible")) open(); });
   entry.addEventListener("blur", () => dismissBloodlinePreviewSoon(entry));
   entry.addEventListener("click", function() {
     cancelBloodlineHover(entry);

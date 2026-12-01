@@ -1,105 +1,141 @@
-
-
-/* ---------- 2026-11-11 前端收口 ---------- */
-.menu-header { padding: 30px 0 18px; }
-.menu-actions-area { padding: 6px 0 18px; }
-.menu-buttons .btn { min-height: 58px; padding: 13px 16px; }
-.menu-buttons .btn-primary { min-height: 72px; margin-bottom: 4px; }
-.menu-buttons .btn-primary .menu-action-title { font-size: 19px; }
-.battle-skill-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; overflow: visible; }
-.skill-card { min-width: 0; }
-.battle-actions .skill-btn { min-height: 92px; padding: 8px 9px 46px; }
-.battle-actions .skill-btn-name { font-size: 12px; line-height: 1.45; }
-.battle-actions .skill-btn-body { font-size: 10.5px; white-space: nowrap; }
-.skill-info { width: 30px; height: 30px; bottom: 4px; right: 4px; font-size: 12px; }
-.battle-log .battle-messages { height: var(--battle-log-height, clamp(260px, 39vh, 430px)); min-height: 0; max-height: none; font-size: 13px; line-height: 1.65; }
-.log-tools { margin-bottom: 6px; }
-.battle-utility-list { margin-top: -2px; }
-.pet-info-side { font-size: 11px; font-weight: 700; color: var(--text2); }
-@media (min-width: 1080px) and (max-height: 900px) {
-  .battle-side { display: grid; grid-template-columns: minmax(0, 1fr) 92px; gap: 12px; }
-  .enemy-side { grid-template-columns: 92px minmax(0, 1fr); }
-  .battle-side .pet-sprite { width: 92px; height: 92px; font-size: 56px; }
-  .player-side .pet-info-card { grid-area: 1 / 1; }
-  .player-side .pet-sprite { grid-area: 1 / 2; }
+/* 大厅、队伍顺序和战斗工作区。设置页样式见 11-settings.css。 */
+.lobby-shell.screen.active {
+  display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(240px, 1fr);
+  grid-template-rows: auto auto auto; gap: 22px; min-height: 0; padding: 24px 0 40px; align-content: start;
 }
-@media (max-width: 700px) {
-  .menu-shell.screen.active { align-content: start; grid-template-rows: auto auto 1fr auto; }
-  .menu-header { align-self: start; padding: 16px 0 8px; }
-  .menu-actions-area { align-self: start; padding: 20px 0 12px; }
-  .menu-buttons .btn { min-height: 54px; }
-  .menu-buttons .btn-primary { min-height: 66px; }
-  .battle-skill-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .battle-actions .skill-btn { min-height: 112px; padding-top: 10px; }
-  .battle-side { gap: 10px; }
-  .battle-side .pet-sprite { width: 88px; height: 88px; font-size: 46px; }
-  .battle-log { --battle-log-height: clamp(190px, 30vh, 300px); }
-}
-@media (max-width: 380px) {
-  .battle-skill-list { display: flex; overflow-x: auto; }
-  .skill-card { flex: 1 0 112px; }
-}
-
-/* ---------- 视觉验收修复 ---------- */
-#swap-save { position: sticky; bottom: 0; z-index: 3; box-shadow: 0 -10px 20px rgba(0,0,0,0.35); }
-.skill-info { width: 36px; height: 36px; font-size: 13px; }
-.swap-move { min-width: 36px; min-height: 36px; }
-.intro-hint { font-size: 12px; letter-spacing: 0.24em; }
-
-body:has(#swap-save, .settings-screen, .modal-overlay) .settings-btn { visibility: hidden; }
-.settings-btn { bottom: max(16px, env(safe-area-inset-bottom)); right: max(16px, env(safe-area-inset-right)); }
-.mode-switch, .setting-choices {
-  display: inline-flex; gap: 3px; padding: 3px; border: 1px solid var(--border);
-  border-radius: 11px; background: var(--bg); min-width: 0;
-}
-.mode-switch { margin-bottom: 15px; flex-wrap: wrap; justify-content: center; }
-.mode-switch button, .setting-choices button {
-  min-width: 0; min-height: 38px; padding: 6px 14px; border: 1px solid transparent; border-radius: 7px;
-  background: transparent; color: var(--text2); cursor: pointer; font-size: 13px; line-height: 1.4;
-  transition: background-color var(--motion-state), color var(--motion-state), border-color var(--motion-state);
-}
-.mode-switch button[aria-pressed="true"], .setting-choices button[aria-pressed="true"] {
-  border-color: var(--border); background: var(--surface2); color: var(--text); font-weight: 700;
-}
-.mode-switch button[aria-pressed="true"] { color: var(--gold); }
+.lobby-shell .menu-topline { grid-column: 1 / -1; padding: 0 0 16px; }
+.lobby-brand { display: flex; align-items: center; gap: 14px; }
+.lobby-brand .roco-mark { width: 58px; height: 40px; }
+.lobby-version { font-size: 12px; color: var(--text2); letter-spacing: 0; }
+.lobby-heading { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.lobby-title { margin: 0; font-size: 26px; font-weight: 700; font-family: var(--title-font-cn); }
+.lobby-settings, .lobby-edit-team { padding: 9px 14px; min-height: 42px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; color: var(--text); cursor: pointer; }
+.lobby-battle, .lobby-library { padding: 24px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); min-width: 0; }
+.lobby-battle h2, .lobby-library h2 { font-size: 16px; margin: 0 0 18px; font-weight: 700; }
+.lobby-library.menu-buttons { display: flex; flex-direction: column; gap: 12px; justify-content: flex-start; margin: 0; padding: 24px; }
+.lobby-shell .menu-buttons .btn { min-height: 58px; padding: 14px 16px; }
+.lobby-shell .menu-buttons .btn-primary { min-height: 64px; margin: 14px 0 0; }
+.lobby-shell .menu-buttons .btn-primary .menu-action-title { font-size: 18px; }
+.lobby-roster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+.lobby-pet { display: flex; gap: 10px; align-items: center; min-width: 0; }
+.lobby-pet-emoji { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 10px; background: var(--ui-soft); font-size: 28px; }
+.lobby-pet strong { display: block; font-size: 14px; overflow-wrap: anywhere; }
+.lobby-pet div > span { display: block; margin-top: 3px; font-size: 12px; color: var(--text2); }
+.lobby-empty-team { display: block; width: 100%; min-height: 140px; margin-bottom: 18px; border: 1px dashed var(--border); border-radius: 10px; background: var(--ui-soft); color: var(--text); cursor: pointer; }
+.lobby-edit-team { margin-bottom: 18px; }
+#lobby-ai .opponent-ai-field { max-width: none; margin: 8px 0 0; }
+.mode-switch { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 3px; margin-bottom: 20px; border: 1px solid var(--border); border-radius: 11px; background: var(--bg); }
+.mode-switch button { min-height: 40px; padding: 6px 12px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--text2); font-size: 13px; cursor: pointer; }
+.mode-switch button[aria-pressed="true"] { border-color: var(--border); background: var(--surface2); color: var(--gold); font-weight: 700; }
 .mode-switch svg { width: 13px; height: 13px; margin-left: 5px; vertical-align: -1px; fill: none; stroke: currentColor; stroke-width: 1.6; }
-@media (hover: hover) {
-  .mode-switch button:hover, .setting-choices button:hover { color: var(--text); background: var(--ui-soft); }
-}
 .menu-buttons #btn-battle:disabled { opacity: 1; background: var(--surface2); border-color: var(--border); color: var(--text2); }
 #btn-battle:disabled .menu-action-arrow { visibility: hidden; }
+.team-lineup { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+.team-lineup:empty { display: none; }
+.team-lineup-pet { display: flex; gap: 8px; align-items: center; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font-size: 13px; }
+.team-lineup-slot { color: var(--gold); font-weight: 700; }
+.team-lineup-pet button { min-width: 36px; min-height: 36px; border: 1px solid var(--border); border-radius: 6px; background: var(--ui-soft); color: var(--text); cursor: pointer; }
+.team-lineup-pet button:disabled { opacity: .35; cursor: default; }
 
-.settings-screen { max-width: 960px; margin-inline: auto; }
-.settings-screen .screen-header { padding-right: 0; }
-.settings-reset { margin-left: auto; padding: 5px 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--text2); font-size: 13px; cursor: pointer; }
-.settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.settings-group { min-width: 0; padding: clamp(16px, 2.5vw, 26px); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
-.settings-group h2 { margin-bottom: 8px; color: var(--gold); font-size: 16px; line-height: 1.6; letter-spacing: 1px; }
-.setting-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 12px 0; }
-.setting-row + .setting-row { border-top: 1px solid var(--border); }
-.setting-row:last-child { padding-bottom: 0; }
-.setting-label, .font-field label { font-size: 14px; color: var(--text); }
-.motion-note { display: none; margin-top: 5px; color: var(--text2); font-size: 12px; }
-[data-reduced-motion="true"] .motion-note { display: block; }
-.font-settings { grid-column: 1 / -1; }
-.font-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.15fr); gap: 18px; align-items: center; }
-.font-field { display: grid; gap: 6px; }
-.font-field select { width: 100%; min-width: 0; min-height: 42px; padding: 6px 10px; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 8px; }
-.font-preview { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 76px; padding: 6px; border: 1px solid var(--border); background: var(--ui-gold-soft); border-radius: 10px; }
-.font-preview strong { font: 700 22px/1.45 var(--font-game-cn); }
-.font-preview span { color: var(--gold); font: 700 13px/1.5 var(--font-game-en), sans-serif; letter-spacing: 1.6px; }
-.settings-feedback { color: var(--text2); font-size: 13px; }
-.settings-feedback:not(:empty) { margin-top: 14px; }
-[data-log-size="expanded"] .battle-log { --battle-log-height: clamp(340px, 54vh, 650px); }
-[data-log-text="large"] .battle-log .battle-messages { font-size: 15px; }
+.battle-bg.screen.active { gap: 16px; padding: 20px 0 32px; min-height: 100svh; }
+.battle-workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(290px, 32%); gap: 20px; align-items: stretch; }
+[data-log-width="wide"] .battle-workspace { grid-template-columns: minmax(0, 1fr) minmax(320px, 40%); }
+.battle-arena { min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.battle-arena .battle-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; padding: 0; }
+.battle-arena .battle-side, .battle-arena .battle-panel { order: 0; }
+.battle-arena .battle-side { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+.battle-arena .battle-side .pet-sprite { width: 72px; height: 68px; font-size: 42px; align-self: center; }
+.battle-arena .pet-info-card { padding: 14px; flex: 1; }
+.battle-arena .pet-info-top { flex-wrap: wrap; gap: 6px; }
+.battle-arena .pet-info-name { font-size: 16px; }
+.battle-arena .pet-info-lv { margin-left: 0; }
+.pet-info-side { font-size: 11px; font-weight: 700; color: var(--text2); }
+.battle-arena .battle-action-cue { margin: 0; padding: 6px 10px; min-height: 34px; width: 100%; background: var(--bg); }
+.battle-arena .battle-action-cue:empty { visibility: hidden; }
+.battle-skill-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; overflow: visible; padding: 0; }
+.skill-card { min-width: 0; }
+.battle-actions .skill-btn { min-height: 112px; padding: 12px 12px 48px; }
+.battle-actions .skill-btn-header { flex-direction: row; align-items: center; gap: 6px; padding-right: 24px; }
+.battle-actions .skill-btn-icon { width: 24px; height: 24px; font-size: 18px; }
+.battle-actions .skill-btn-name { font-size: 14px; line-height: 1.5; }
+.battle-actions .skill-btn-body { font-size: 12px; white-space: normal; }
+.skill-info { width: 36px; height: 36px; bottom: 6px; right: 6px; font-size: 13px; }
+.battle-toolbar { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: auto; }
+.battle-toolbar .action-btn { min-height: 42px; padding: 9px 14px; font-size: 13px; }
+.battle-log-toggle { display: none; }
+.battle-log { min-width: 0; }
+.log-tools { min-height: 34px; flex-wrap: wrap; margin-bottom: 8px; }
+.battle-log .battle-messages {
+  height: 0; min-height: var(--battle-log-height, clamp(400px, 54svh, 620px)); max-height: none; flex: 1 1 0;
+  font-size: 13px; line-height: 1.7; overflow-y: auto; overscroll-behavior: contain; padding: 14px;
+}
+[data-log-size="expanded"] .battle-log { --battle-log-height: clamp(540px, 72svh, 820px); }
+[data-log-text="large"] .battle-log .battle-messages { font-size: 16px; }
 [data-log-text="large"] .msg-side, [data-log-text="large"] .battle-log .tag { font-size: 13px; }
-@media (max-width: 700px) {
-  .settings-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .font-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  .font-preview { grid-column: 1 / -1; }
-  .mode-switch button, .setting-choices button { min-height: 42px; }
-  [data-log-size="expanded"] .battle-log { --battle-log-height: clamp(265px, 43vh, 430px); }
+.battle-utility-list { margin-top: 0; }
+#swap-save { position: sticky; bottom: 0; z-index: 3; box-shadow: 0 -8px 20px var(--bg); }
+.swap-move { min-width: 36px; min-height: 36px; }
+.intro-hint { font-size: 12px; letter-spacing: .24em; }
+body:has(#swap-save, .settings-screen, .modal-overlay, .battle-bg, .lobby-shell) .settings-btn { visibility: hidden; }
+.settings-btn { bottom: max(16px, env(safe-area-inset-bottom)); right: max(16px, env(safe-area-inset-right)); }
+
+/* 界面阅读字号与日志字号分别保存。长原文允许自然换行。 */
+html[data-text-size="large"] { --reading-size: 16px; --reading-small: 14px; --reading-name: 18px; }
+html[data-text-size="extra"] { --reading-size: 18px; --reading-small: 16px; --reading-name: 20px; }
+html[data-text-size]:not([data-text-size="standard"]) :is(
+  .skill-detail-body, .bloodline-preview-body, .bloodline-preview-ruling, .mgmt-bloodline pre,
+  .wiki-article, .swap-item-main, .skill-swap-name, .battle-actions .skill-btn-name, .pet-workspace-pet-label strong,
+  .lobby-pet strong, .lobby-empty-team, .lobby-edit-team, .lobby-settings, .mgmt-tab,
+  .form-group input, .form-group select, .form-group textarea, .opponent-ai-field select,
+  .battle-control-reason, .battle-bloodline-chip strong
+) { font-size: var(--reading-size); }
+html[data-text-size]:not([data-text-size="standard"]) :is(
+  .skill-detail-meta, .hp-text, .stage-pill, .status-badge, .battle-actions .skill-btn-body,
+  .mode-switch button, .pet-workspace-pet-label > span, .swap-summary, .swap-section-label,
+  .mgmt-base-stats dt, .mgmt-item-actions button, .battle-toolbar .action-btn, .team-lineup-pet,
+  .wiki-contents-link, .pet-info-side, .pet-info-lv, .pet-info-element, .swap-help, .swap-info
+) { font-size: var(--reading-small); }
+html[data-text-size]:not([data-text-size="standard"]) :is(.pet-info-name, .pet-card-name) { font-size: var(--reading-name); }
+html[data-text-size]:not([data-text-size="standard"]) .battle-bloodline-chip { flex-wrap: wrap; }
+
+@media (hover: hover) {
+  .lobby-empty-team:hover, .lobby-edit-team:hover, .lobby-settings:hover { border-color: var(--gold); }
+  .mode-switch button:hover { color: var(--text); background: var(--ui-soft); }
+}
+@media (max-width: 1000px) {
+  .lobby-shell.screen.active { grid-template-columns: minmax(0, 1.4fr) minmax(230px, 1fr); }
+  .battle-workspace { grid-template-columns: minmax(0, 1fr) minmax(260px, 32%); gap: 14px; }
+  [data-log-width="wide"] .battle-workspace { grid-template-columns: minmax(0, 1fr) minmax(300px, 40%); }
+  .battle-arena .pet-info-card { padding: 12px; }
+}
+@media (max-width: 760px) {
+  .lobby-shell.screen.active { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 18px 0 32px; }
+  .lobby-battle, .lobby-library.menu-buttons { padding: 18px; }
+  .lobby-brand .roco-mark { width: 44px; height: 32px; }
+  .lobby-brand { gap: 8px; }
+  .lobby-brand .menu-brand-mini { font-size: 12px; letter-spacing: 1px; }
+  .battle-workspace, [data-log-width="wide"] .battle-workspace { display: flex; flex-direction: column; gap: 16px; }
+  .battle-arena .battle-row { gap: 10px; }
+  .battle-arena .battle-side .pet-sprite { width: 52px; height: 44px; font-size: 32px; }
+  .battle-arena .pet-info-card { padding: 10px; }
+  .battle-arena .pet-info-name { font-size: 15px; }
+  .battle-arena .pet-info-side { width: 100%; }
+  .battle-skill-list { grid-template-columns: repeat(2, minmax(0, 1fr)); display: grid; overflow: visible; }
+  .battle-actions .skill-btn { min-height: 120px; padding: 10px 9px 48px; }
+  .battle-log-toggle { display: block; margin-right: auto; }
+  .battle-log { display: none; }
+  .battle-log.log-expanded { display: flex; }
+  .battle-log .battle-messages { flex: none; height: var(--battle-log-height, clamp(280px, 46svh, 450px)); min-height: 0; }
+  [data-log-size="expanded"] .battle-log { --battle-log-height: clamp(390px, 64svh, 650px); }
+  .battle-toolbar .action-btn { min-height: 44px; }
 }
 @media (max-width: 380px) {
-  .setting-choices button { padding-inline: 9px; }
+  .lobby-roster { grid-template-columns: minmax(0, 1fr); }
+  .lobby-version { font-size: 11px; }
+  .mode-switch { width: 100%; }
+  .mode-switch button { padding-inline: 8px; }
+  .battle-arena .battle-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .battle-arena .pet-info-card { padding: 8px; }
+  .battle-arena .pet-info-lv { font-size: 10px; }
+  .battle-arena .hp-text { font-size: 12px; }
 }

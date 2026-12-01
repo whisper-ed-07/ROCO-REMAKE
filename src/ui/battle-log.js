@@ -46,12 +46,13 @@ function renderBattleLog() {
   if (!msgs) return;
   var jump = document.querySelector("#log-jump");
   var atBottom = msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 40;
+  const follow = atBottom && preferences.logFollow !== "off";
   var prevTop = msgs.scrollTop;
   const end = visibleBattleLogEnd();
   if (isDeveloperBattle()) {
     renderDeveloperBattleLog(msgs, end);
-    msgs.scrollTop = atBottom ? msgs.scrollHeight : prevTop;
-    if (jump) jump.hidden = atBottom;
+    msgs.scrollTop = follow ? msgs.scrollHeight : prevTop;
+    if (jump) jump.hidden = msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 40;
     return;
   }
   var arr = gameState.messages.slice(Math.max(0, end - 200), end);
@@ -73,8 +74,8 @@ function renderBattleLog() {
   });
   if (!out) out = '<div class="msg system"><span class="msg-side"></span><span class="msg-text">暂无记录</span></div>';
   setMarkupIfChanged(msgs, out);
-  if (atBottom) msgs.scrollTop = msgs.scrollHeight; else msgs.scrollTop = prevTop;
-  if (jump) jump.hidden = atBottom;
+  if (follow) msgs.scrollTop = msgs.scrollHeight; else msgs.scrollTop = prevTop;
+  if (jump) jump.hidden = msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 40;
   Array.prototype.forEach.call(document.querySelectorAll(".log-tab"), function(b) {
     b.classList.toggle("active", b.getAttribute("data-filter") === filter);
   });
