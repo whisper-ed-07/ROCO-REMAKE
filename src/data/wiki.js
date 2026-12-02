@@ -26,44 +26,45 @@ const WIKI_BASIC_ARTICLES = [
       {
         title: "换宠的先后顺序",
         paragraphs: [
-          "主动换宠占用本回合的一次行动，无需消耗技能 PP。当对手技能的先手值也是 8 时，通常比较换宠前两只在场宠物的有效速度。疾风中只有一方带翼属性时，这一方优先行动。主系或副系都算。梦境中优先结算先手值低的动作，先手值相同时速度较低的一方优先。"
+          "主动换宠占用本回合的一次行动，无需消耗技能 PP。换宠的速度值为 8。对手技能也是 8 速时，再比较换宠前双方宠物的速度能力值。疾风和梦境会按各自的场地规则改变行动顺序。"
         ]
       },
       {
         title: "换宠受阻与阵亡补位",
         paragraphs: [
-          "束缚、换宠锁定、冰冻、睡眠、沉睡和恐惧都会阻止主动换宠。选定换宠后，若对方先手施加这些限制，原宠物继续留在场上。",
+          "技能原文明确写明无法换宠或限制换宠时，宠物不能主动离场。已经选定换宠后，如果离场前受到这类限制，本次换宠失败，原宠物继续留在场上。",
           "宠物成功换下时，七项正负强化全部归零。若原宠物在换出前阵亡，则由队伍中顺位最靠前的存活后备自动替补。"
         ]
       }
-    ]
+    ],
+    sourceKind: "player-ruling"
   },
   {
     id: "turn-order",
     title: "回合与行动顺序",
-    summary: "天气按全场回合计时。通常先比较行动的先手值，同值时再比较宠物的有效速度。",
+    summary: "行动顺序先比较技能速度，技能速度相同时再比较宠物速度。",
     sections: [
       {
-        title: "天气按全场回合计时",
+        title: "技能效果与天气的回合",
         paragraphs: [
-          "天气从召唤当回合开始计算。以页游清明的「吟风」为例，第 1 回合召来持续 6 回合的疾风，第 1 至第 6 回合都计入时长，第 7 回合开始前结束。",
-          "页游有些技能按使用者两次出招之间的间隔计时。例如海盈水王使用「圣洁」后，到下次出招前可以闪避非必中技能，受控时例外。具体技能的持续时间以各招说明为准。"
+          "一般把同一只宠物两次出招之间的过程视为该宠物的一回合。天气是全场效果，按战斗中的全场回合数计算，召唤天气的当回合也计入持续时间。"
         ]
       },
       {
-        title: "先比先手值，再比宠物速度",
+        title: "先比技能速度，再比宠物速度",
         paragraphs: [
-          "先手值以 8 为基准。8 速也叫平速，主动换宠按 8 速。9 速是先手 +1，6 速是后手 −2。通常先手值高的一方先动，两边同值时再比较宠物的有效速度，速度高的先动。比如 10 速技能通常先于 9 速技能，双方都用 9 速时才看谁的宠物更快。"
+          "双方选定行动后，先比较技能速度，速度值较高的技能先出手。技能速度相同时，再比较双方宠物的速度能力值，速度较高的宠物先出手。",
+          "技能速度以 8 为基准。8 速称为平速，主动换宠也是 8 速。9 速称为先手 +1，6 速称为后手 −2。"
         ]
       },
       {
         title: "会改变行动顺序的场地",
         paragraphs: [
-          "迷雾会让幽灵系技能的先手值加 1。疾风中，双方行动的先手值相同时，只有一方带翼属性就由这一方先动，主系和副系都算。双方都有翼属性时照常比速度。",
-          "梦境会反转行动顺序，先手值低的先动，同值时速度慢的先动。先手值和有效速度都相同，又没有场地效果决定先后时，由我方先动。"
+          "迷雾使幽灵系技能的速度值加 1。疾风中，技能速度相同时翼系宠物优先出手。梦境会反转正常行动顺序。具体效果以对应天气或环境条目为准。"
         ]
       }
-    ]
+    ],
+    sourceKind: "designated-reference"
   },
   {
     id: "battle-flow",
@@ -134,19 +135,130 @@ const WIKI_BASIC_ARTICLES = [
 ];
 
 const WIKI_ELEMENT_GROUPS = [
-  { id: "weather", title: "天气与环境", articles: WIKI_WEATHER_ARTICLES },
+  { id: "weather", title: "天气与环境", articles: WIKI_WEATHER_ARTICLES, directory: WIKI_WEATHER_DIRECTORY },
   { id: "statuses", title: "异常状态", articles: WIKI_STATUS_ARTICLES },
   { id: "stages", title: "强化项目", articles: WIKI_STAGE_ARTICLES }
 ];
 
 const WIKI_GROUPS = [
+  { id: "pets", title: "宠物资料", articles: WIKI_PET_ARTICLES, directory: WIKI_PET_DIRECTORY },
   { id: "basics", title: "战斗基础", articles: WIKI_BASIC_ARTICLES },
   ...WIKI_ELEMENT_GROUPS,
-  { id: "battle", title: "伤害与资源", articles: WIKI_BATTLE_ARTICLES },
-  { id: "clock", title: "创世神钟", articles: WIKI_CLOCK_ARTICLES },
-  { id: "dimo", title: "极影迪莫", articles: WIKI_DIMO_ARTICLES },
-  { id: "qingling", title: "清灵", articles: WIKI_QINGLING_ARTICLES },
-  { id: "qingyu", title: "清羽", articles: WIKI_QINGYU_ARTICLES }
+  { id: "battle", title: "伤害与资源", articles: WIKI_BATTLE_ARTICLES }
 ];
 
-const WIKI_ARTICLES = WIKI_GROUPS.flatMap(group => group.articles);
+const WIKI_VISIBLE_ARTICLES = WIKI_GROUPS.flatMap(group => group.articles);
+const WIKI_LEGACY_PET_ARTICLES = [
+  ...WIKI_CLOCK_ARTICLES,
+  ...WIKI_DIMO_ARTICLES,
+  ...WIKI_QINGLING_ARTICLES,
+  ...WIKI_QINGYU_ARTICLES
+];
+const WIKI_ARTICLES = [...WIKI_VISIBLE_ARTICLES, ...WIKI_LEGACY_PET_ARTICLES];
+
+const WIKI_TERM_LINKS = [
+  ...WIKI_PET_TERM_LINKS,
+  { term: "天气/环境", articleId: "weather-and-field" },
+  { term: "天气与环境", articleId: "weather-and-field" },
+  { term: "暴晒", articleId: "weather-sun" },
+  { term: "圣光", articleId: "weather-holy-light" },
+  { term: "阴雨", articleId: "weather-rain" },
+  { term: "冰雹", articleId: "weather-hail" },
+  { term: "迷雾", articleId: "weather-mist" },
+  { term: "疾风", articleId: "weather-gale" },
+  { term: "雷暴", articleId: "weather-thunderstorm" },
+  { term: "血月", articleId: "weather-blood-moon" },
+  { term: "陨石", articleId: "weather-meteor" },
+  { term: "星云", articleId: "weather-nebula" },
+  { term: "曙光", articleId: "weather-dawn" },
+  { term: "梦境", articleId: "field-dream" },
+  { term: "瞬华", articleId: "field-shunhua" },
+  { term: "暗黑城", articleId: "field-dark-city" },
+  { term: "沃土", articleId: "field-fertile-soil" },
+  { term: "瘴气", articleId: "field-miasma" },
+  { term: "化境", articleId: "field-transcendence" },
+  { term: "龙阵", articleId: "field-dragon-array" },
+  { term: "迷宫", articleId: "field-maze" },
+  { term: "铁壁", articleId: "field-iron-wall" },
+  { term: "芬芳", articleId: "field-fragrance" },
+  { term: "海市蜃楼", articleId: "field-mirage" },
+  { term: "风林火山", articleId: "field-warzone" },
+  { term: "乐园", articleId: "field-paradise" },
+  { term: "天气", articleId: "weather-and-field" },
+  { term: "环境", articleId: "weather-and-field" },
+  { term: "异常状态", articleId: "abnormal-effects" },
+  { term: "负面状态", articleId: "abnormal-effects" },
+  { term: "控制状态", articleId: "abnormal-effects" },
+  { term: "烧伤", articleId: "status-burn" },
+  { term: "冰冻", articleId: "status-freeze" },
+  { term: "麻痹", articleId: "status-paralyze" },
+  { term: "麻醉", articleId: "status-paralyze" },
+  { term: "沉睡", articleId: "status-deep-sleep" },
+  { term: "睡眠", articleId: "status-sleep" },
+  { term: "恐惧", articleId: "status-fear" },
+  { term: "混乱", articleId: "status-confuse" },
+  { term: "迷惑", articleId: "status-bewilderment" },
+  { term: "中毒", articleId: "status-poison" },
+  { term: "剧毒", articleId: "status-severe-poison" },
+  { term: "寄生", articleId: "status-leech-seed" },
+  { term: "诅咒", articleId: "status-curse" },
+  { term: "束缚", articleId: "status-bind" },
+  { term: "防控", articleId: "status-immunity" },
+  { term: "净化", articleId: "status-immunity" },
+  { term: "异常免疫", articleId: "status-immunity" },
+  { term: "免疫异常", articleId: "status-immunity" },
+  { term: "异常", articleId: "abnormal-effects" },
+  { term: "正负面强化", articleId: "stat-stages" },
+  { term: "负面强化", articleId: "stat-stages" },
+  { term: "正面强化", articleId: "stat-stages" },
+  { term: "强化等级", articleId: "stat-stages" },
+  { term: "重置双方强化", articleId: "stat-stages" },
+  { term: "重置自身强化", articleId: "stat-stages" },
+  { term: "清空双方强化", articleId: "stat-stages" },
+  { term: "强化", articleId: "stat-stages" },
+  { term: "物攻", articleId: "stage-atk" },
+  { term: "物抗", articleId: "stage-def" },
+  { term: "物防", articleId: "stage-def" },
+  { term: "魔攻", articleId: "stage-spatk" },
+  { term: "魔抗", articleId: "stage-spdef" },
+  { term: "魔防", articleId: "stage-spdef" },
+  { term: "速度能力值", articleId: "stage-spd" },
+  { term: "技能速度", articleId: "turn-order" },
+  { term: "速度", articleId: "stage-spd" },
+  { term: "命中率", articleId: "stage-accuracy" },
+  { term: "闪避", articleId: "stage-evasion" },
+  { term: "先手值", articleId: "turn-order" },
+  { term: "先手", articleId: "turn-order" },
+  { term: "后手", articleId: "turn-order" },
+  { term: "必中", articleId: "hit-and-dodge" },
+  { term: "命中", articleId: "hit-and-dodge" },
+  { term: "固定伤害", articleId: "damage-and-critical" },
+  { term: "威力伤害", articleId: "damage-and-critical" },
+  { term: "威力技能", articleId: "damage-and-critical" },
+  { term: "固伤", articleId: "damage-and-critical" },
+  { term: "暴击", articleId: "damage-and-critical" },
+  { term: "限制所受伤害", articleId: "damage-protection" },
+  { term: "减少所受伤害", articleId: "damage-protection" },
+  { term: "伤害减免", articleId: "damage-protection" },
+  { term: "减伤", articleId: "damage-protection" },
+  { term: "限伤", articleId: "damage-protection" },
+  { term: "护盾", articleId: "damage-protection" },
+  { term: "反弹", articleId: "damage-protection" },
+  { term: "倒置治疗", articleId: "healing-and-inversion" },
+  { term: "精力回复", articleId: "healing-and-inversion" },
+  { term: "治疗", articleId: "healing-and-inversion" },
+  { term: "驱逐", articleId: "switch-forced" },
+  { term: "无法换宠", articleId: "switch-turn" },
+  { term: "换宠", articleId: "switch-turn" },
+  { term: "本系加成", articleId: "element-matchups" },
+  { term: "克制", articleId: "element-matchups" },
+  { term: "抵抗", articleId: "element-matchups" },
+  { term: "属系", articleId: "element-matchups" },
+  { term: "连续3回合发动", articleId: "skill-continuations" },
+  { term: "PP消耗", articleId: "pp-effects" },
+  { term: "删除PP", articleId: "pp-effects" },
+  { term: "免疫删除", articleId: "pp-effects" },
+  { term: "回复PP", articleId: "pp-effects" },
+  { term: "损失PP", articleId: "pp-effects" },
+  { term: "PP", articleId: "pp-effects" }
+];

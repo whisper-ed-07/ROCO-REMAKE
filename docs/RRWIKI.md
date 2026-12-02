@@ -1,111 +1,55 @@
 # RRWIKI 战斗百科维护目录
 
-RRWIKI 现有 70 篇条目。目录上方的「基础战斗元素」可直接打开天气与环境、异常状态和强化项目。下表用条目 ID 对照玩家裁定、宠物 TXT、机制 MD、实现和定向复现。发现差异时，按复现记录交主开发窗口处理。 [游戏内目录](../src/data/wiki.js) · [开发手册](../AGENTS.md) · [协作约定](../COLLAB.md) · [裁定登记](../OPEN-QUESTIONS.md) · [2026-11-25 玩家答复](../reviews/2026-11-24-pet-mechanics/玩家答复-2026-11-25.txt)
+从游戏主菜单进入 RRWIKI，可查宠物资料、战斗基础、天气与环境、异常状态、强化项目和伤害与资源。目录、来源和机制差异在这里汇总，供百科维护和主开发交接使用。 [游戏内目录](../src/data/wiki.js) · [协作约定](../COLLAB.md) · [页游来源与实装对照](RRWIKI-ROCO-RULES.md)
+
+## 来源与编写规范
+
+| 内容 | 正文来源 | 维护方式 |
+| --- | --- | --- |
+| 基础战斗元素 | 只采用玩家指定的百科或 Wiki 中能够核实的内容。 | 来源缺少数值、触发条件、结算时点或某个元素时留空。来源版本有冲突时记录各说法与版本。 |
+| 玩家新增元素 | 只采用玩家已经确认的裁定，包括明确写入玩家原文的设定。 | 按裁定的适用范围写。待定口径登记在维护资料中。 [裁定登记](../OPEN-QUESTIONS.md) |
+| 宠物基本数据、血脉与技能 | 对应宠物的 TXT。 | 保留原文用字、标点、换行和段落。可点击的术语保持原字，链接到对应的基础元素、血脉或技能。配置提供目录定位与稳定 ID。 [原文提取](../scripts/pet-text.cjs) · [宠物资料树](../src/data/wiki-pets.js) |
+
+代码、机制 MD、测试和战斗日志用于核对实装。资料写明、引擎尚未实现或当前表现不同的，分别记录已核实的来源表述与实装证据，交主开发窗口。需要玩家补定的内容注明具体条件，继续按协作约定登记。 [开发手册](../AGENTS.md) · [页游来源与实装对照](RRWIKI-ROCO-RULES.md) · [裁定登记](../OPEN-QUESTIONS.md)
+
+- 摘要用一句话交代最常查的规则。小节用技能名、规则名或陈述式标题，例如「驱逐」「阵亡与替补」。
+- 机制介绍用第三人称，把触发条件、作用对象和结果写在一处。选定技能、实际出招和技能命中分别表述。
+- 跨回合效果在来源明确时交代计时起点、目标和换宠后的变化。复杂顺序可用编号，正文以游戏能显示的纯文本为准。
+- 宠物原文中的链接交给页面渲染。修改正式原文须以获准更新的 TXT 为准。 [术语索引](../src/data/wiki.js) · [原文显示](../src/ui/wiki.js)
 
 ## 在开发者模式编辑条目
 
-在主菜单选择「开发者·测试模式」，进入 RRWIKI 并打开要改的条目。点击「编辑条目」可改标题、摘要与小节，也可增删小节。小节正文用空行分段。完成后点「保存」，也可以点「取消」返回阅读。
+在主菜单选择「开发者·测试模式」，进入 RRWIKI，打开条目并点击「编辑条目」。可改标题、摘要及小节，小节正文用空行分段。保存后，同一浏览器从同一路径打开游戏时，普通模式也会读到这份本地覆盖。
 
-保存会在当前浏览器和游戏路径下覆盖该条目。同一浏览器从同一路径打开游戏时，普通模式也会显示保存后的内容，其他环境可继续使用仓库内置条目。
+本地覆盖用于试读。正式发布根据各类内容的来源更新仓库内置条目，宠物原文则随 TXT 构建提取。 [条目存储](../src/storage.js) · [构建脚本](../scripts/build.cjs)
 
-本地覆盖供试读。正式发布仍按下方核对记录审查并更新内置条目。机制证据与玩家裁定分别记录在维护页与裁定登记中。 [内置条目源码](../src/data/wiki.js) · [裁定登记](../OPEN-QUESTIONS.md)
+## 宠物资料树
 
-## 条目编写规范
+游戏内路径为「宠物资料 → 宠物名 → 宠物基本数据 → 种族值与属性／血脉／技能」。四只宠物各有一篇基本数据、一篇血脉和五篇技能原文。技能独立页使用 `pet-skill-<游戏技能 ID>`，例如创世之能为 `pet-skill-sk_cszn`。 [宠物资料树](../src/data/wiki-pets.js)
 
-玩家改写的选招和换宠条目提供用词参考。条目按游戏内的实际显示编写，优先让读者找到同一场景下的条件和结果。 [战斗基础条目](../src/data/wiki.js)
+| 宠物 | 基本数据 ID | 血脉及 ID | 原文与实装证据 |
+| --- | --- | --- | --- |
+| 创世神钟 | `pet-profile-clock` | 不灭魂体 `pet-bloodline-clock` | [玩家 TXT](../pets/创世神钟.txt) · [机制 MD](../pets/创世神钟.md) · [回归](../test/clock-rulings.js) |
+| 极影迪莫 | `pet-profile-dimo` | 明念 `pet-bloodline-dimo` | [玩家 TXT](../pets/极影迪莫.txt) · [机制 MD](../pets/极影迪莫.md) · [回归](../test/dimo-rulings.js) |
+| 清灵 | `pet-profile-qingling` | 清念灵体 `pet-bloodline-qingling` | [玩家 TXT](../pets/清灵.txt) · [机制 MD](../pets/清灵.md) · [回归](../test/qingling-rulings.js) |
+| 清羽 | `pet-profile-qingyu` | 清念/残脉 `pet-bloodline-qingyu` | [玩家 TXT](../pets/清羽.txt) · [机制 MD](../pets/清羽.md) · [回归](../test/regression-extras.js) |
 
-- 摘要用一句话交代最常查的规则。小节用技能名、规则名或陈述式标题，例如「驱逐」「阵亡与替补」。
-- 正文用第三人称。同一段写清触发条件、受到影响的一方和结果，有必要时补上先后顺序。只有更换主体或出现另一种条件时才另起段落。
-- 并列情形用短段或纯文本条目，先后步骤用编号。游戏会保留换行，并按纯文本显示正文。标题和正文使用可直接阅读的文字以及纯文本项目符号。
-- 反复出现的免删、禁回、免疫和上限可集中说一次。若能否回复、成功换宠或触发伤害会改变后续结果，就在条件处明确写出。保留有助于读懂公式的数字示例。
-- 选定技能、实际出招、技能命中分别说明。跨回合效果还应交代何时开始计时、作用于原目标还是当前目标，以及换宠后是否继续。
-- 可单独查阅的战斗元素用游戏内的名称做条目标题。总览写同类规则，单篇交代作用对象、数值、结算时机和常见例外。有必要时用短例子说明玩家会看到什么。
-- 引用玩家 TXT 时保留原文用字、标点和段落。数值、条件和例外对照现行规则，待裁定事项及实现证据放在维护页。
+旧宠物攻略条目保留原 ID 用于识别历史存档，当前目录入口为四只宠物的资料树。 [旧神钟与迪莫条目](../src/data/wiki-clock-dimo.js) · [旧清灵与清羽条目](../src/data/wiki-qing-pets.js) · [目录注册](../src/data/wiki.js)
 
-## 通用机制
+## 当前可见条目
 
-| 条目 | 游戏内条目 ID | 行为与资料入口 |
+| 分类 | 条目与 ID | 资料和证据入口 |
 | --- | --- | --- |
-| 回合、行动和连招 | `turn-order`、`battle-flow`、`skill-continuations` | 先手、疾风、梦境、20 秒选招、空过、带出招式和清翎打断。末位资源僵局见 Q3。 [回合](../src/battle/turn.js) · [倒计时](../src/ui/turn-timer.js) · [核心回归](../test/core-regressions.js) |
-| 主动换宠、驱逐与阵亡替补 | `switch-turn`、`switch-forced` | 主动换宠按 8 速参与排序，疾风同先手时检查离场前的主副系。成功离场清除七项强化。另含束缚、换宠锁、驱逐免疫和补位。替补效果递减见 Q9。 [回合](../src/battle/turn.js) · [换宠回归](../test/switch-turn-regressions.js) · [裁定登记](../OPEN-QUESTIONS.md) |
-| PP 与技能可用性 | `pp-commit`、`pp-effects` | 预扣及取消、双损与三损、倍数、免删和禁回、逐格吸取、指定回复来源。强制清空、封存与回溯按专属条目追踪。 [回合](../src/battle/turn.js) · [战斗上下文](../src/battle/context.js) · [PP 日志](../test/developer-pp-log.js) |
-| 威力、固伤与治疗 | `damage-and-critical`、`damage-protection`、`healing-and-inversion` | 攻防、暴击、固伤、防御结算次序、单段和回合累计限伤、治疗倍率与倒置。 [威力伤害](../src/battle/status.js) · [伤害与治疗](../src/battle/context.js) · [宠物状态](../src/battle/model.js) |
-| 属系克制 | `element-matchups` | 本系加成、三种神系、无系、抵抗、克制与面板实际系。现行页游类型表没有 0 倍相性。 [克制表](../src/data/elements.js) · [威力伤害](../src/battle/status.js) · [迪莫回归](../test/dimo-rulings.js) |
-| 强化与命中 | `stat-stages`、`hit-and-dodge` | 七项等级、能力修正、面板命中、半必中、条件闪避。命中和闪避等级倍率见 Q8。 [能力等级](../src/battle/model.js) · [命中判定](../src/battle/turn.js) · [强化回归](../test/stat-stage-regressions.js) |
-| 异常、净化与防控 | `status-immunity`、`abnormal-effects` | 互斥、净化、防控以及十项异常的精力、行动或换宠影响。 [异常](../src/battle/status.js) · [回合](../src/battle/turn.js) · [防控回归](../test/status-immunity-regressions.js) |
-| 天气与环境 | `weather-and-field` | 阴雨、暴晒、沙暴、冰雹、迷雾、疾风与环境，包含清翎联动。部分周期效果的结算时点待裁定。 [场地](../src/battle/weather.js) · [召唤与锁定](../src/battle/context.js) · [场地名称](../src/data/elements.js) |
+| 宠物资料 | 四只宠物的基本数据、血脉和单项技能，见上表。 | [资料目录](../src/data/wiki-pets.js) |
+| 战斗基础 | 选招与技能的 PP `pp-commit`、主动换宠 `switch-turn`、回合与行动顺序 `turn-order`、选招倒计时与空过 `battle-flow`、驱逐、阵亡与替补 `switch-forced`、连续招式与打断 `skill-continuations`。 | [条目](../src/data/wiki.js) · [回合](../src/battle/turn.js) · [回归](../test/switch-turn-regressions.js) |
+| 天气与环境 | 总览 `weather-and-field`。天气为暴晒、阴雨、冰雹、雷暴、疾风、圣光、血月、迷雾、陨石、星云、曙光。环境为暗黑城、梦境、沃土、瘴气、化境、龙阵、迷宫、铁壁、芬芳、海市蜃楼、风林火山、乐园、瞬华。 | [天气及环境条目与 ID](../src/data/wiki-weather.js) · [实装对照](RRWIKI-ROCO-RULES.md) |
+| 异常状态 | 总览 `abnormal-effects`。睡眠、沉睡、麻醉、烧伤、冰冻、混乱、迷惑、恐惧、中毒、剧毒、寄生、诅咒和束缚均有独立条目；异常免疫与解除为 `status-immunity`。 | [异常条目与 ID](../src/data/wiki-statuses.js) · [状态管理](../src/battle/status.js) · [防控回归](../test/status-immunity-regressions.js) |
+| 强化项目 | 总览 `stat-stages`。物攻、物防、魔攻、魔抗、速度、命中率、闪避率各有一篇 `stage-*`。 | [强化条目与 ID](../src/data/wiki-stages.js) · [战斗内能力](../src/battle/model.js) · [回归](../test/stat-stage-regressions.js) |
+| 伤害与资源 | 命中、必中与闪避 `hit-and-dodge`、威力伤害、固伤与暴击 `damage-and-critical`、护盾、减伤与限伤 `damage-protection`、精力回复与治疗倒置 `healing-and-inversion`、属系克制与本系加成 `element-matchups`、双损、删 PP 与回复规则 `pp-effects`。 | [条目](../src/data/wiki-battle.js) · [战斗上下文](../src/battle/context.js) · [PP 日志](../test/developer-pp-log.js) |
 
-### 基础战斗元素单篇条目
+## 历史实装核对
 
-此批在 `025f53f` 的战斗实现上核对。原总览与防控条目保留 ID，浏览器里已保存的改稿仍可按原 ID 读取。 [条目存储](../src/storage.js)
-
-| 分类 | 条目 ID | 核对入口 |
-| --- | --- | --- |
-| 天气与环境 | `weather-and-field` 及各 `weather-*`、`field-*` 条目 | 覆盖圣光防控、主副系参与的天气效果、风林火山判定、场地覆盖及锁定。疾风召唤来源和默认时长见 Q11。 [26 篇场地条目](../src/data/wiki-weather.js) · [场地](../src/battle/weather.js) · [场地伤害](../test/weather-damage.js) · [实际行动](../test/weather-actions.js) |
-| 异常状态 | `status-burn`、`status-freeze`、`status-paralyze`、`status-sleep`、`status-deep-sleep`、`status-fear`、`status-confuse`、`status-poison`、`status-leech-seed`、`status-bind` | 逐项说明掉血、出招或换宠限制以及解除条件，净化和防控并入同一目录。 [条目](../src/data/wiki-statuses.js) · [状态管理](../src/battle/status.js) · [宠物状态](../src/battle/model.js) · [防控回归](../test/status-immunity-regressions.js) |
-| 强化项目 | `stage-atk`、`stage-def`、`stage-spatk`、`stage-spdef`、`stage-spd`、`stage-accuracy`、`stage-evasion` | 分别说明五项实际能力和两项概率相关的等级。命中与闪避可被计入强化效果，等级目前暂不改变概率，公式见 Q8。 [条目](../src/data/wiki-stages.js) · [能力等级](../src/battle/model.js) · [强化回归](../test/stat-stage-regressions.js) |
-
-普通入口和单文件版均在阻断网络时通过百科浏览测试，覆盖桌面、320 像素窄屏、快捷入口、分类切换与开发者模式编辑。定向战斗回归和探针核对了迷雾两次混乱判定、瞬华的先手治疗及抵抗追伤、普通睡眠与沉睡的唤醒差异、寄生受护盾阻挡时的治疗，以及同先手时速度强化的排序。 [百科浏览测试](../test/wiki-menu.js) · [核心回归](../test/core-regressions.js) · [补充回归](../test/regression-extras.js) · [强化回归](../test/stat-stage-regressions.js)
-
-### 天气与环境的页游参考
-
-2026-12-02 玩家指定以灰机 Wiki 为优先参考。灰机 [天气](https://rocokingdom.huijiwiki.com/wiki/天气) 专页实测为空，不能据此补充天气数值；已查阅的 [能力](https://rocokingdom.huijiwiki.com/wiki/能力)、[宠物图鉴](https://rocokingdom.huijiwiki.com/wiki/宠物图鉴) 和 [PVE攻略](https://rocokingdom.huijiwiki.com/wiki/攻略：PVE宠物一览/1) 可用于交叉核对。百度 [天气](https://bkso.baidu.com/item/天气/23666354) 和 [环境](https://bkso.baidu.com/item/环境/24242329) 保留为参考，暴晒采用玩家确认的普通系 50%、神系 35%，疾风先动增伤采用 15%；灰机缺项参考百度。玩家自创机制优先于外部资料。
-
-阴雨、冰雹、疾风、雷暴删 PP、曙光清强化和风林火山的追加伤害及 PP 回复调整已接入。血月回血、迷宫伤害、芬芳回血、海市蜃楼精力变化与睡眠，以及冰雹额外冰冻几率仍待确定周期或概率。圣光给双方在场宠物异常免疫，光系减伤单独判定。风林火山在驱逐前对原目标结算追加伤害，以目标属系决定比例。迷雾保留清灵当前行为，原文一致性尚待核对。异常状态互斥沿用玩家已裁定 Q6，命中与闪避公式见 Q8。 [场地实现](../src/battle/weather.js) · [基础类型表](../src/data/elements.js) · [裁定登记](../OPEN-QUESTIONS.md)
-
-## 宠物血脉和技能
-
-### 创世神钟
-
-[玩家 TXT](../pets/创世神钟.txt) · [机制 MD](../pets/创世神钟.md) · [实现](../src/pets/clock.js) · [神钟回归](../test/clock-rulings.js)
-
-| 条目 | 游戏内条目 ID | 要追踪的交互 |
-| --- | --- | --- |
-| 不灭魂体 | `clock-survival` | 固伤反转与逐段回复、威力伤害禁暴及次回合禁回 PP、克制减伤、超出精力的致死段、免删与驱逐失败。 |
-| 创世之能 | `clock-creation`、`status-immunity` | 携带与零 PP 的防控范围、速度跟随原宠物、吸取跟随在场对手、同列最低双损、带出和打断、末段清空的精力条件、灭世之威提前结束。 |
-| 逆流而行 | `clock-rewind` | 双方全队快照、当前精力上限、实际回溯精力差计伤、回溯跳过本招 PP、失去属系、下一招终结与 Q10。 |
-| 灭世之威 | `clock-creation` | 先后手、抵抗清 PP、创世转威力、空 PP 与低总 PP 的联动，先手固伤基准见本批边界。 |
-| 覆体魂衣 | `clock-survival` | 80 点单段限伤、创世零 PP、净化与失强、场地额外回复、倒置与禁回 PP。 |
-| 重衍纪元 | `clock-rewind` | 携带减输出、先后手与阵亡、24 回合全队最低 PP 快照、跳过逆流、Q1 与 Q12。 |
-
-### 极影迪莫
-
-[玩家 TXT](../pets/极影迪莫.txt) · [机制 MD](../pets/极影迪莫.md) · [实现](../src/pets/dimo.js) · [迪莫回归](../test/dimo-rulings.js)
-
-| 条目 | 游戏内条目 ID | 要追踪的交互 |
-| --- | --- | --- |
-| 明念 | `dimo-mark` | 用招计数、降华快捷标记、重标加印、换宠结束标记、上限增益、追伤与专项防控。 |
-| 极尽降华 | `dimo-mark` | 免删、删空即时被动、首轮外来全免、指定回 PP、全场变系与回复输出、限伤累计、原神系封技、场地锁。 |
-| 化念作刃 | `dimo-screen` | 对手未出招、闪避与先后手、清印回首格、双损及翻倍、跨回合带出、驱逐免疫与固伤。 |
-| 极影光幕 | `dimo-screen` | 半必中、一次致死闪避、叠盾与破盾、前后各三回合的连招计数与三损。 |
-| 瞬华若霜 | `dimo-fields` | 冰冻成败、印记的多种 PP 分支、先手提速、后手锁梦境、追加冰冻成败与其他联动。 |
-| 炽光若焰 | `dimo-fields` | 烧伤成功或失败、同格清空与禁回、瞬华召唤及被抵抗追加。 |
-
-### 清灵
-
-[玩家 TXT](../pets/清灵.txt) · [机制 MD](../pets/清灵.md) · [实现](../src/pets/qingling.js) · [清灵回归](../test/qingling-rulings.js)
-
-| 条目 | 游戏内条目 ID | 要追踪的交互 |
-| --- | --- | --- |
-| 清念灵体 | `qingling-bloodline` | 队伍存亡计入减伤、同类实际用招的有效先手值入账、先后手删 PP、最高单段及后两回合倒置，变化技只回复威力技能 PP。 |
-| 微灵封体 | `qingling-bloodline` | 全队防御封锁与固有效果例外、入场处理、威力免疫边界、六回合发放印记与离场中止。 |
-| 万念俱灰 | `qingling-power` | 实际威力与首格边界、固定伤害、先手必暴、后手双方治疗、清 PP 遵守免删。 |
-| 封灵千噬 | `qingling-power` | 首段必中与后手效果免疫、连续发动、额外耗 PP 与防控、跟随在场对手、次段物理伤害、末段联动太虚灵威。 |
-| 太虚灵威 | `qingling-pressure` | 首次成功前免删、未命中路径、恐惧失败时施加独立换宠锁、微灵高层斩杀。 |
-| 万古遗恨 | `qingling-pressure` | 迷雾成功与失败、实时万念威力、记录施放双方输出及下一回合治疗当时的对手。 |
-
-### 清羽
-
-[玩家 TXT](../pets/清羽.txt) · [机制 MD](../pets/清羽.md) · [实现](../src/pets/qingyu.js) · [清羽及交互回归](../test/regression-extras.js)
-
-| 条目 | 游戏内条目 ID | 要追踪的交互 |
-| --- | --- | --- |
-| 清念、残脉与原初血脉 | `qingyu-forms` | 配招和首格启动形态、切换期、清风之念、低 PP 回满、残脉承伤回复与双向固伤、原初常驻减伤、上下场。 |
-| 清翎覆尘 | `qingyu-wing-skills` | 清风层数、首次变系、反弹和净化、续用治疗倒置、疾风和梦境、指定 PP 回复与清念回满。 |
-| 轻风散魂 | `qingyu-wing-skills` | 百分比删 PP 与先后手闪避、三段带出、实际翼系减少额外扣费、清风高层转形态、残脉 PP 封存。 |
-| 残念余梦 | `qingyu-ice-skills` | 梦境、承伤与负面效果返还、先后手分支、原目标沉睡锁、限伤时四段、形态循环恢复 PP。 |
-| 残风临霜 | `qingyu-ice-skills` | 冰冻、驱逐免疫与新目标普通睡眠、失败分段固伤、删 PP 条件、速度与护盾、转残脉。 |
-| 清念沉脉 | `qingyu-forms` | 强化清除与治疗、锁定取样对象、清羽离场暂停和对手离场仍采样、结束取值与延后回复、永久削弱当前对手。 |
+下列已归档的检查用于追踪引擎。当前百科的来源和已知差异见 [页游来源与实装对照](RRWIKI-ROCO-RULES.md)。
 
 ### 跨宠物交互
 

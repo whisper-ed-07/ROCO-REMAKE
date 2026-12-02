@@ -1,5 +1,62 @@
 let wikiArticleId = WIKI_ARTICLES[0].id;
 
+function wikiDirectoryMarkup(nodes, entries) {
+  return '<ul>' + nodes.map(node => {
+    if (node.children?.length) {
+      return '<li class="wiki-directory-branch"><details><summary>' + escapeHtml(node.label) + '</summary>' +
+        wikiDirectoryMarkup(node.children, entries) + '</details></li>';
+    }
+    const entry = entries.get(node.articleId);
+    return '<li><button type="button" data-wiki-article="' + uiAttr(node.articleId) +
+      '" aria-controls="wiki-article">' + escapeHtml(node.label || entry.title) + '</button></li>';
+  }).join("") + '</ul>';
+}
+
+function wikiArticleTerms(entry) {
+  const byTerm = new Map();
+  [...(entry.termLinks || []), ...WIKI_TERM_LINKS].forEach(link => {
+    if (!link?.term || !link.articleId || link.articleId === entry.id || byTerm.has(link.term)) return;
+    byTerm.set(link.term, link);
+  });
+  return [...byTerm.values()].sort((a, b) => b.term.length - a.term.length);
+}
+
+function appendWikiParagraphText(paragraph, text, entry) {
+  if (!entry.annotateTerms) {
+    paragraph.textContent = text;
+    return;
+  }
+  const terms = wikiArticleTerms(entry);
+  let offset = 0;
+  while (offset < text.length) {
+    let match;
+    let matchAt = text.length;
+    for (const candidate of terms) {
+      const found = text.indexOf(candidate.term, offset);
+      if (found < 0 || found > matchAt) continue;
+      if (found < matchAt || candidate.term.length > match.term.length) {
+        match = candidate;
+        matchAt = found;
+      }
+    }
+    if (!match) {
+      paragraph.append(document.createTextNode(text.slice(offset)));
+      break;
+    }
+    if (matchAt > offset) paragraph.append(document.createTextNode(text.slice(offset, matchAt)));
+    const strong = document.createElement("strong");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "wiki-term-link";
+    button.dataset.wikiLink = match.articleId;
+    button.textContent = match.term;
+    button.setAttribute("aria-label", match.term + "，查看百科条目");
+    strong.append(button);
+    paragraph.append(strong);
+    offset = matchAt + match.term.length;
+  }
+}
+
 function openWiki() {
   wikiArticleId = WIKI_ARTICLES[0].id;
   showScreen("wiki");
@@ -15,12 +72,10 @@ function renderWiki(app) {
     '<button type="button" data-wiki-shortcut="' + uiAttr(group.id) +
       '" aria-controls="wiki-directory" aria-pressed="false">' + escapeHtml(group.title) + '</button>'
   ).join("");
-  const contents = WIKI_GROUPS.map(group =>
-    '<ul data-wiki-group="' + uiAttr(group.id) + '" hidden>' + group.articles.map(({ id }) =>
-      '<li><button type="button" data-wiki-article="' + uiAttr(id) + '" aria-controls="wiki-article">' +
-        escapeHtml(entries.get(id).title) + '</button></li>'
-    ).join("") + '</ul>'
-  ).join("");
+  const contents = WIKI_GROUPS.map(group => {
+    const nodes = group.directory || group.articles.map(({ id }) => ({ articleId: id, label: entries.get(id).title }));
+    return '<div data-wiki-group="' + uiAttr(group.id) + '" hidden>' + wikiDirectoryMarkup(nodes, entries) + '</div>';
+  }).join("");
   const editControls = menuMode === "developer"
     ? '<button type="button" class="btn btn-secondary" id="wiki-edit">编辑条目</button>'
     : '';
@@ -32,6 +87,7 @@ function renderWiki(app) {
       '<select id="wiki-category" aria-controls="wiki-directory">' + options + '</select>' +
       '<div class="wiki-directory" id="wiki-directory">' + contents + '</div></nav>' +
     '<article class="wiki-article" id="wiki-article" aria-labelledby="wiki-article-title">' +
+      '<p class="wiki-breadcrumb" aria-label="当前位置"></p>' +
       '<div class="wiki-article-header"><h1 id="wiki-article-title" tabindex="-1"></h1>' + editControls + '</div>' +
       '<p id="wiki-save-status" role="status"></p><p class="wiki-summary"></p><div class="wiki-body"></div>' +
       '<button type="button" class="btn btn-secondary wiki-to-contents">返回目录</button></article></div></main>';
@@ -42,6 +98,7 @@ function renderWiki(app) {
   const directory = list.querySelector("#wiki-directory");
   const directories = [...directory.querySelectorAll("[data-wiki-group]")];
   const article = app.querySelector("#wiki-article");
+  const breadcrumb = article.querySelector(".wiki-breadcrumb");
   const heading = article.querySelector("h1");
   const summary = article.querySelector(".wiki-summary");
   const body = article.querySelector(".wiki-body");
@@ -51,6 +108,7 @@ function renderWiki(app) {
   function showArticle(entry, moveFocus) {
     wikiArticleId = entry.id;
     const selectedButton = buttons.get(entry.id);
+    if (!selectedButton) return;
     const activeDirectory = selectedButton.closest("[data-wiki-group]");
     directory.querySelector('[aria-current="true"]')?.removeAttribute("aria-current");
     selectedButton.setAttribute("aria-current", "true");
@@ -62,12 +120,30 @@ function renderWiki(app) {
       });
       directory.scrollTop = 0;
     }
+    for (let branch = selectedButton.closest("details"); branch; branch = branch.parentElement.closest("details")) {
+      branch.open = true;
+    }
+    const group = WIKI_GROUPS.find(item => item.id === activeDirectory.dataset.wikiGroup);
+    const ancestors = [];
+    for (let branch = selectedButton.closest("details"); branch; branch = branch.parentElement.closest("details")) {
+      ancestors.unshift(branch.querySelector(":scope > summary").textContent);
+    }
+    breadcrumb.textContent = [group.title, ...ancestors, selectedButton.textContent].join(" › ");
     heading.textContent = entry.title;
     summary.textContent = entry.summary;
-    body.innerHTML = entry.sections.map(section =>
-      '<section><h2>' + escapeHtml(section.title) + '</h2>' +
-      section.paragraphs.map(paragraph => '<p>' + escapeHtml(paragraph) + '</p>').join("") + '</section>'
-    ).join("");
+    body.replaceChildren();
+    entry.sections.forEach(section => {
+      const sectionNode = document.createElement("section");
+      const title = document.createElement("h2");
+      title.textContent = section.title;
+      sectionNode.append(title);
+      section.paragraphs.forEach(text => {
+        const paragraph = document.createElement("p");
+        appendWikiParagraphText(paragraph, text, entry);
+        sectionNode.append(paragraph);
+      });
+      body.append(sectionNode);
+    });
     feedback.textContent = "";
     if (moveFocus) heading.focus();
   }
@@ -90,14 +166,26 @@ function renderWiki(app) {
   buttons.forEach((button, id) => {
     button.addEventListener("click", () => showArticle(entries.get(id), true));
   });
+  body.addEventListener("click", event => {
+    const link = event.target.closest("[data-wiki-link]");
+    if (!link) return;
+    const target = entries.get(link.dataset.wikiLink);
+    if (target) showArticle(target, true);
+  });
   article.querySelector(".wiki-to-contents").addEventListener("click", () => {
-    buttons.get(wikiArticleId).focus();
+    const selectedButton = buttons.get(wikiArticleId);
+    for (let branch = selectedButton.closest("details"); branch; branch = branch.parentElement.closest("details")) {
+      branch.open = true;
+    }
+    selectedButton.focus();
   });
   article.querySelector("#wiki-edit")?.addEventListener("click", () => {
     openWikiEditor(entries.get(wikiArticleId), saved => {
-      entries.set(saved.id, saved);
+      const original = WIKI_ARTICLES.find(entry => entry.id === saved.id);
+      const display = { ...original, ...saved };
+      entries.set(saved.id, display);
       buttons.get(saved.id).textContent = saved.title;
-      showArticle(saved, false);
+      showArticle(display, false);
       feedback.textContent = "已保存到当前浏览器。";
     });
   });

@@ -16,7 +16,13 @@
 }
 .wiki-directory { margin-top: 8px; }
 .wiki-contents ul { display: grid; gap: 4px; list-style: none; }
-.wiki-contents ul[hidden] { display: none; }
+.wiki-contents [data-wiki-group][hidden] { display: none; }
+.wiki-contents ul ul { margin: 4px 0 0 12px; padding-left: 8px; border-left: 1px solid var(--border); }
+.wiki-directory-branch > details > summary {
+  min-height: 40px; padding: 8px 10px; border-radius: 9px; color: var(--text2);
+  font-weight: 700; line-height: 1.45; overflow-wrap: anywhere; cursor: pointer;
+}
+.wiki-directory-branch > details[open] > summary { color: var(--gold); background: var(--ui-gold-soft); }
 .wiki-contents button {
   width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid transparent;
   border-radius: 9px; background: transparent; color: var(--text); text-align: left;
@@ -40,6 +46,7 @@
 .wiki-article {
   padding: clamp(16px, 4vw, 36px); font-size: 15px; line-height: 1.8; overflow-wrap: anywhere;
 }
+.wiki-breadcrumb { margin-bottom: 7px; color: var(--text2); font-size: 13px; }
 .wiki-article-header { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
 .wiki-article h1 {
   width: fit-content; max-width: 100%; font-size: clamp(23px, 3vw, 30px);
@@ -48,6 +55,13 @@
 .wiki-article h1:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 .wiki-article .wiki-summary { margin-top: 10px; color: var(--text2); }
 .wiki-summary, .wiki-body p { white-space: pre-wrap; }
+.wiki-term-link {
+  display: inline; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--gold);
+  font: inherit; font-weight: 800; line-height: inherit; text-decoration: underline dotted;
+  text-underline-offset: 3px; cursor: pointer;
+}
+.wiki-term-link:hover { color: var(--accent); }
+.wiki-term-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
 .wiki-article #wiki-save-status { color: var(--accent2); }
 .wiki-article section { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--border); }
 .wiki-article h2 { margin-bottom: 6px; color: var(--gold); font-size: 17px; }

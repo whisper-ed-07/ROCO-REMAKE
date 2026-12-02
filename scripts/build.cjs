@@ -27,6 +27,7 @@ const sourceFiles = [
   'pets/qingyu.js',
   'pets/qingling.js',
   'data/catalog.js',
+  'data/wiki-pets.js',
   'data/wiki-battle.js',
   'data/wiki-clock-dimo.js',
   'data/wiki-qing-pets.js',
@@ -92,9 +93,15 @@ const template = readSource('index.html');
 const styles = styleFiles.map(readSource);
 const scripts = sourceFiles.map(readSource);
 // 转义 "<"，让同一份原文也能安全地用于单文件导出。
-const { skillText, bloodlineText } = readPetText(root);
+const { skillText, bloodlineText, skillHeaders, bloodlineHeaders, petProfiles } = readPetText(root);
 const petText = '// 由 node scripts/build.cjs 根据 pets/*.txt 生成。\n' +
-  Object.entries({ ORIGINAL_SKILL_TEXT: skillText, BLOODLINE_ORIGINALS: bloodlineText })
+  Object.entries({
+    ORIGINAL_SKILL_TEXT: skillText,
+    BLOODLINE_ORIGINALS: bloodlineText,
+    ORIGINAL_SKILL_HEADERS: skillHeaders,
+    ORIGINAL_BLOODLINE_HEADERS: bloodlineHeaders,
+    ORIGINAL_PET_PROFILES: petProfiles
+  })
     .map(([name, value]) => 'const ' + name + ' = ' + JSON.stringify(value, null, 2).replaceAll('<', '\\u003c') + ';\n')
     .join('');
 

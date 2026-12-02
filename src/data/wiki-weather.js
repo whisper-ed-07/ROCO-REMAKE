@@ -1,185 +1,262 @@
+const WIKI_SHUNHUA_ORIGINAL = ORIGINAL_SKILL_TEXT.sk_jydm_5
+  .split("\n")
+  .find(line => line.startsWith("瞬华环境："));
+
 const WIKI_WEATHER_ARTICLES = [
   {
     id: "weather-and-field",
     title: "天气与环境",
-    summary: "天气和环境都是作用于全场的效果，会改变技能伤害、异常、回复或行动顺序。",
+    summary: "天气和环境都是作用于全场的战斗元素，同类可以互相覆盖，天气与环境通常不能互相覆盖。",
     sections: [
       {
-        title: "《洛克王国》页游的场地规则",
+        title: "天气与环境的覆盖规则",
         paragraphs: [
-          "天气与环境会影响特定属系的宠物或招式，例如冰雹强化冰系招式，疾风让翼系宠物在同先手值时优先行动。另有些技能在特定场地下会触发额外效果。",
-          "同类场地通常可以换掉彼此。天气和环境之间一般要等原场地结束或被清除，少数技能可以直接改换。锁定场地为无会先清除已有的天气或环境，锁定期间也无法召来新场地。"
+          "天气之间可以互相覆盖，环境之间也可以互相覆盖。场上已经存在天气时，通常不能再召唤环境；已经存在环境时，通常也不能再召唤天气。少数技能可以强制改变场地。",
+          "锁定天气或环境为无，可以清除原有的天气或环境。锁定本身没有场地效果，并且不能被其他天气或环境覆盖。"
         ]
       },
       {
-        title: "ROCO REMAKE 的场地规则",
+        title: "天气的回合",
         paragraphs: [
-          "沙暴按回合开场造成固伤，瞬华会影响速度、先手回复和被抵抗后的伤害。场地按宠物属系施加效果时，符合条件的主系或副系都算。",
-          "普通天气和普通环境互相阻挡召唤。残念余梦可以在场地允许清除时清场并召来梦境，瞬华若霜和炽光若焰成功召唤并锁定环境时会清除原有天气。",
-          "环境被锁定后，能锁定同一环境的技能可以刷新时长。普通召唤与锁定其他环境都会失败。极尽降华会清除当前天气和环境，包括已锁定的环境，并在降华期间封锁新场地。",
-          "场地的剩余时间在每回合结束时减 1，召唤场地的当回合也计入持续时间。"
+          "天气按全场的回合数计算，召唤天气的当回合也计入持续时间。例如第 1 回合召唤持续 6 回合的天气，第 1 至第 6 回合生效，第 7 回合开始前结束。"
         ]
       }
-    ]
+    ],
+    sourceKind: "designated-reference"
   },
   {
     id: "weather-sun",
     title: "暴晒",
-    summary: "暴晒强化火系与神火系威力伤害，削弱水系与神水系威力伤害。",
-    sections: [{ title: "ROCO REMAKE 的天气效果", paragraphs: [
-      "火系威力伤害提高 50%，神火提高 35%。水系威力伤害降低 50%，神水降低 35%。以技能结算时的实际属系为准。",
-      "普通非必中电系技能在本次命中判定中降低 5 个百分点，最低为 0%。"
-    ] }]
-  },
-  {
-    id: "weather-holy-light",
-    title: "圣光",
-    summary: "圣光强化光系技能，减少光系宠物受到的非神系威力伤害，并阻止双方在场宠物获得新异常。",
+    summary: "暴晒增强火系与神火系技能，削弱水系与神水系技能，并降低电系技能的命中率。",
     sections: [{ title: "天气效果", paragraphs: [
-      "光系技能的威力伤害翻倍。光系宠物受到非神系技能的威力伤害减半，主系或副系为光都可获得这项减伤。",
-      "圣光期间，双方在场宠物都免疫新施加的异常，包括寄生和束缚。已有异常仍按各自规则结算。这层防控随在场宠物和天气变化。"
-    ] }]
+      "火系技能的威力伤害提高 40%，神火系提高 20%；水系技能的威力伤害降低 40%，神水系降低 20%；电系技能的命中率降低 5 个百分点。"
+    ] }],
+    sourceKind: "designated-reference"
   },
   {
     id: "weather-rain",
     title: "阴雨",
-    summary: "阴雨强化水系与神水系威力伤害，削弱火系与神火系威力伤害。",
-    sections: [{ title: "ROCO REMAKE 的天气效果", paragraphs: [
-      "水系威力伤害提高 40%，神水提高 20%。火系威力伤害降低 40%，神火降低 20%。以技能结算时的实际属系为准。",
-      "普通非必中电系技能在本次命中判定中提高 5 个百分点，最高为 100%。"
-    ] }]
-  },
-  {
-    id: "weather-sand",
-    title: "沙暴",
-    summary: "沙暴在回合开始时打伤在场宠物，土系、机械系和石系可以免受这段伤害。",
-    sections: [
-      {
-        title: "回合开始时的固伤",
-        paragraphs: [
-          "沙暴在双方行动前检查当时在场的宠物。主系或副系里有土、机械或石的宠物免疫这段天气伤害，其他宠物会受到一段固伤，数值取基础最大精力的 1/16，向下取整。",
-          "例如，基础最大精力为 500 的光系宠物在沙暴开场时会收到 31 点固伤，护盾等防御仍可抵挡。主动换宠发生在开场天气伤害之后，当回合才换上的队友从之后的开场起接受检查。"
-        ]
-      }
-    ]
+    summary: "阴雨增强水系与神水系技能，削弱火系与神火系技能，并提高电系技能的命中率。",
+    sections: [{ title: "天气效果", paragraphs: [
+      "水系技能的威力伤害提高 30%，神水系提高 20%；火系技能的威力伤害降低 40%，神火系降低 20%；电系技能的命中率提高 5 个百分点。"
+    ] }],
+    sourceKind: "designated-reference"
   },
   {
     id: "weather-hail",
     title: "冰雹",
-    summary: "冰雹使冰系技能的威力伤害提高 50%。",
+    summary: "冰雹增强冰系技能，并小幅提高冰冻的成功率。",
     sections: [{ title: "天气效果", paragraphs: [
-      "冰系技能的威力伤害乘 1.5。页游资料还记载冰雹会提高冰冻概率，这项概率待定，本作尚未启用。"
-    ] }]
+      "冰系技能的威力伤害提高 50%，技能造成冰冻的概率小幅提高。"
+    ] }],
+    sourceKind: "designated-reference"
   },
   {
-    id: "weather-mist",
-    title: "迷雾",
-    summary: "迷雾让幽灵系技能的先手值加 1，并可能在出招前后给双方施加混乱。",
-    sections: [
-      {
-        title: "先手值与混乱",
-        paragraphs: [
-          "幽灵系技能的先手值加 1。出招前，使用者有 80% 的几率陷入混乱。出招结算完毕后，再为对方单独判定一次，同样是 80%。"
-        ]
-      },
-      {
-        title: "万古遗恨召唤迷雾",
-        paragraphs: [
-          "在 ROCO REMAKE 中，清灵用万古遗恨召来迷雾后，天气从施放当回合起持续 12 回合。场上已有环境或天气召唤被封锁时，迷雾不会出现。",
-          "迷雾在排序完成后才出现时，本回合的行动顺序照旧。结算后的混乱判定只针对仍存活的对手。迷雾每次施加 1 回合混乱，免疫混乱的宠物可以挡下它。"
-        ]
-      }
-    ]
+    id: "weather-thunderstorm",
+    title: "雷暴",
+    summary: "雷暴增强电系技能，并使部分非电系宠物在行动时损失 PP。",
+    sections: [{ title: "天气效果", paragraphs: [
+      "电系技能的威力伤害提高 35%。非电系宠物行动时，如果不免疫麻醉，全部技能各损失 1 PP。"
+    ] }],
+    sourceKind: "designated-reference"
   },
   {
     id: "weather-gale",
     title: "疾风",
-    summary: "疾风在同先手值时让翼系宠物优先行动，并会改变清翎覆尘的治疗倒置。",
-    sections: [
-      {
-        title: "天气效果",
-        paragraphs: [
-          "双方所选行动的实际先手值相同时，主系或副系带翼的宠物优先。两边都带翼或都不带翼时，沿用原有的排序规则。疾风的同先手优先也适用于主动换宠。",
-          "翼系宠物实际先手出招时，这次主动技能的威力伤害和直接固伤提高 15%。明念等独立附伤按自身规则结算。"
-        ]
-      },
-      {
-        title: "ROCO REMAKE 的清翎覆尘",
-        paragraphs: [
-          "场上已有疾风，且清羽处于清念形态时，从本场第二次使用清翎覆尘起，倒置持续 4 回合，包含施放当回合。比例为 140% 减去每使用一次的 20 个百分点，次数包含本次。第二次是 100%，第三次是 80%，到第七次是 0%，之后对手照常治疗。",
-          "倒置比例和回合数在出招时确定，天气结束后仍按这次算出的数值结算。"
-        ]
-      }
-    ]
+    summary: "疾风使翼系宠物在技能速度相同时优先行动，并增强翼系宠物先手造成的伤害。",
+    sections: [{ title: "天气效果", paragraphs: [
+      "双方技能的速度值相同时，翼系宠物优先出招；双方都是翼系宠物时，仍按通常规则判断先后。翼系宠物先手出招时，造成的威力伤害和固定伤害提高 15%。"
+    ] }],
+    sourceKind: "designated-reference"
+  },
+  {
+    id: "weather-holy-light",
+    title: "圣光",
+    summary: "圣光增强光系技能，保护光系宠物，并使双方获得异常免疫。",
+    sections: [{ title: "天气效果", paragraphs: [
+      "光系技能的威力伤害提高 100%；光系宠物受到的非神系威力伤害降低 50%；场上双方不会进入异常状态。"
+    ] }],
+    sourceKind: "designated-reference"
+  },
+  {
+    id: "weather-blood-moon",
+    title: "血月",
+    summary: "血月增强恶魔系技能，并使恶魔系宠物每回合回复精力。",
+    sections: [{ title: "天气效果", paragraphs: [
+      "恶魔系技能的威力伤害提高 35%；恶魔系宠物每回合回复 80 点精力。"
+    ] }],
+    sourceKind: "designated-reference"
+  },
+  {
+    id: "weather-mist",
+    title: "迷雾",
+    summary: "迷雾提高幽灵系技能的速度值，并可能使场上宠物陷入混乱。",
+    sections: [{ title: "天气效果", paragraphs: [
+      "幽灵系技能的速度值加 1；场上双方每回合各有 80% 的概率进入混乱状态。"
+    ] }],
+    sourceKind: "designated-reference"
+  },
+  {
+    id: "weather-meteor",
+    title: "陨石",
+    summary: "陨石增强石系技能，并减少石系宠物受到的物理伤害。",
+    sections: [{ title: "天气效果", paragraphs: [
+      "石系技能的威力伤害提高 50%；石系宠物受到的物理伤害降低 50%。"
+    ] }],
+    sourceKind: "designated-reference"
+  },
+  {
+    id: "weather-nebula",
+    title: "星云",
+    summary: "星云反转非神系之间的克制与抵抗关系。",
+    sections: [{ title: "天气效果", paragraphs: [
+      "伤害结算时，克制与抵抗关系互相反转。神系技能和神系宠物不受这项反转影响。"
+    ] }],
+    sourceKind: "designated-reference"
+  },
+  {
+    id: "weather-dawn",
+    title: "曙光",
+    summary: "曙光使非光系宠物在行动后清除自身的正负面强化。",
+    sections: [{ title: "天气效果", paragraphs: [
+      "非光系宠物每次行动后，自身的强化等级强制归零。"
+    ] }],
+    sourceKind: "designated-reference"
+  },
+  {
+    id: "field-dark-city",
+    title: "暗黑城",
+    summary: "暗黑城减少恶魔系宠物受到的威力伤害。",
+    sections: [{ title: "环境效果", paragraphs: ["恶魔系宠物受到的威力伤害降低 25%。"] }],
+    sourceKind: "designated-reference"
   },
   {
     id: "field-dream",
     title: "梦境",
-    summary: "梦境让实际先手值低的一方先行动，先手值相同时速度低的一方优先。",
-    sections: [
-      {
-        title: "页游效果",
-        paragraphs: [
-          "梦境是会颠倒先后手的环境，原本出招较慢的一方会先行动。梦境通常在没有天气且场地未锁定时召唤，也可替换已有的环境。"
-        ]
-      },
-      {
-        title: "ROCO REMAKE 的行动顺序",
-        paragraphs: [
-          "梦境反转先手值和有效速度的比较方向。先手值同为 8 时，有效速度较低的宠物优先。先手值和速度都相同时，仍由玩家一方先动。",
-          "例如，主动换宠的先手值为 8，对手技能的实际先手值为 9，梦境下换宠会先于该技能。清翎覆尘在梦境中另有专属规则，基础先手值改为 1，也就是后手 −7。"
-        ]
-      },
-      {
-        title: "残念余梦和瞬华若霜",
-        paragraphs: [
-          "清羽的残念余梦会清除原来的天气和环境，召来 1 回合梦境。若现有环境已经锁定，或极尽降华正在封锁场地召唤，残念余梦无法替换原有场地。",
-          "极影迪莫后手使用瞬华若霜会尝试锁定梦境 3 回合，追加冰冻失败时也会尝试。锁定成功会清除原天气。锁定期间再次锁定梦境可刷新时长，普通召唤或锁定其他环境会失败。",
-          "两种召唤的时长都计入施放当回合。本回合已排好的行动不会因为中途召来梦境而重新排序。"
-        ]
-      }
-    ]
+    summary: "梦境反转通常的行动顺序，使原本较慢的一方先行动。",
+    sections: [{ title: "环境效果", paragraphs: ["反转正常行动顺序。"] }],
+    sourceKind: "designated-reference"
+  },
+  {
+    id: "field-fertile-soil",
+    title: "沃土",
+    summary: "沃土提高土系宠物的双防，并降低水、草、冰系宠物的速度。",
+    sections: [{ title: "环境效果", paragraphs: [
+      "土系宠物的防御和魔抗能力值提高 30%；水系、草系、冰系宠物的速度能力值降低 30%。"
+    ] }],
+    sourceKind: "designated-reference"
+  },
+  {
+    id: "field-miasma",
+    title: "瘴气",
+    summary: "瘴气增强毒系宠物对中毒目标的技能，并削弱非毒系宠物的治疗。",
+    sections: [{ title: "环境效果", paragraphs: [
+      "毒系宠物攻击处于中毒或剧毒状态的目标时，技能威力提高 35%；非毒系宠物获得的精力治疗量降低 50%。"
+    ] }],
+    sourceKind: "designated-reference"
+  },
+  {
+    id: "field-transcendence",
+    title: "化境",
+    summary: "化境减少武系宠物受到的威力伤害，并使武系宠物攻击时不受目标闪避强化影响。",
+    sections: [{ title: "环境效果", paragraphs: [
+      "武系宠物受到的威力伤害降低 25%；武系宠物攻击时，不受目标闪避强化等级影响。"
+    ] }],
+    sourceKind: "designated-reference"
+  },
+  {
+    id: "field-dragon-array",
+    title: "龙阵",
+    summary: "龙阵使攻击龙系宠物的威力技能损失 PP。",
+    sections: [{ title: "环境效果", paragraphs: [
+      "龙系宠物每回合首次受到威力伤害时，对手本次使用的威力技能损失 1 PP；如果攻击者不是龙系，其余威力技能也各损失 1 PP。"
+    ] }],
+    sourceKind: "designated-reference"
+  },
+  {
+    id: "field-maze",
+    title: "迷宫",
+    summary: "迷宫减少虫系宠物受到的魔法伤害，并在每回合伤害非虫系宠物。",
+    sections: [{ title: "环境效果", paragraphs: [
+      "虫系宠物受到的魔法伤害降低 50%；非虫系宠物每回合受到 80 点伤害。"
+    ] }],
+    sourceKind: "designated-reference"
+  },
+  {
+    id: "field-iron-wall",
+    title: "铁壁",
+    summary: "铁壁减少机械系宠物受到的克制伤害，同时降低机械系宠物的速度。",
+    sections: [{ title: "环境效果", paragraphs: [
+      "机械系宠物受到的克制伤害降低 50%，速度能力值降低 50%。"
+    ] }],
+    sourceKind: "designated-reference"
+  },
+  {
+    id: "field-fragrance",
+    title: "芬芳",
+    summary: "芬芳保护草系与神草系宠物，并使它们每回合回复精力。",
+    sections: [{ title: "环境效果", paragraphs: [
+      "草系宠物受到的威力伤害降低 50%，每回合回复自身 15% 精力；神草系宠物受到的威力伤害降低 35%，每回合回复自身 10% 精力。"
+    ] }],
+    sourceKind: "designated-reference"
+  },
+  {
+    id: "field-mirage",
+    title: "海市蜃楼",
+    summary: "海市蜃楼使场上宠物每回合进入睡眠，并根据属系回复或扣除精力。",
+    sections: [{ title: "环境效果", paragraphs: [
+      "场上双方每回合进入睡眠，已有控制状态时不会被覆盖。神水系宠物每回合回复 50 点精力，其他宠物每回合受到 50 点伤害。"
+    ] }],
+    sourceKind: "designated-reference"
+  },
+  {
+    id: "field-warzone",
+    title: "风林火山",
+    summary: "风林火山会在攻击命中后追加固伤，并削弱低精力宠物的 PP 回复。",
+    sections: [{ title: "环境效果", paragraphs: [
+      "攻击非神火系宠物时，追加目标已损精力 20% 的固定伤害；攻击神火系宠物时，追加比例为 15%。",
+      "非神火系宠物的精力低于 50% 时，PP 回复效果减半；神火系宠物的精力低于 40% 时减半。减半后的 PP 回复量向下取整。"
+    ] }],
+    sourceKind: "designated-reference"
+  },
+  {
+    id: "field-paradise",
+    title: "乐园",
+    summary: "乐园提高萌系宠物的精力回复，并使萌系威力技能不再被抵抗。",
+    sections: [{ title: "环境效果", paragraphs: [
+      "萌系宠物的精力回复效果固定为 125%；萌系技能造成的威力伤害不会被抵抗。"
+    ] }],
+    sourceKind: "designated-reference"
   },
   {
     id: "field-shunhua",
     title: "瞬华",
-    summary: "瞬华提高光系宠物的速度，能为先手出招者回血，也会给被抵抗的威力伤害补上一段固伤。",
-    sections: [
-      {
-        title: "速度与先手回复",
-        paragraphs: [
-          "瞬华生效时，在场的光系宠物有效速度乘 1.15。先手技能通过命中判定并开始结算时，尝试为出招者回复 100 点精力。物理、魔法和变化技能都能触发这次治疗，出招者可以是任意属系。"
-        ]
-      },
-      {
-        title: "被抵抗后的追加伤害",
-        paragraphs: [
-          "物理或魔法技能结算后，瞬华检查这招最后记录的威力伤害。若该段被属系抵抗，就按护盾吸收前记录的伤害乘 30%，向下取整，再追加一段固伤。比如记录的伤害是 90 点，追加值就是 27 点。",
-          "克制表倍率为 0 时，不属于这里的抵抗。多段威力技能也只看最后记录的一段。"
-        ]
-      },
-      {
-        title: "炽光若焰召唤瞬华",
-        paragraphs: [
-          "极影迪莫用炽光若焰时会尝试召唤并锁定瞬华 4 回合，包含施放当回合。锁定成功后会清除原天气。锁定期间再次锁定瞬华可刷新时长，普通召唤或锁定其他环境会失败。"
-        ]
-      }
-    ]
+    summary: "瞬华是极影迪莫原文中新增的环境。",
+    sections: [{ title: "玩家原文", paragraphs: [WIKI_SHUNHUA_ORIGINAL] }],
+    annotateTerms: true,
+    sourceKind: "player-txt"
+  }
+];
+
+const WIKI_WEATHER_DIRECTORY = [
+  { label: "总览", articleId: "weather-and-field" },
+  {
+    label: "天气",
+    children: [
+      ["暴晒", "weather-sun"], ["阴雨", "weather-rain"], ["冰雹", "weather-hail"],
+      ["雷暴", "weather-thunderstorm"], ["疾风", "weather-gale"], ["圣光", "weather-holy-light"],
+      ["血月", "weather-blood-moon"], ["迷雾", "weather-mist"], ["陨石", "weather-meteor"],
+      ["星云", "weather-nebula"], ["曙光", "weather-dawn"]
+    ].map(([label, articleId]) => ({ label, articleId }))
   },
-  { id: "weather-thunderstorm", title: "雷暴", summary: "雷暴强化电系技能，还会削减部分宠物的 PP。", sections: [{ title: "场地效果", paragraphs: ["电系技能威力伤害提高 35%。非电系且不免疫麻痹的宠物出招前，会尝试删除它各技能 1 PP，免删保护照常。已经预扣 PP 的动作不会因此取消。"] }] },
-  { id: "weather-blood-moon", title: "血月", summary: "血月强化恶魔系技能。", sections: [{ title: "场地效果", paragraphs: ["恶魔系技能威力伤害提高 35%。资料还记载恶魔系宠物回复 80 点精力；结算时点待定，该回复尚未启用。"] }] },
-  { id: "weather-meteor", title: "陨石", summary: "陨石强化石系攻击与防御。", sections: [{ title: "场地效果", paragraphs: ["石系技能威力伤害提高 50%；石系宠物受到的物理威力伤害减半。"] }] },
-  { id: "weather-nebula", title: "星云", summary: "星云把非神系之间的克制与抵抗倒过来，神系相性照常。", sections: [{ title: "场地效果", paragraphs: ["非神系技能打非神系宠物时，先按目标的主副属性算出整体克制倍率，再取倒数。例如火系技能打草／冰双系宠物，平时是 3 倍，星云下是 1/3。普通倍率仍为 1。", "技能属系为神系，或目标带有神系属性时，沿用原本的克制倍率。"] }] },
-  { id: "weather-dawn", title: "曙光", summary: "曙光会清除部分宠物的强化。", sections: [{ title: "场地效果", paragraphs: ["非光系宠物实际出招后，七项强化等级全部清零，包含正面和负面强化。"] }] },
-  { id: "field-dark-city", title: "暗黑城", summary: "暗黑城保护恶魔系宠物。", sections: [{ title: "场地效果", paragraphs: ["恶魔系宠物受到的威力伤害降低 25%。"] }] },
-  { id: "field-fertile-soil", title: "沃土", summary: "沃土强化土系防御，降低部分属系速度。", sections: [{ title: "场地效果", paragraphs: ["土系宠物的物防和魔防提高 30%；水、草、冰系宠物的速度降低 30%。"] }] },
-  { id: "field-miasma", title: "瘴气", summary: "瘴气削弱治疗并增强毒系对中毒目标的攻击。", sections: [{ title: "场地效果", paragraphs: ["非毒系宠物的治疗效果减半；毒系宠物攻击中毒目标时威力伤害提高 35%。"] }] },
-  { id: "field-transcendence", title: "化境", summary: "化境保护武系宠物。", sections: [{ title: "场地效果", paragraphs: ["武系宠物受到的威力伤害降低 25%。"] }] },
-  { id: "field-dragon-array", title: "龙阵", summary: "龙阵使攻击龙系宠物的对手损失 PP。", sections: [{ title: "场地效果", paragraphs: ["对手的威力技能首次造成实际精力损失时，龙系宠物每回合至多触发一次：对手本次技能减少 1 PP；对手不是龙系时，其他威力技能也各减少 1 PP。伤害被护盾完全吸收时不触发。"] }] },
-  { id: "field-maze", title: "迷宫", summary: "迷宫保护虫系宠物。", sections: [{ title: "场地效果", paragraphs: ["虫系宠物受到的魔法威力伤害减半。资料还记载非虫系宠物受到 80 点伤害；结算时点待定，该伤害尚未启用。"] }] },
-  { id: "field-iron-wall", title: "铁壁", summary: "铁壁保护机械系宠物，但会降低其速度。", sections: [{ title: "场地效果", paragraphs: ["机械系宠物受到的克制威力伤害减半，速度降低 50%。"] }] },
-  { id: "field-fragrance", title: "芬芳", summary: "芬芳保护草系和神草系宠物。", sections: [{ title: "场地效果", paragraphs: ["草系宠物受到的威力伤害减半，神草系降低 35%。资料还记载草系回复最大精力的 15%、神草系回复 10%；结算时点待定，该回复尚未启用。"] }] },
-  { id: "field-mirage", title: "海市蜃楼", summary: "海市蜃楼的周期效果尚未启用。", sections: [{ title: "页游效果", paragraphs: ["页游中，双方在场宠物每回合都会陷入睡眠，已有控制状态时保留原状态。每回合神水系回复 50 点精力，其他宠物受到 50 点伤害。重制版的结算时点待定。"] }] },
-  { id: "field-warzone", title: "风林火山", summary: "风林火山会在技能命中后追加固伤，并削减低精力宠物的 PP 回复。", sections: [{ title: "场地效果", paragraphs: ["主动威力技能或尝试对对手施加效果的变化技能通过命中判定后，通常等技能效果结算完，再按目标当时已损精力的 20% 计算固伤。目标为神火系时改为 15%。技能会驱逐对手时，先对原目标结算这段伤害，再执行驱逐。", "宠物精力严格低于有效最大精力的 50% 时，常规 PP 回复量减半并向下取整。神火系宠物的门槛是 40%。同时受瞬华若霜的回复减半影响时，先按风林火山减半且向下取整，再按瞬华若霜减半且向上取整。历史回溯和封存恢复照各自规则。"] }] },
-  { id: "field-paradise", title: "乐园", summary: "乐园使萌系宠物更容易进攻和回复。", sections: [{ title: "场地效果", paragraphs: ["萌系技能对目标的抵抗倍率改为普通倍率；萌系宠物的治疗倍率变为 1.25。"] }] },
+  {
+    label: "环境",
+    children: [
+      ["暗黑城", "field-dark-city"], ["梦境", "field-dream"], ["沃土", "field-fertile-soil"],
+      ["瘴气", "field-miasma"], ["化境", "field-transcendence"], ["龙阵", "field-dragon-array"],
+      ["迷宫", "field-maze"], ["铁壁", "field-iron-wall"], ["芬芳", "field-fragrance"],
+      ["海市蜃楼", "field-mirage"], ["风林火山", "field-warzone"], ["乐园", "field-paradise"],
+      ["瞬华（玩家新增）", "field-shunhua"]
+    ].map(([label, articleId]) => ({ label, articleId }))
+  }
 ];

@@ -52,6 +52,9 @@ function joinBody(lines) {
 function readPetText(root) {
   const skillText = {};
   const bloodlineText = {};
+  const skillHeaders = {};
+  const bloodlineHeaders = {};
+  const petProfiles = {};
   for (const { id, file, skills, footer, bloodline, skillsHeading } of pets) {
     const lines = fs.readFileSync(path.join(root, 'pets', file), 'utf8').split(/\r?\n/);
     let previous = -1;
@@ -69,18 +72,24 @@ function readPetText(root) {
     }
     const bloodlineBody = joinBody(lines.slice(bloodlineStart + 1, bloodlineEnd));
     if (!bloodlineBody) throw new Error(file + ' 缺少血脉正文');
+    const profileStart = lines.lastIndexOf('========================================', bloodlineStart);
+    const profileBody = joinBody(lines.slice(profileStart + 1, bloodlineStart));
+    if (profileStart < 0 || !profileBody) throw new Error(file + ' 缺少宠物基本资料');
+    petProfiles[id] = profileBody;
+    bloodlineHeaders[id] = lines[bloodlineStart];
     bloodlineText[id] = bloodlineBody;
 
     const end = footer ? lines.findIndex((line, index) => index > previous && line.startsWith(footer)) : lines.length;
     if (end < 0) throw new Error(file + ' 找不到文章后记起点 ' + footer);
     skills.forEach(([id, name], index) => {
+      skillHeaders[id] = lines[headings[index]];
       const body = joinBody(lines.slice(headings[index] + 1, headings[index + 1] ?? end)
         .filter(line => !/^\[\d{4}-\d{2}-\d{2} 玩家修订。.*原句：/.test(line)));
       if (!body) throw new Error(file + ' 缺少技能正文 ' + name);
       skillText[id] = body;
     });
   }
-  return { skillText, bloodlineText };
+  return { skillText, bloodlineText, skillHeaders, bloodlineHeaders, petProfiles };
 }
 
 module.exports = { readPetText };

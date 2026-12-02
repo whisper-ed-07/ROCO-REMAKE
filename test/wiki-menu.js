@@ -86,6 +86,9 @@ async function testWiki({ send }) {
     width, height, mobile, deviceScaleFactor: 1
   });
   const selectorFor = id => `[data-wiki-article="${id}"]`;
+  const branchFor = id => `details:has(> ul > li > ${selectorFor(id)})`;
+  const petBranchFor = id => `details:has(> ul > li > details > ul > li > ${selectorFor(id)})`;
+  const defaultArticle = 'pet-profile-clock';
 
   async function click(selector) {
     const position = await until(() => inspect(selector => {
@@ -102,16 +105,29 @@ async function testWiki({ send }) {
   }
 
   function waitForArticle(id) {
-    return until(() => inspect(selector => {
-      const button = document.querySelector(selector);
+    return until(() => inspect(id => {
+      const button = document.querySelector(`[data-wiki-article="${id}"]`);
+      const title = readWikiArticleOverride(id)?.title ?? WIKI_ARTICLES.find(article => article.id === id)?.title;
       return button?.getAttribute('aria-current') === 'true' &&
-        document.querySelector('#wiki-article h1')?.textContent === button.textContent;
-    }, selectorFor(id)), '目录选中并显示 ' + id);
+        document.querySelector('#wiki-article h1')?.textContent === title;
+    }, id), '目录选中并显示 ' + id);
   }
 
   async function selectArticle(id) {
     await click(selectorFor(id));
     await waitForArticle(id);
+  }
+
+  async function setBranchOpen(selector, open) {
+    const isOpen = () => inspect(selector => document.querySelector(selector)?.open, selector);
+    if (await isOpen() !== open) await click(selector + ' > summary');
+    await until(async () => await isOpen() === open, '目录分支状态 ' + selector);
+  }
+
+  async function selectPetProfile(id) {
+    await setBranchOpen(petBranchFor(id), true);
+    await setBranchOpen(branchFor(id), true);
+    await selectArticle(id);
   }
 
   async function selectCategory(id, firstArticle) {
@@ -158,6 +174,7 @@ async function testWiki({ send }) {
   }
 
   async function checkElementShortcuts() {
+    await evaluate('window.scrollTo({ top: 0, behavior: "instant" })');
     const shortcuts = await inspect(() => [...document.querySelectorAll('[data-wiki-shortcut]')].map(button => {
       const box = button.getBoundingClientRect();
       return { label: button.textContent, visible: box.width > 0 && box.top >= 0 && box.bottom <= innerHeight };
@@ -167,10 +184,12 @@ async function testWiki({ send }) {
       { label: '异常状态', visible: true },
       { label: '强化项目', visible: true }
     ], '进入 RRWIKI 即可看到三类战斗元素');
+    assert.equal(await evaluate('document.querySelectorAll(".wiki-directory [data-wiki-article]").length'), 88,
+      '目录共有 88 篇可浏览的条目');
 
     for (const [group, overview, detail, heading, body, count] of [
-      ['weather', 'weather-and-field', 'weather-rain', /^阴雨$/, /水系威力伤害提高 40%[\s\S]*神水提高 20%/, 26],
-      ['statuses', 'abnormal-effects', 'status-sleep', /^睡眠$/, /结束回合/, 12],
+      ['weather', 'weather-and-field', 'weather-rain', /^阴雨$/, /水系技能的威力伤害提高 30%[\s\S]*神水系提高 20%/, 25],
+      ['statuses', 'abnormal-effects', 'status-sleep', /^睡眠$/, /1 至 6 回合[\s\S]*威力技能/, 15],
       ['stages', 'stat-stages', 'stage-accuracy', /命中/, /概率|命中率/, 8]
     ]) {
       await click('[data-wiki-shortcut="' + group + '"]');
@@ -181,9 +200,53 @@ async function testWiki({ send }) {
         count: document.querySelectorAll('[data-wiki-group]:not([hidden]) [data-wiki-article]').length
       }));
       assert.deepEqual(selection, { category: group, pressed: [group], count });
+      if (group === 'weather') await setBranchOpen(branchFor(detail), true);
       await selectArticle(detail);
       await checkArticle(detail, heading, body, true);
     }
+  }
+
+  async function checkClockProfile(mobile = false) {
+    const skillId = 'pet-skill-sk_cszn';
+    await checkArticle(defaultArticle, /^创世神钟$/, /宠物基本数据/);
+    const profile = (await readArticle()).sections[0].paragraphs;
+    const profileText = await evaluate('ORIGINAL_PET_PROFILES.pet_bmhs');
+    assert.deepEqual(profile, [profileText], '创世神钟基本数据沿用原文');
+    assert.match(profileText, /普通系\n种族值\n精力 132 速度 139\n物攻 164 魔攻 109\n物抗 172 魔抗 168/);
+
+    const initialBranches = await inspect(selectors => selectors.map(selector => {
+      const branch = document.querySelector(selector);
+      return { title: branch?.querySelector(':scope > summary')?.textContent, open: branch?.open };
+    }), [petBranchFor(defaultArticle), branchFor(defaultArticle), branchFor(skillId)]);
+    assert.deepEqual(initialBranches, [
+      { title: '创世神钟', open: true }, { title: '宠物基本数据', open: true }, { title: '技能', open: false }
+    ], '默认条目展开所属两级目录，技能分支可单独展开');
+    await setBranchOpen(petBranchFor(defaultArticle), false);
+    assert.equal(await inspect(selector => document.querySelector(selector).checkVisibility(), selectorFor(defaultArticle)), false,
+      '折叠宠物目录隐藏条目按钮');
+    await checkArticle(defaultArticle, /^创世神钟$/, /宠物基本数据/);
+    await setBranchOpen(petBranchFor(defaultArticle), true);
+    await selectArticle('pet-bloodline-clock');
+    await checkArticle('pet-bloodline-clock', /血脉.*不灭魂体/, /血脉原文/, true);
+    const bloodlineText = await evaluate('BLOODLINE_ORIGINALS.pet_bmhs');
+    assert.ok(bloodlineText, '构建包含创世神钟血脉原文');
+    assert.deepEqual((await readArticle()).sections[0].paragraphs, [bloodlineText]);
+
+    await setBranchOpen(branchFor(skillId), true);
+    await selectArticle(skillId);
+    await checkArticle(skillId, /技能.*创世之能/, /技能原文/, true);
+    const skillText = await evaluate('ORIGINAL_SKILL_TEXT.sk_cszn');
+    assert.ok(skillText, '构建包含创世之能原文');
+    assert.deepEqual((await readArticle()).sections[0].paragraphs, [skillText], '术语加粗后技能原文仍逐字一致');
+    assert.match(await evaluate('document.querySelector(".wiki-breadcrumb").textContent'),
+      /^宠物资料 › 创世神钟 › 宠物基本数据 › 技能 › (?:技能：)?创世之能$/);
+    await checkLayout(mobile);
+
+    const annotation = '#wiki-article .wiki-body p strong > button[data-wiki-link="status-bind"]';
+    assert.equal(await inspect(selector => document.querySelector(selector)?.textContent, annotation), '束缚');
+    await click(annotation);
+    await checkArticle('status-bind', /^束缚$/, /换宠/, true);
+    assert.equal(await evaluate('document.querySelector("#wiki-category").value'), 'statuses', '术语跳转同步切换目录');
   }
 
   function readArticle() {
@@ -218,7 +281,7 @@ async function testWiki({ send }) {
       const settings = document.querySelector('#settings-btn').getBoundingClientRect();
       const settingsCoversArticle = settings.left < article.right && settings.right > article.left &&
         settings.top < article.bottom && settings.bottom > article.top;
-      const outside = [...document.querySelectorAll('.wiki-screen button, #wiki-category, #wiki-article h1, #wiki-article p')].some(node => {
+      const outside = [...document.querySelectorAll('.wiki-screen button, .wiki-directory summary, #wiki-category, #wiki-article h1, #wiki-article p')].some(node => {
         const { left, width, right } = node.getBoundingClientRect();
         return width > 0 && (left < 0 || right > clientWidth);
       });
@@ -239,6 +302,8 @@ async function testWiki({ send }) {
 
   async function checkEditing() {
     const targetId = 'switch-turn';
+    const legacyPetId = 'clock-survival';
+    const legacyOverride = { title: '旧版主动换宠', summary: '本地旧稿', sections: [{ title: '旧小节', paragraphs: ['旧正文'] }] };
     const edit = '#wiki-edit';
     const submit = '#wiki-editor #form-save';
     const summary = '#wiki-edit-summary';
@@ -271,14 +336,24 @@ async function testWiki({ send }) {
     }
 
     await size(1280, 800);
-    await open();
+    await send('Page.navigate', { url });
+    await enterMenu();
+    await inspect(({ targetId, legacyPetId, legacyOverride }) => {
+      for (const id of [targetId, legacyPetId]) {
+        localStorage.setItem('pbg_wiki_article_override:' + id, JSON.stringify(legacyOverride));
+      }
+    }, { targetId, legacyPetId, legacyOverride });
+    await click('#btn-wiki');
     assert.equal(await hasEdit(), false, '普通模式只读');
     const untouched = await readOtherArticles();
+    await selectCategory('basics', 'pp-commit');
     await selectArticle(targetId);
     const original = await readArticle();
+    assert.deepEqual(original, legacyOverride, '分层目录仍能读取旧条目覆盖');
     await click('#wiki-back');
     await click('#mode-developer');
     await click('#btn-wiki');
+    await selectCategory('basics', 'pp-commit');
     await selectArticle(targetId);
     await click(edit);
     await fill('#wiki-edit-title', '取消后应保留原文');
@@ -346,14 +421,23 @@ async function testWiki({ send }) {
     await click('#mode-solo');
     await click('#btn-wiki');
     assert.equal(await hasEdit(), false, '切回单机后只读');
+    await selectCategory('basics', 'pp-commit');
     await selectArticle(targetId);
     await checkSavedArticle(withAdded);
 
     await send('Page.reload');
     await enterMenu();
     await click('#btn-wiki');
-    await waitForArticle('pp-commit');
+    await waitForArticle(defaultArticle);
     assert.deepEqual(await readOtherArticles(), untouched, '同一路径重载后其他条目仍保留原文');
+    const legacyPet = await inspect(id => ({
+      stored: JSON.parse(localStorage.getItem('pbg_wiki_article_override:' + id)),
+      loaded: getWikiArticleFields(loadWikiArticles().find(article => article.id === id)),
+      visible: !!document.querySelector(`[data-wiki-article="${id}"]`)
+    }), legacyPetId);
+    assert.deepEqual(legacyPet, { stored: legacyOverride, loaded: legacyOverride, visible: false },
+      '旧专宠覆盖保留原存储 ID，可继续读取且保持在目录之外');
+    await selectCategory('basics', 'pp-commit');
     await selectArticle(targetId);
     await checkSavedArticle(withAdded);
     assert.equal(await hasEdit(), false, '同一路径重载后在单机模式阅读已保存内容');
@@ -362,7 +446,7 @@ async function testWiki({ send }) {
     await click('#wiki-back');
     await click('#mode-developer');
     await click('#btn-wiki');
-    await waitForArticle('pp-commit');
+    await waitForArticle(defaultArticle);
     await click(edit);
     const formLayout = await inspect(() => {
       const form = document.querySelector('#wiki-editor');
@@ -387,7 +471,8 @@ async function testWiki({ send }) {
       '窄屏表单无需横向滚动，打开后可直接点按取消和保存');
     await click('#wiki-editor #form-cancel');
     await checkClosed();
-    assert.deepEqual(await readArticle(), untouched['pp-commit'], '窄屏可取消并返回原条目');
+    assert.deepEqual(await readArticle(), untouched[defaultArticle], '窄屏可取消并返回原条目');
+    await selectCategory('basics', 'pp-commit');
     await selectArticle(targetId);
     await click(edit);
     await click(lastSection + ' [data-wiki-remove-section]');
@@ -402,41 +487,53 @@ async function testWiki({ send }) {
 
   await size(1280, 800);
   await open();
-  await checkArticle('pp-commit', /^选招与技能的 PP$/, /PP 是技能的使用资源/);
+  await checkClockProfile();
   await checkElementShortcuts();
   await checkLayout(false);
   await selectCategory('weather', 'weather-and-field');
+  await setBranchOpen(branchFor('weather-holy-light'), true);
   await selectArticle('weather-holy-light');
-  await checkArticle('weather-holy-light', /^圣光$/, /双方在场宠物都免疫新施加的异常/);
+  await checkArticle('weather-holy-light', /^圣光$/, /场上双方不会进入异常状态/);
+  await setBranchOpen(branchFor('field-warzone'), true);
   await selectArticle('field-warzone');
-  await checkArticle('field-warzone', /^风林火山$/, /目标为神火系时改为 15%[\s\S]*瞬华若霜/);
+  await checkArticle('field-warzone', /^风林火山$/, /攻击神火系宠物时，追加比例为 15%/);
   await selectCategory('basics', 'pp-commit');
+  await checkArticle('pp-commit', /^选招与技能的 PP$/, /PP 是技能的使用资源/);
   await selectArticle('switch-turn');
   await checkArticle('switch-turn', /^主动换宠$/, /先手值固定为 8/, true);
-  assert.match((await readArticle()).sections[0].paragraphs[0], /梦境中优先结算先手值低的动作/);
-  await checkArticle('switch-turn', /^主动换宠$/, /疾风中[^。]*带翼属性[^。]*。主系或副系都算[\s\S]*七项正负强化全部归零/);
+  assert.match((await readArticle()).sections[0].paragraphs[0], /疾风和梦境[\s\S]*改变行动顺序/);
+  await checkArticle('switch-turn', /^主动换宠$/, /七项正负强化全部归零/);
   await click('#settings-btn');
   await click('#settings-back');
   await checkArticle('switch-turn', /^主动换宠$/, /先手值固定为 8/);
   await selectArticle('battle-flow');
   await checkArticle('battle-flow', /选招倒计时/, /玩家需要点击「结束回合」/, true);
   await selectArticle('turn-order');
-  await checkArticle('turn-order', /回合|行动/, /第 7 回合开始前[\s\S]*疾风中[\s\S]*主系和副系都算[\s\S]*梦境会反转/, true);
+  await checkArticle('turn-order', /回合|行动/, /召唤天气的当回合[\s\S]*疾风中[\s\S]*梦境会反转/, true);
   await selectCategory('statuses', 'abnormal-effects');
   await inspect(selector => document.querySelector(selector).focus(), selectorFor('status-immunity'));
   await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' });
   await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
   await checkArticle('status-immunity', /异常|防控/, /寄生/, true);
-  await checkLayout(false);
-  for (const [id, first, title, body] of [
-    ['battle', 'hit-and-dodge', /命中/, /半必中/],
-    ['clock', 'clock-survival', /不灭魂体/, /覆体魂衣/],
-    ['dimo', 'dimo-mark', /明念/, /极尽降华/],
-    ['qingling', 'qingling-bloodline', /清念灵体/, /微灵封体/],
-    ['qingyu', 'qingyu-forms', /清念沉脉/, /原初血脉/]
+  for (const [id, heading, body] of [
+    ['status-bewilderment', /^迷惑$/, /每回合可能无法出招/],
+    ['status-severe-poison', /^剧毒$/, /首回合损失最大精力的 1\/16[\s\S]*再增加最大精力的 1\/16/],
+    ['status-curse', /^诅咒$/, /宠物换下时[\s\S]*自动解除/]
   ]) {
-    await selectCategory(id, first);
-    await checkArticle(first, title, body);
+    await selectArticle(id);
+    await checkArticle(id, heading, body, true);
+  }
+  await checkLayout(false);
+  await selectCategory('battle', 'hit-and-dodge');
+  await checkArticle('hit-and-dodge', /命中/, /半必中/);
+  await selectCategory('pets', defaultArticle);
+  for (const [id, title, body] of [
+    ['pet-profile-dimo', /^极影迪莫$/, /明念/],
+    ['pet-profile-qingling', /^清灵$/, /清念灵体/],
+    ['pet-profile-qingyu', /^清羽$/, /清念\/残脉/]
+  ]) {
+    await selectPetProfile(id);
+    await checkArticle(id, title, body, true);
   }
   await selectCategory('basics', 'pp-commit');
   await size(1280, 360);
@@ -444,29 +541,37 @@ async function testWiki({ send }) {
   await click('#wiki-back');
   assert.equal(await evaluate('!!document.querySelector("#btn-battle") && !document.querySelector(".wiki-screen")'), true);
   await click('#btn-wiki');
-  await checkArticle('pp-commit', /PP/, /PP/);
+  await checkArticle(defaultArticle, /^创世神钟$/, /宠物基本数据/);
 
   await size(320, 640, true);
   await open();
+  await checkClockProfile(true);
   await checkElementShortcuts();
   await selectCategory('statuses', 'abnormal-effects');
   await selectArticle('status-immunity');
   await checkArticle('status-immunity', /异常|防控/, /寄生/, true);
   await evaluate('window.scrollTo({ top: 0, behavior: "instant" })');
   await checkLayout(true);
-  await selectCategory('qingyu', 'qingyu-forms');
-  await selectArticle('qingyu-ice-skills');
-  await checkArticle('qingyu-ice-skills', /残念余梦/, /残风临霜/, true);
+  const qingyu = 'pet-profile-qingyu';
+  await selectCategory('pets', defaultArticle);
+  await selectPetProfile(qingyu);
+  await checkArticle(qingyu, /^清羽$/, /残风临霜/, true);
   await click('#settings-btn');
   await click('#settings-back');
-  await checkArticle('qingyu-ice-skills', /残念余梦/, /残风临霜/);
-  assert.equal(await evaluate('document.querySelector("#wiki-category").value'), 'qingyu', '设置往返保留分类');
+  await checkArticle(qingyu, /^清羽$/, /残风临霜/);
+  assert.equal(await evaluate('document.querySelector("#wiki-category").value'), 'pets', '设置往返保留分类');
   await checkScroll();
+  await setBranchOpen(branchFor(qingyu), false);
+  await setBranchOpen(petBranchFor(qingyu), false);
   await click('.wiki-to-contents');
-  assert.equal(await evaluate('document.activeElement.dataset.wikiArticle'), 'qingyu-ice-skills', '从正文返回目录时聚焦当前条目');
+  const returned = await inspect(() => ({
+    id: document.activeElement.dataset.wikiArticle,
+    visible: document.activeElement.checkVisibility(),
+  }));
+  assert.deepEqual(returned, { id: qingyu, visible: true }, '从正文返回目录时展开两级目录并聚焦当前条目');
   await click('#wiki-back');
   await click('#btn-wiki');
-  await checkArticle('pp-commit', /PP/, /PP/);
+  await checkArticle(defaultArticle, /^创世神钟$/, /宠物基本数据/);
   await checkEditing();
 }
 
@@ -497,7 +602,7 @@ async function main() {
     }
     fs.rmSync(directory, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
-  console.log('RRWIKI file navigation, desktop/mobile layout and developer editing passed');
+  console.log('RRWIKI file navigation, pet source text, term links, desktop/mobile layout and developer editing passed');
 }
 
 main().catch(error => {
