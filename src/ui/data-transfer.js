@@ -59,6 +59,9 @@ function transferPetFields(value, label, partial) {
   if (!partial) {
     transferAssert(typeof value.element === "string" && Object.hasOwn(ELEMENTS, value.element) && value.element !== "_icon", label + "元素");
     fields.element = value.element;
+    const secondary = value.secondaryElement;
+    transferAssert(secondary == null || (typeof secondary === "string" && Object.hasOwn(ELEMENTS, secondary) && !secondary.startsWith("_") && !DIVINE_ELEMENTS.has(secondary) && !DIVINE_ELEMENTS.has(value.element) && secondary !== value.element), label + "副属性");
+    if (secondary != null) fields.secondaryElement = secondary;
   }
   return fields;
 }

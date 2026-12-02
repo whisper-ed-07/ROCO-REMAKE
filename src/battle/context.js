@@ -36,9 +36,18 @@ function replayNegativeEffects(owner, opponent, ctx) {
   }
 }
 
+function markOpponentEffect(ctx, target) {
+  const action = ctx?.skillAction;
+  if (!action || !target || target === action.user || action.opponentEffectAttempted) return;
+  const side = battlePetSide(action.user);
+  if (target === action.target || (side === "player" && gameState.aiParty.includes(target)) ||
+      (side === "ai" && gameState.playerParty.includes(target))) action.opponentEffectAttempted = true;
+}
+
 function skillEffectTarget(ctx, target, kind) {
   const action = ctx?.skillAction;
   if (!action || target === action.user) return target;
+  markOpponentEffect(ctx, target);
   if (target.externalEffectImmuneTurn === gameState.turnCount) {
     addMessage(battlePetName(target) + " 免疫了外来技能效果！", "status", battlePetSide(target));
     return null;
@@ -58,6 +67,7 @@ function skillEffectTarget(ctx, target, kind) {
 
 function createBattleContext() {
   return {
+    markOpponentEffect(target) { markOpponentEffect(this, target); },
     doDamage: function(att, def, power, cat, el, opts) {
       def = skillEffectTarget(this, def, "damage");
       if (!def) {
@@ -65,7 +75,8 @@ function createBattleContext() {
         return { damage: 0, effectiveness: 1, isCrit: false };
       }
       opts = opts || {};
-      power = getSkillPower(this.sourceSkillOwner === att ? this.sourceSkill : null, power);
+      const sourceSkill = this.sourceSkillOwner === att ? this.sourceSkill : null;
+      power = getSkillPower(sourceSkill, power);
       el = getEffectiveSkillElement(att, el);
       if (!(power > 0)) return { damage: 0, effectiveness: 1, isCrit: false };
       wakeFromPowerHit(def);
@@ -75,13 +86,18 @@ function createBattleContext() {
         return { damage: 0, effectiveness: 1, isCrit: false };
       }
       var isPhysical = cat === "physical";
-      var atkStat = isPhysical ? (opts.atkStageOverride ? att.atk * ((2+opts.atkStageOverride)/2) : att.getStat("atk")) : att.getStat("spatk");
+      var atkStat = att.getStat(isPhysical ? "atk" : "spatk");
+      if (isPhysical && opts.atkStageOverride) {
+        atkStat = att.atk * (2 + opts.atkStageOverride) / 2 * getArenaStatMultiplier(att, "atk");
+      }
       var defStat = isPhysical ? def.getStat("def") : def.getStat("spdef");
-      var dmg = Math.floor(((2 * att.level / 5 + 2) * power * (atkStat / defStat)) / 50 + 2); dmg = Math.floor(dmg * (0.85 + Math.random() * 0.15));
-      if (el && el === att.element) dmg = Math.floor(dmg * 1.5);
-      var eff = getEffectiveness(el, def.element);
+      var dmg = Math.floor(((2 * att.level / 5 + 2) * power * (atkStat / defStat)) / 50 + 2);
+      dmg = Math.floor(dmg * (0.8 + Math.random() * 0.2));
+      if (hasPetElement(att, el)) dmg = Math.floor(dmg * 1.5);
+      var eff = getArenaEffectiveness(el, def);
       dmg = Math.floor(dmg * eff);
       dmg = Math.floor(dmg * getWeatherDamageMod(el, def.element));
+      dmg = Math.floor(dmg * getArenaPowerDamageMod(att, def, cat, el, eff));
       var isCrit = false;
       var critBlocked = !!att.preventCritNext || def.bloodline?.name === "不灭魂体";
       if (cat !== "status" && !critBlocked && (opts.guaranteedCrit || Math.random() < (0.0625 + (att.critRateBonus || 0)))) {
@@ -89,7 +105,7 @@ function createBattleContext() {
       }
       if (att.preventCritNext) att.preventCritNext = false;
       if (att.status === "burn" && isPhysical) dmg = Math.floor(dmg * 0.5);
-      dmg = Math.floor(dmg * getOutputMultiplier(att));
+      dmg = Math.floor(dmg * getOutputMultiplier(att) * getGaleDamageMultiplier(att, this) + 1e-9);
       // Bloodline: onBeforeDamage
       if (def.bloodline && def.bloodline.onBeforeDamage) {
         dmg = def.bloodline.onBeforeDamage(def, dmg, "power", att, this, el);
@@ -103,8 +119,9 @@ function createBattleContext() {
       att.currentDealt += dmg;
       att.outputThisTurn = (att.outputThisTurn || 0) + dmg;
       att.lastOutputDmg = dmg;
-      const received = def.takeDamage(dmg, att, this.sourceSkillOwner === att ? this.sourceSkill : null,
+      const received = def.takeDamage(dmg, att, sourceSkill,
         (eff === 0 ? "" : getEffLabel(eff)) + (isCrit ? " 命中要害！" : ""));
+      if (received > 0) applyDragonArrayReaction(def, att, sourceSkill);
       if (received > 0 && isMingnianMarked(att) && att.bloodlineData.markTarget === def && !def.isFainted()) applyMingnianDamage(this, att, def);
       return { damage: dmg, effectiveness: eff, isCrit: isCrit };
     },
@@ -112,7 +129,11 @@ function createBattleContext() {
       target = skillEffectTarget(this, target, "damage");
       if (!target) return 0;
       source ||= this.sourceSkillOwner;
-      amount = Math.floor(amount * (!options.scaled && source && source !== target ? getOutputMultiplier(source) : 1));
+      if (!options.scaled && source && source !== target) {
+        amount *= getOutputMultiplier(source);
+        if (!options.skipMingnian) amount *= getGaleDamageMultiplier(source, this);
+      }
+      amount = Math.floor(amount + 1e-9);
       if (amount <= 0) return 0;
       if (source && source !== target) source.outputThisTurn = (source.outputThisTurn || 0) + amount;
       // Bloodline: onBeforeDamage for fixed
@@ -176,7 +197,11 @@ function createBattleContext() {
     forceSwitchPet: function(pet) {
       recordAttemptedNegativeEffect(this, pet, (ctx, target) => ctx.forceSwitchPet(target));
       const target = skillEffectTarget(this, pet, "switch");
-      return target ? forceSwitchPet(target) : undefined;
+      if (!target) return;
+      return forceSwitchPet(target, () => {
+        if (this.skillAction) flushWarzoneFollowup(this, this.skillAction.target);
+        return !target.isFainted() && (target === gameState.playerActive || target === gameState.aiActive);
+      });
     },
     markQinglingSeal: function(pet) {
       recordAttemptedNegativeEffect(this, pet, (ctx, target) => ctx.markQinglingSeal(target));
@@ -301,11 +326,12 @@ function createBattleContext() {
       if (!snap) return 0;
       const roster = [...gameState.playerParty, ...gameState.aiParty];
       const before = roster.reduce((sum, pet) => sum + pet.hp, 0);
-      [[gameState.playerParty, snap.player], [gameState.aiParty, snap.ai]].forEach(function(cfg) {
+      [[gameState.playerParty, snap.player], [gameState.aiParty, snap.ai]].forEach(cfg => {
         var party = cfg[0] || [], saved = cfg[1] || [];
-        party.forEach(function(pet, slot) {
+        party.forEach((pet, slot) => {
           var s = saved[slot];
           if (!s) return;
+          this.markOpponentEffect(pet);
           pet.hp = Math.min(pet.maxHp + (pet.maxHpBonus || 0), s.hp);
           pet.skills.forEach(function(skill, i) {
             restoreHistoricalPP(pet, skill, s.pp[i], snap.turn, "逆流而行");
@@ -332,10 +358,13 @@ function createBattleContext() {
       // 并列时保留最早快照，此选择仅为确定性实现，尚待玩家确认。
       var lowest = history.reduce(function(a,b) { return !a || b.total < a.total ? b : a; }, null);
       if (!lowest) return;
-      [[gameState.playerParty, lowest.player], [gameState.aiParty, lowest.ai]].forEach(function(pair) {
-        pair[0].forEach(function(pet, i) {
-          pet.skills.forEach(function(skill, j) {
-            restoreHistoricalPP(pet, skill, pair[1][i]?.[j], lowest.turn, "重衍纪元");
+      [[gameState.playerParty, lowest.player], [gameState.aiParty, lowest.ai]].forEach(([party, saved]) => {
+        party.forEach((pet, i) => {
+          pet.skills.forEach((skill, j) => {
+            const value = saved[i]?.[j];
+            if (value === undefined) return;
+            this.markOpponentEffect(pet);
+            restoreHistoricalPP(pet, skill, value, lowest.turn, "重衍纪元");
           });
         });
       });
@@ -355,6 +384,7 @@ function createBattleContext() {
     },
     setCritPrevention: function(pet) { pet.preventCritNext = true; },
     setWeather: function(type, turns) {
+      if (!Object.hasOwn(WEATHER_DISPLAY, type) || !Number.isInteger(turns) || turns < 1) return false;
       if (jianghuaBlocksSummon(this, "天气")) return false;
       const name = WEATHER_DISPLAY[type]?.[1] || type;
       if (gameState.field) {
@@ -368,6 +398,7 @@ function createBattleContext() {
     },
     mayClearField: function() { return !(gameState.fieldLockedThrough >= gameState.turnCount); },
     setField: function(type, turns, options = {}) {
+      if (!Object.hasOwn(FIELD_DISPLAY, type) || !Number.isInteger(turns) || turns < 1) return false;
       if (jianghuaBlocksSummon(this, "环境")) return false;
       const name = FIELD_DISPLAY[type]?.[1] || type;
       if (gameState.fieldLockedThrough >= gameState.turnCount && (!options.locked || gameState.field !== type)) {
@@ -378,6 +409,9 @@ function createBattleContext() {
         if (gameState.weather) addMessage("召唤" + name + "环境，清除了场上的" + (WEATHER_DISPLAY[gameState.weather]?.[1] || gameState.weather) + "天气。", "system");
         gameState.weather = null; gameState.weatherTurns = 0;
         gameState.fieldLockedThrough = gameState.turnCount + turns - 1;
+      } else if (gameState.weather) {
+        addMessage("场上已有" + (WEATHER_DISPLAY[gameState.weather]?.[1] || "其他") + "天气，无法召唤" + name + "环境。", "system");
+        return false;
       }
       gameState.field = type;
       gameState.fieldTurns = turns;
@@ -434,6 +468,20 @@ function createBattleContext() {
     get playerParty() { return gameState.playerParty; },
     get aiParty() { return gameState.aiParty; }
   };
+}
+
+function applyDragonArrayReaction(defender, attacker, sourceSkill) {
+  if (gameState.field !== "dragon_array" || !hasPetElement(defender, "dragon") ||
+      defender.dragonArrayTriggeredTurn === gameState.turnCount || getActiveOpponent(defender) !== attacker) return;
+  const slot = attacker.skills.indexOf(sourceSkill);
+  if (slot < 0) return;
+  defender.dragonArrayTriggeredTurn = gameState.turnCount;
+  const ctx = createBattleContext();
+  ctx.deletePP(attacker, slot, 1, "龙阵");
+  if (hasPetElement(attacker, "dragon")) return;
+  for (const [index, skill] of attacker.skills.entries()) {
+    if (index !== slot && skill.power > 0) ctx.deletePP(attacker, index, 1, "龙阵");
+  }
 }
 
 // 测试模式记录单个技能槽的 PP 结算，普通战斗仍用原有事件说明。
@@ -517,9 +565,14 @@ function gainPP(pet, skill, amount, sourceSkillId, logSource = sourceSkillId) {
   }
   const requested = amount === Infinity ? skill.maxPp - skill.pp : amount;
   const reduced = pet?.dimoFrostRecoveryThrough >= gameState.turnCount;
-  const recovered = reduced ? Math.ceil(requested / 2) : requested;
+  const warzoneThreshold = hasPetElement(pet, "divine_fire") ? 0.4 : 0.5;
+  const warzoneReduced = gameState.field === "warzone" && pet &&
+    pet.hp < (pet.maxHp + (pet.maxHpBonus || 0)) * warzoneThreshold;
+  const afterWarzone = warzoneReduced ? Math.floor(requested / 2) : requested;
+  const recovered = reduced ? Math.ceil(afterWarzone / 2) : afterWarzone;
   const value = Math.min(skill.maxPp, skill.pp + recovered);
   let detail = requestLabel;
+  if (warzoneReduced && requested > 0) detail += "，风林火山减半后为 " + afterWarzone + " PP";
   if (reduced && requested > 0) detail += "，瞬华若霜减半后为 " + recovered + " PP";
   if (skill.pp === skill.maxPp) detail += "，PP 已满";
   else if (value < skill.pp + recovered) detail += "，受最大 PP 限制";

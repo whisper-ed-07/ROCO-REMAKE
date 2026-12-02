@@ -6,12 +6,13 @@ function calcDamage(attacker, defender, skill) {
   var atkStat = isPhysical ? attacker.getStat("atk") : attacker.getStat("spatk");
   var defStat = isPhysical ? defender.getStat("def") : defender.getStat("spdef");
   var dmg = Math.floor(((2 * attacker.level / 5 + 2) * getSkillPower(skill, skill.power) * (atkStat / defStat)) / 50 + 2);
-  dmg = Math.floor(dmg * (0.85 + Math.random() * 0.15));
+  dmg = Math.floor(dmg * (0.8 + Math.random() * 0.2));
   const element = getEffectiveSkillElement(attacker, skill.element);
-  if (element && element === attacker.element) dmg = Math.floor(dmg * 1.5);
-  var eff = getEffectiveness(element, defender.element);
+  if (hasPetElement(attacker, element)) dmg = Math.floor(dmg * 1.5);
+  var eff = getArenaEffectiveness(element, defender);
   dmg = Math.floor(dmg * eff);
   dmg = Math.floor(dmg * getWeatherDamageMod(element, defender.element));
+  dmg = Math.floor(dmg * getArenaPowerDamageMod(attacker, defender, skill.category, element, eff));
   var isCrit = false;
   if (skill.category !== "status" && Math.random() < (0.0625 + (attacker.critRateBonus || 0)) && !attacker.preventCritNext && defender.bloodline?.name !== "不灭魂体") { dmg = Math.floor(dmg * 1.5); isCrit = true; }
   if (attacker.preventCritNext) attacker.preventCritNext = false;
@@ -28,6 +29,14 @@ const STATUS_LABELS = { burn: "烧伤", freeze: "冰冻", paralyze: "麻痹", po
   sleep: "睡眠", deep_sleep: "沉睡", fear: "恐惧", confuse: "混乱", bind: "束缚", leech_seed: "寄生" };
 const STATUS_MESSAGES = { burn: "烧伤了", freeze: "被冰冻了", paralyze: "麻痹了", poison: "中毒了",
   sleep: "睡着了", deep_sleep: "陷入沉睡", fear: "被恐惧了", confuse: "混乱了", bind: "被束缚了", leech_seed: "被寄生种子缠住了" };
+// 灰机 Wiki 火、神火、草、神草与毒的属性页。
+const ELEMENT_STATUS_IMMUNITIES = {
+  fire: "burn",
+  divine_fire: "burn",
+  grass: "leech_seed",
+  divine_grass: "leech_seed",
+  poison: "poison"
+};
 
 function hasActionBlockingStatus(pet) {
   return ["freeze", "sleep", "deep_sleep", "fear"].includes(pet?.status);
@@ -53,8 +62,16 @@ function revokeStatusImmunity(pet, source) {
 }
 
 function activeStatusImmunities(pet) {
-  if (!pet.statusImmunitySources) return [];
-  return Array.from(pet.statusImmunitySources.values()).filter(lock => !lock.active || lock.active());
+  if (!pet) return [];
+  const sources = Array.from(pet.statusImmunitySources?.values() || []).filter(lock => !lock.active || lock.active());
+  for (const element of getPetElements(pet)) {
+    const status = ELEMENT_STATUS_IMMUNITIES[element];
+    if (status) sources.push({ source: ELEMENTS[element].name + "系", statuses: [status], turnsLeft: Infinity });
+  }
+  if (gameState.weather === "holy_light" && (pet === gameState.playerActive || pet === gameState.aiActive)) {
+    sources.push({ source: "圣光", statuses: ABNORMAL_STATUSES, turnsLeft: gameState.weatherTurns });
+  }
+  return sources;
 }
 
 function hasStatusImmunity(pet, status) {

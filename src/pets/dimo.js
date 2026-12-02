@@ -13,6 +13,7 @@ const DIMO_SKILLS = [
       bd.jianghuaDamage = 0;
       bd.jianghuaDamageTurn = turn;
       bd.jianghuaSummons = new Map();
+      ctx.markOpponentEffect(t);
       const roster = new Set([...ctx.playerParty, ...ctx.aiParty, u, t]);
       for (const pet of roster) {
         if (!pet) continue;

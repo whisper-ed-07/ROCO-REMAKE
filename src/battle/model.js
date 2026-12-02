@@ -8,6 +8,7 @@ const STAGE_FIELDS = Object.keys(STAGE_LABELS).map(function(stat) { return stat 
 class BattlePet {
   constructor(petData) {
     this.id = petData.id; this.name = petData.name; this.element = petData.element;
+    this.secondaryElement = petData.secondaryElement || null;
     this.emoji = petData.emoji; this.level = petData.level;
     var s = calcAllStats(petData.baseStats, petData.level);
     this.maxHp = s.hp; this.hp = s.hp;
@@ -111,8 +112,8 @@ class BattlePet {
     var stage = stages[stat] || 0;
     var mult = stage >= 0 ? (2 + stage) / 2 : 2 / (2 - stage);
     var val = this[stat] * mult;
-    if (stat === "spd") { if (this.status === "paralyze") val *= 0.5; val *= (this.spdMod || 1) * (isMingnianMarked(this) ? 1.05 : 1) * (gameState.field === "shunhua" && this.element === "light" ? 1.15 : 1) * (1 + (this.creationSpeedSources?.size || 0) * 0.1); }
-    return Math.floor(val);
+    if (stat === "spd") { if (this.status === "paralyze") val *= 0.5; val *= (this.spdMod || 1) * (isMingnianMarked(this) ? 1.05 : 1) * (gameState.field === "shunhua" && hasPetElement(this, "light") ? 1.15 : 1) * (1 + (this.creationSpeedSources?.size || 0) * 0.1); }
+    return Math.floor(val * getArenaStatMultiplier(this, stat));
   }
   isFainted() { return this.hp <= 0; }
   canAct() {
@@ -195,7 +196,7 @@ class BattlePet {
     const before = this.hp;
     const modifier = (this.healMod ?? 1) + (isMingnianMarked(this) ? 0.15 : 0) + (this.jianghuaGlobalThrough >= gameState.turnCount ? 1 : 0);
     const reduced = this.dimoFrostRecoveryThrough >= gameState.turnCount ? 0.5 : 1 - (this.healReducePct || 0) / 100;
-    const effective = Math.ceil(Math.floor(amount * modifier + 1e-9) * reduced);
+    const effective = Math.ceil(Math.floor(amount * getArenaHealingModifier(this, modifier) + 1e-9) * reduced);
     if (effective <= 0) return 0;
     const forcedInversion = options.invertPct || (this.qinglingInvertThrough >= gameState.turnCount ? 1 : 0);
     const inversion = forcedInversion || (this.healInvertTurns > 0 ? Math.max(0, this.healInvertPct) : 0);

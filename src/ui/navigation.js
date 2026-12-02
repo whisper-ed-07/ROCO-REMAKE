@@ -1,3 +1,12 @@
+function renderPetElements(pet) {
+  const elements = getPetElements(pet);
+  if (!elements.length) return '无属系';
+  return elements.map(function(id) {
+    const el = ELEMENTS[id] || { name: "?" };
+    return elemIcon(id) + escapeHtml(el.name) + '系';
+  }).join(' ');
+}
+
 // ---------- SCREENS ----------
 var uiPageVersion = 0;
 function prefersReducedMotion() {
@@ -168,7 +177,7 @@ function pageHeader(title, backId, actions) {
 function petChoiceCard(pet, attr, selected) {
   var el = ELEMENTS[pet.element] || { name: "?", color: "#888" };
   return '<button type="button" class="pet-card' + (selected ? ' selected' : '') + '" ' + attr + '="' + uiAttr(pet.id) + '"' +
-    (selected !== undefined ? ' aria-pressed="' + !!selected + '"' : '') + '><span class="pet-card-check" aria-hidden="true">✓</span><span class="pet-card-emoji" aria-hidden="true">' + escapeHtml(pet.emoji) + '</span><span class="pet-card-name">' + escapeHtml(pet.name) + '</span><span class="pet-card-element" style="color:' + el.color + '">' + elemIcon(pet.element) + el.name + '系</span></button>';
+    (selected !== undefined ? ' aria-pressed="' + !!selected + '"' : '') + '><span class="pet-card-check" aria-hidden="true">✓</span><span class="pet-card-emoji" aria-hidden="true">' + escapeHtml(pet.emoji) + '</span><span class="pet-card-name">' + escapeHtml(pet.name) + '</span><span class="pet-card-element" style="color:' + el.color + '">' + renderPetElements(pet) + '</span></button>';
 }
 var menuMode = "solo";
 function renderLobbyTeam() {

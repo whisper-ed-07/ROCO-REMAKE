@@ -54,27 +54,31 @@ function scoreSoloSkill(skill, context) {
   const paid = Math.min(skill.pp, getRequiredPPCost(user, skill, undefined, turn));
   const element = getEffectiveSkillElement(user, skill.element, turn);
   const priority = getEffectiveSkillPriority(user, skill, turn) - targetPriority;
+  const galeOrder = priority === 0 ? getGaleOrderPreference(user, target) : 0;
   const order = priority || speedDifference;
-  const first = gameState.field === "dream" ? order < 0 : order > 0;
+  const first = galeOrder ? galeOrder > 0 : gameState.field === "dream" ? order < 0 : order > 0;
   const plan = soloSkillBenefits(skill, context, paid, first);
   const canAffectTarget = target.externalEffectImmuneTurn !== turn &&
     (first || !target.reflectBackhand || gameState.banEffects?.reflect);
   const accuracy = skill.semiSure || (skill.sureFirst && first)
     ? Number(!target.sureDodge || (skill.sureFirst && first))
-    : Math.max(0, Math.min(1, (skill.accuracy ?? 100) / 100));
+    : Math.max(0, Math.min(1, getArenaAccuracy(user, skill, turn) / 100));
   // 只作估算，前置效果、多段和随机伤害仍由回合结算处理。
   const physical = skill.category !== "special";
   const offense = user.getStat(physical ? "atk" : "spatk");
   const defense = target.getStat(physical ? "def" : "spdef");
-  const matchup = getEffectiveness(element, target.element);
+  const matchup = getArenaEffectiveness(element, target);
+  const arenaMod = getArenaPowerDamageMod(user, target, skill.category, element, matchup);
+  const galeMod = getGaleDamageMultiplier(user, { sourceSkillOwner: user, skillAction: { user, backhand: !first } });
+  const bloodlineMod = target.bloodline?.name === "不灭魂体" && matchup >= 2 ? 0.6 : 1;
   const power = getSkillPower(skill, plan.power);
   const damage = power > 0 && !(target.powerDamageImmuneThroughTurn >= turn)
     ? Math.max(1, ((2 * user.level / 5 + 2) * power * offense / Math.max(1, defense) / 50 + 2) *
-      0.925 * (element && element === user.element ? 1.5 : 1) * matchup * getWeatherDamageMod(element, target.element) *
-      getOutputMultiplier(user) * (physical && user.status === "burn" ? 0.5 : 1))
+      0.9 * (hasPetElement(user, element) ? 1.5 : 1) * matchup * getWeatherDamageMod(element, target.element) *
+      arenaMod * galeMod * bloodlineMod * getOutputMultiplier(user) * (physical && user.status === "burn" ? 0.5 : 1))
     : 0;
   const guard = target.getDamageReduction() / 100;
-  const gross = canAffectTarget ? (damage + plan.fixed) * (1 - guard) : 0;
+  const gross = canAffectTarget ? (damage + plan.fixed * galeMod) * (1 - guard) : 0;
   const shield = gameState.banEffects?.shield ? 0 : target.shield;
   const targetData = target.bloodlineData;
   const hasJianghuaCap = !gameState.banEffects?.damageCap && targetData?.jianghuaThrough >= turn;
@@ -86,7 +90,8 @@ function scoreSoloSkill(skill, context) {
   const disruption = canAffectTarget && soloStatusCanHelp(target, plan.status)
     ? plan.statusValue * (first ? 1 : 0.75)
     : 0;
-  const recovery = inverted ? -Math.min(user.hp, plan.heal) : Math.min(missingHp, plan.heal);
+  const heal = plan.heal * getArenaHealingModifier(user, 1);
+  const recovery = inverted ? -Math.min(user.hp, heal) : Math.min(missingHp, heal);
   const healWeight = 0.9 + missingHp / maxHp;
   const ppCost = (paid - 1) * 10 + (paid === skill.pp ? 7 : 0);
   const repeatedSupport = skill.category === "status" && skill.id === user.lastUsedSkillId ? 24 : 0;
@@ -163,7 +168,7 @@ function soloSkillBenefits(skill, context, paid, first) {
       plan.utility = user.shield > maxHp / 2 ? 16 : 40;
       break;
     case "sk_qy_2":
-      plan.utility = 42 + (data.mode === "清念" && data.qfzn > 0 && target.element !== "flying" ? 28 : 0);
+      plan.utility = 42 + (data.mode === "清念" && data.qfzn > 0 && !hasPetElement(target, "flying") ? 28 : 0);
       break;
     case "sk_qy_3":
       plan.fixed = user.lastDamageSegment || 0;
@@ -221,7 +226,10 @@ function chooseTestSkill(user, target) {
   let best = null, bestScore = -Infinity;
   for (const skill of user.skills) {
     if (!canSelectSkill(skill)) continue;
-    let score = (skill.power || 30) * getEffectiveness(getEffectiveSkillElement(user, skill.element), target.element);
+    const element = getEffectiveSkillElement(user, skill.element);
+    const matchup = getArenaEffectiveness(element, target);
+    let score = (skill.power || 30) * matchup * getWeatherDamageMod(element, target.element) *
+      getArenaPowerDamageMod(user, target, skill.category, element, matchup);
     if (skill.effect && skill.effectChance > 30) score += 20;
     if (skill.onUse) score += 15;
     if (score > bestScore) {

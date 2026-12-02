@@ -189,9 +189,12 @@ function pageSetup() {
     eq(Math.abs(center(round) - center(weather)) < 1 && box(round).top >= box(weather).bottom, true, '回合号在天气栏正下方');
     const arenaTop = box(arena).top;
     context.setWeather('gale', 2);
-    context.setField('dream', 2);
     updateBattleUI();
-    eq(weather.textContent.includes('疾风') && weather.textContent.includes('梦境'), true, '天气与环境同时显示');
+    eq(weather.textContent.includes('疾风') && weather.textContent.includes('无环境'), true, '天气生效且环境保留空位');
+    eq(context.setField('dream', 2), false, '普通召唤环境不能覆盖天气');
+    context.setField('dream', 2, { locked: true });
+    updateBattleUI();
+    eq(weather.textContent.includes('无天气') && weather.textContent.includes('梦境'), true, '锁定环境替换天气且天气保留空位');
     eq(JSON.stringify(slots()), initial, '场地生效后各自位置尺寸稳定');
     eq(box(arena).top, arenaTop, '天气变化不推移宠物');
     for (const node of weather.children) eq(node.scrollWidth <= node.clientWidth, true, '场地名称与时限均装入格内');

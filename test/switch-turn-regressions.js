@@ -4,6 +4,18 @@ const path = require('node:path');
 const { test } = require('node:test');
 const { loadEngine } = require('./lib/harness');
 
+const stages = ['atkStage', 'defStage', 'spatkStage', 'spdefStage', 'spdStage', 'accuracyStage', 'evasionStage'];
+const changedStages = [1, -2, 3, -4, 5, -6, 1];
+const readStages = pet => stages.map(stage => pet[stage]);
+function applyStages(pet) {
+  stages.forEach((stage, index) => { pet[stage] = changedStages[index]; });
+  pet.spdMod = 0.75;
+}
+function assertStagesCleared(pet) {
+  assert.deepEqual(readStages(pet), stages.map(() => 0));
+  assert.equal(pet.spdMod, 0.75);
+}
+
 function slot(priority, onUse) {
   return { id: 'probe', name: 'probe', element: 'normal', category: 'status',
     power: 0, accuracy: 100, priority, pp: 5, maxPp: 5, onUse };
@@ -67,12 +79,24 @@ for (const { name, options, expected } of [
   });
 }
 
+test('主动换下时清除全部七项强化，换回时不带回强化', () => {
+  const { sandbox, state, outgoing, incoming, switchPet } = setup({ priority: 7 });
+  applyStages(outgoing);
+  switchPet();
+  assertStagesCleared(outgoing);
+  assert.equal(sandbox.executeSwitchAction({ user: incoming, incoming: outgoing }, 'player'), outgoing);
+  assert.equal(state.playerActive, outgoing);
+  assertStagesCleared(outgoing);
+});
+
 test('换宠前被击倒，待执行换宠取消，由濒死流程补位', () => {
   const { state, events, incoming, outgoing, switchPet } = setup({ priority: 9,
     hit: (user, target, ctx) => ctx.doFixedDamage(target, target.hp) });
+  applyStages(outgoing);
   switchPet();
   assert.deepEqual(events, ['对手命中旧宠', '新宠入场']);
   assert.equal(outgoing.isFainted(), true);
+  assertStagesCleared(outgoing);
   assert.equal(state.playerActive, incoming);
   assert.ok(state.messages.some(message => (message.text ?? message).includes('旧宠 倒下了')));
   assert.ok(!state.messages.some(message => (message.text ?? message).includes('回来吧')));
@@ -99,11 +123,14 @@ test('驱逐仅在完成换入和入场结算后同步通知界面', () => {
     },
   });
 
+  applyStages(outgoing);
   outgoing.immuneEject = true;
   assert.equal(sandbox.forceSwitchPet(outgoing), undefined);
+  assert.deepEqual(readStages(outgoing), changedStages);
   assert.equal(updates.length, 0);
   outgoing.immuneEject = false;
   assert.equal(sandbox.forceSwitchPet(outgoing), incoming);
+  assertStagesCleared(outgoing);
   assert.equal(updates.length, 1);
   assert.deepEqual({ ...updates[0] }, { side: 'player', previous: outgoing, incoming, reason: 'forced' });
 });

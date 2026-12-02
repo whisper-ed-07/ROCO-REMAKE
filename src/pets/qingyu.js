@@ -96,7 +96,7 @@ const QINGYU_SKILLS = [
         u.lightWindThroughTurn = gameState.turnCount + 2;
         const drain = owner => {
           const opponent = gameState.playerActive === owner ? gameState.aiActive : gameState.playerActive;
-          if (!opponent || opponent.isFainted() || opponent.element === "flying") return;
+          if (!opponent || opponent.isFainted() || hasPetElement(opponent, "flying")) return;
           const amount = 50 + Math.floor(0.2 * Math.abs(owner.getStat("spd") - opponent.getStat("spd")));
           ctx.doFixedDamage(opponent, amount, owner);
           ctx.doHeal(owner, amount);
@@ -212,7 +212,7 @@ const QINGYU_SKILLS = [
     } },
 ];
 
-const QINGYU_PET = { id: "pet_qy", name: "清羽", element: "flying", emoji: "🕊️", level: 100,
+const QINGYU_PET = { id: "pet_qy", name: "清羽", element: "flying", secondaryElement: "ice", emoji: "🕊️", level: 100,
     baseStats: { hp: 172, atk: 0, def: 162, spatk: 0, spdef: 159, spd: 77 },
     skillIds: ["sk_qy_1", "sk_qy_2", "sk_qy_3", "sk_qy_4", "sk_qy_5"],
     bloodline: {

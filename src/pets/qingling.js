@@ -14,6 +14,7 @@ const QINGLING_SKILLS = [
         if (skill.id !== "sk_ql_1") gainPP(u, skill, ppHeal, "sk_ql_1");
       }
       ctx.msg("净化自身，尝试回复其他技能 " + ppHeal + " PP。");
+      ctx.markOpponentEffect(t);
       gameState.banEffects = { shield: true, dmgReduction: true, damageCap: true, reflect: true };
       [u, t].forEach(clearGrantedDefenses);
       ctx.msg("本局全局屏蔽：限伤/减伤/护盾/反弹效果！");

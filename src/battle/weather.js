@@ -53,33 +53,112 @@ function processWeather() {
   switch(gameState.weather) {
     case "sandstorm":
       [p,a].forEach(function(pet) {
-        if (pet && !pet.isFainted() && ["earth","steel","rock"].indexOf(pet.element) < 0) {
+        if (pet && !pet.isFainted() && !["earth", "steel", "rock"].some(element => hasPetElement(pet, element))) {
           addMessage("沙暴侵袭" + battlePetName(pet) + "！", "status", battlePetSide(pet));
           createBattleContext().doFixedDamage(pet, Math.floor(pet.maxHp / 16));
         }
       });
       break;
-    case "hailstorm":
-      [p,a].forEach(function(pet) {
-        if (pet && !pet.isFainted() && pet.element !== "ice") {
-          addMessage("冰雹砸落" + battlePetName(pet) + "！", "status", battlePetSide(pet));
-          createBattleContext().doFixedDamage(pet, Math.floor(pet.maxHp / 16));
-        }
-      });
-      break;
   }
 }
 
+const WEATHER_DAMAGE_MULTIPLIERS = {
+  sunny: { fire: 1.5, divine_fire: 1.35, water: 0.5, divine_water: 0.65 },
+  rainy: { water: 1.4, divine_water: 1.2, fire: 0.6, divine_fire: 0.8 },
+  hailstorm: { ice: 1.5 },
+  thunderstorm: { electric: 1.35 },
+  holy_light: { light: 2 },
+  blood_moon: { dark: 1.35 },
+  meteor: { rock: 1.5 }
+};
+
 function getWeatherDamageMod(atkEl, defEl) {
-  if (!gameState.weather) return 1.0;
-  switch(gameState.weather) {
-    case "sunny": return atkEl === "fire" ? 1.5 : atkEl === "water" ? 0.5 : 1.0;
-    case "rainy": return atkEl === "water" ? 1.5 : atkEl === "fire" ? 0.5 : 1.0;
-    default: return 1.0;
+  const modifiers = WEATHER_DAMAGE_MULTIPLIERS[gameState.weather];
+  return modifiers && Object.hasOwn(modifiers, atkEl) ? modifiers[atkEl] : 1;
+}
+
+function getArenaPowerDamageMod(att, def, category, element, effectiveness) {
+  let multiplier = 1;
+  if (gameState.weather === "holy_light" && hasPetElement(def, "light") && !DIVINE_ELEMENTS.has(element)) multiplier *= 0.5;
+  if (gameState.weather === "meteor" && hasPetElement(def, "rock") && category === "physical") multiplier *= 0.5;
+
+  switch (gameState.field) {
+    case "dark_city": if (hasPetElement(def, "dark")) multiplier *= 0.75; break;
+    case "transcendence": if (hasPetElement(def, "fighting")) multiplier *= 0.75; break;
+    case "maze": if (hasPetElement(def, "bug") && category === "special") multiplier *= 0.5; break;
+    case "iron_wall": if (hasPetElement(def, "steel") && effectiveness > 1) multiplier *= 0.5; break;
+    case "fragrance":
+      if (hasPetElement(def, "divine_grass")) multiplier *= 0.65;
+      else if (hasPetElement(def, "grass")) multiplier *= 0.5;
+      break;
+    case "miasma": if (hasPetElement(att, "poison") && def.poisoned) multiplier *= 1.35; break;
   }
+  return multiplier;
+}
+
+function getArenaEffectiveness(atkEl, defender) {
+  let multiplier = getEffectiveness(atkEl, defender);
+  if (gameState.weather === "nebula" && multiplier > 0 && !DIVINE_ELEMENTS.has(atkEl) &&
+    !getPetElements(defender).some(element => DIVINE_ELEMENTS.has(element))) {
+    multiplier = 1 / multiplier;
+  }
+  if (gameState.field === "paradise" && atkEl === "fairy" && multiplier > 0 && multiplier < 1) return 1;
+  return multiplier;
+}
+
+function getArenaStatMultiplier(pet, stat) {
+  if (gameState.field === "fertile_soil") {
+    if ((stat === "def" || stat === "spdef") && hasPetElement(pet, "earth")) return 1.3;
+    if (stat === "spd" && ["water", "grass", "ice"].some(element => hasPetElement(pet, element))) return 0.7;
+  }
+  if (gameState.field === "iron_wall" && stat === "spd" && hasPetElement(pet, "steel")) return 0.5;
+  return 1;
+}
+
+function getArenaHealingModifier(pet, currentModifier) {
+  if (gameState.field === "miasma" && !hasPetElement(pet, "poison")) return currentModifier * 0.5;
+  if (gameState.field === "paradise" && hasPetElement(pet, "fairy")) return 1.25;
+  return currentModifier;
+}
+
+function getArenaAccuracy(user, skill, forecastTurn) {
+  const accuracy = skill.accuracy ?? 100;
+  if (accuracy >= 100 || skill.semiSure || skill.sureHit) return accuracy;
+  if (getEffectiveSkillElement(user, skill.element, forecastTurn) !== "electric") return accuracy;
+  if (gameState.weather === "sunny") return Math.max(0, accuracy - 5);
+  if (gameState.weather === "rainy") return Math.min(100, accuracy + 5);
+  return accuracy;
+}
+
+function getGaleOrderPreference(a, b) {
+  if (gameState.weather !== GALE_WEATHER) return 0;
+  return Number(hasPetElement(a, "flying")) - Number(hasPetElement(b, "flying"));
+}
+
+function getGaleDamageMultiplier(att, ctx) {
+  return gameState.weather === GALE_WEATHER && hasPetElement(att, "flying") &&
+    ctx?.sourceSkillOwner === att && ctx.skillAction?.user === att && !ctx.skillAction.backhand ? 1.15 : 1;
 }
 
 function hasPowerDamageImmunity(pet) {
   return pet.powerDamageImmuneThroughTurn >= gameState.turnCount;
+}
+
+function flushWarzoneFollowup(ctx, target) {
+  const action = ctx.skillAction;
+  if (gameState.field !== "warzone" || !action?.passedHitChecks || action.warzoneFollowupResolved ||
+      action.target !== target || target.isFainted()) return;
+  const { user } = action;
+  const activeOpponent = getActiveOpponent(user);
+  const skill = ctx.sourceSkill;
+  const targetsOpponent = (skill?.category !== "status" && skill?.power > 0) || action.opponentEffectAttempted;
+  if (target !== activeOpponent || !targetsOpponent) return;
+
+  action.warzoneFollowupResolved = true;
+  const missingHp = Math.max(0, target.maxHp + (target.maxHpBonus || 0) - target.hp);
+  const damage = Math.floor(missingHp * (hasPetElement(target, "divine_fire") ? 0.15 : 0.2));
+  if (damage <= 0) return;
+  ctx.msg("【风林火山】追加固伤，基础值 " + damage + " 点。");
+  ctx.doFixedDamage(target, damage, user);
 }
 

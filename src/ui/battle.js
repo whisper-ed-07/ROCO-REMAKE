@@ -142,7 +142,7 @@ function renderBattle(app) {
       '<div class="battle-side player-side">' +
         '<div class="pet-sprite player" id="player-sprite">' + escapeHtml(p.emoji) + '</div>' +
         '<div class="pet-info-card" id="player-info" style="border-left:3px solid ' + pEl.color + '">' +
-          '<div class="pet-info-top"><span class="pet-info-side">我方</span><span class="pet-info-name">' + escapeHtml(p.name) + '</span><span class="pet-info-lv">Lv.' + p.level + '</span><span class="pet-info-element" style="background:' + pEl.bg + ';color:' + pEl.color + '">' + elemIcon(p.element) + pEl.name + '</span></div>' +
+          '<div class="pet-info-top"><span class="pet-info-side">我方</span><span class="pet-info-name">' + escapeHtml(p.name) + '</span><span class="pet-info-lv">Lv.' + p.level + '</span><span class="pet-info-element" style="background:' + pEl.bg + ';color:' + pEl.color + '">' + renderPetElements(p) + '</span></div>' +
           '<div class="battle-bloodline-slot"></div>' +
           '<div class="hp-bar-outer"><div class="hp-bar-ghost" style="width:' + pGhost + '%"></div><div class="hp-bar-inner" id="player-hp-bar" style="width:' + pStart + '%"></div></div>' +
           '<div id="player-shield"></div>' +
@@ -155,7 +155,7 @@ function renderBattle(app) {
       '<div class="battle-side enemy-side">' +
         '<div class="pet-sprite opponent" id="ai-sprite">' + escapeHtml(a.emoji) + '</div>' +
         '<div class="pet-info-card" id="ai-info" style="border-left:3px solid ' + aEl.color + '">' +
-          '<div class="pet-info-top"><span class="pet-info-side">对方</span><span class="pet-info-name">' + escapeHtml(a.name) + '</span><span class="pet-info-lv">Lv.' + a.level + '</span><span class="pet-info-element" style="background:' + aEl.bg + ';color:' + aEl.color + '">' + elemIcon(a.element) + aEl.name + '</span></div>' +
+          '<div class="pet-info-top"><span class="pet-info-side">对方</span><span class="pet-info-name">' + escapeHtml(a.name) + '</span><span class="pet-info-lv">Lv.' + a.level + '</span><span class="pet-info-element" style="background:' + aEl.bg + ';color:' + aEl.color + '">' + renderPetElements(a) + '</span></div>' +
           '<div class="battle-bloodline-slot"></div>' +
           '<div class="hp-bar-outer"><div class="hp-bar-ghost" style="width:' + aGhost + '%"></div><div class="hp-bar-inner" id="ai-hp-bar" style="width:' + aStart + '%"></div></div>' +
           '<div id="ai-shield"></div>' +

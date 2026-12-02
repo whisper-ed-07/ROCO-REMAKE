@@ -215,9 +215,11 @@ function resolveTurnActions() {
 
   var pSpdEff = player.getStat("spd"), aSpdEff = ai.getStat("spd");
   var dreamActive = gameState.field === "dream";
+  const galePreference = pAction && aAction && pPrio === aPrio ? getGaleOrderPreference(player, ai) : 0;
   var playerFirst;
   if (!pAction) playerFirst = false;
   else if (!aAction) playerFirst = true;
+  else if (galePreference) playerFirst = galePreference > 0;
   else playerFirst = dreamActive
     ? ((pPrio < aPrio) || (pPrio === aPrio && pSpdEff <= aSpdEff))
     : ((pPrio > aPrio) || (pPrio === aPrio && pSpdEff >= aSpdEff));
@@ -231,8 +233,9 @@ function resolveTurnActions() {
   if (firstAction) {
     const orderReason = !secondAction ? battlePetName(secondPet) + "本回合空过" :
       "先手值 " + fmtPriority(firstPrio) + " 对 " + fmtPriority(secondPrio) +
-      (firstPrio === secondPrio ? "，有效速度 " + (playerFirst ? pSpdEff : aSpdEff) + " 对 " + (playerFirst ? aSpdEff : pSpdEff) : "") +
-      (firstPrio === secondPrio && pSpdEff === aSpdEff ? "，相同时我方先动" : "") +
+      (galePreference ? "，疾风中同先手值时翼系宠物优先" :
+        firstPrio === secondPrio ? "，有效速度 " + (playerFirst ? pSpdEff : aSpdEff) + " 对 " + (playerFirst ? aSpdEff : pSpdEff) +
+          (pSpdEff === aSpdEff ? "，相同时我方先动" : "") : "") +
       (dreamActive ? "，梦境中先手值低者优先，同值时速度慢者优先" : "");
     addMessage(battlePetName(firstPet) + " 先行动（" + orderReason + "）。", "system", firstSide);
   } else {
@@ -336,6 +339,9 @@ function executeSkillTurn(user, target, skill, who, action) {
   action = action || reserveSkillAction(user, skill);
   if (!action) { blocked("技能的 PP 已耗尽"); return; }
   const ppChange = "（选招时 PP " + action.ppBefore + " → " + action.ppAfter + "）";
+  if (gameState.weather === "thunderstorm" && !hasPetElement(user, "electric") && !hasStatusImmunity(user, "paralyze")) {
+    createBattleContext().deletePP(user, -1, 1, "雷暴");
+  }
   // 迷雾天气：主动行动结算前 80% 概率令自身混乱
   if (gameState.weather === "mist" && !hasStatusImmunity(user, "confuse") && Math.random() < 0.8) {
     applyEffect(user, "confuse", { turns: 1, message: "迷雾缭绕，" + battlePetName(user) + " 在行动前陷入混乱！" });
@@ -352,6 +358,10 @@ function executeSkillTurn(user, target, skill, who, action) {
     if (action.used) {
       user.bloodline?.onActionEnd?.(user, target, ctx, skill);
       triggerSkillContinuations(user, skill);
+      if (gameState.weather === "dawn" && !hasPetElement(user, "light") && STAGE_FIELDS.some(stat => user[stat] !== 0)) {
+        for (const stat of STAGE_FIELDS) user[stat] = 0;
+        addMessage("【曙光】重置了" + battlePetName(user) + "的强化。", "status", who);
+      }
     }
   } finally {
     ctx.skillAction = null;
@@ -398,6 +408,7 @@ function resolveSkillEffects(user, target, skill, who, action, ctx, ppChange) {
   }
   // 命中判定：半必中（semiSure）仅在对方"必定闪避"时 miss，其余必中
   const guaranteedFirst = skill.sureFirst && gameState.pendingFirstMove === who;
+  const accuracy = getArenaAccuracy(user, skill);
   if (skill.semiSure) {
     if (target.sureDodge && !guaranteedFirst) {
       applyQingnianSuppression(user, skill);
@@ -405,7 +416,7 @@ function resolveSkillEffects(user, target, skill, who, action, ctx, ppChange) {
       if (skill.onMiss) skill.onMiss(user, target, ctx);
       return;
     }
-  } else if (skill.accuracy < 100 && Math.random() * 100 > skill.accuracy) {
+  } else if (accuracy < 100 && (accuracy <= 0 || Math.random() * 100 > accuracy)) {
     applyQingnianSuppression(user, skill);
     addMessage(move + " 未命中" + defender + ppChange + "。", "action", who);
     return;
@@ -430,6 +441,7 @@ function resolveSkillEffects(user, target, skill, who, action, ctx, ppChange) {
   
   addMessage(battlePetName(user) + " 使用了「" + skill.name + "」" + ppChange + "。", "action", who);
   applyQingnianSuppression(user, skill);
+  ctx.skillAction.passedHitChecks = true;
 
   // 瞬华环境：先手出招回100精力
   var userIsFirstMove = (gameState.pendingFirstMove === (isPlayer ? "player" : "ai"));
@@ -445,12 +457,14 @@ function resolveSkillEffects(user, target, skill, who, action, ctx, ppChange) {
     const result = ctx.doDamage(user, target, skill.power, skill.category, skill.element);
     lastEff = result.effectiveness; lastDmgVal = result.damage;
     if (skill.effect && skill.effectChance > 0 && Math.random() * 100 < skill.effectChance) {
-      var eff = getEffectiveness(getEffectiveSkillElement(user, skill.element), target.element);
+      var eff = getArenaEffectiveness(getEffectiveSkillElement(user, skill.element), target);
       if (eff > 0) ctx.applyStatus(target, skill.effect);
     }
   }
   
   if (priorNilex && skill.category !== "status" && skill.power > 0) resolveNilexFollowup(user, target, ctx, priorNilex);
+
+  if (user.dimoPendingAttack?.ctx !== ctx) flushWarzoneFollowup(ctx, target);
 
   // 迷雾天气：主动行动结算后 80% 概率令对手混乱
   if (gameState.weather === "mist" && !target.isFainted() && !hasStatusImmunity(target, "confuse") && Math.random() < 0.8) {
@@ -528,6 +542,7 @@ function leaveBattlefield(pet) {
   for (const active of [gameState.playerActive, gameState.aiActive]) {
     if (active?.bloodlineData?.markTarget === pet) endMingnian(active);
   }
+  for (const stage of STAGE_FIELDS) pet[stage] = 0;
   pet.qlSealMark = false;
   pet.turnEffects = pet.turnEffects.filter(effect => effect.name !== "微灵封体印");
 }

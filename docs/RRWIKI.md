@@ -1,6 +1,6 @@
 # RRWIKI 战斗百科维护目录
 
-RRWIKI 现有 53 篇条目。目录上方的「基础战斗元素」可直接打开天气与环境、异常状态和强化项目。下表用条目 ID 对照玩家裁定、宠物 TXT、机制 MD、实现和定向复现。发现差异时，按复现记录交主开发窗口处理。 [游戏内目录](../src/data/wiki.js) · [开发手册](../AGENTS.md) · [协作约定](../COLLAB.md) · [裁定登记](../OPEN-QUESTIONS.md) · [2026-11-25 玩家答复](../reviews/2026-11-24-pet-mechanics/玩家答复-2026-11-25.txt)
+RRWIKI 现有 70 篇条目。目录上方的「基础战斗元素」可直接打开天气与环境、异常状态和强化项目。下表用条目 ID 对照玩家裁定、宠物 TXT、机制 MD、实现和定向复现。发现差异时，按复现记录交主开发窗口处理。 [游戏内目录](../src/data/wiki.js) · [开发手册](../AGENTS.md) · [协作约定](../COLLAB.md) · [裁定登记](../OPEN-QUESTIONS.md) · [2026-11-25 玩家答复](../reviews/2026-11-24-pet-mechanics/玩家答复-2026-11-25.txt)
 
 ## 在开发者模式编辑条目
 
@@ -30,10 +30,10 @@ RRWIKI 现有 53 篇条目。目录上方的「基础战斗元素」可直接打
 | 主动换宠、驱逐与阵亡替补 | `switch-turn`、`switch-forced` | 主动换宠排序、束缚与换宠锁、驱逐免疫与随机选后备、阵亡补位和入场。替补效果递减见 Q9。 [回合](../src/battle/turn.js) · [换宠回归](../test/switch-turn-regressions.js) · [裁定登记](../OPEN-QUESTIONS.md) |
 | PP 与技能可用性 | `pp-commit`、`pp-effects` | 预扣及取消、双损与三损、倍数、免删和禁回、逐格吸取、指定回复来源。强制清空、封存与回溯按专属条目追踪。 [回合](../src/battle/turn.js) · [战斗上下文](../src/battle/context.js) · [PP 日志](../test/developer-pp-log.js) |
 | 威力、固伤与治疗 | `damage-and-critical`、`damage-protection`、`healing-and-inversion` | 攻防、暴击、固伤、防御结算次序、单段和回合累计限伤、治疗倍率与倒置。 [威力伤害](../src/battle/status.js) · [伤害与治疗](../src/battle/context.js) · [宠物状态](../src/battle/model.js) |
-| 属系克制 | `element-matchups` | 本系加成、三种神系、无系、抵抗、克制与面板实际系。0 倍威力保底见本批边界。 [克制表](../src/data/elements.js) · [威力伤害](../src/battle/status.js) · [迪莫回归](../test/dimo-rulings.js) |
+| 属系克制 | `element-matchups` | 本系加成、三种神系、无系、抵抗、克制与面板实际系。现行页游类型表没有 0 倍相性。 [克制表](../src/data/elements.js) · [威力伤害](../src/battle/status.js) · [迪莫回归](../test/dimo-rulings.js) |
 | 强化与命中 | `stat-stages`、`hit-and-dodge` | 七项等级、能力修正、面板命中、半必中、条件闪避。命中和闪避等级倍率见 Q8。 [能力等级](../src/battle/model.js) · [命中判定](../src/battle/turn.js) · [强化回归](../test/stat-stage-regressions.js) |
 | 异常、净化与防控 | `status-immunity`、`abnormal-effects` | 互斥、净化、防控以及十项异常的精力、行动或换宠影响。 [异常](../src/battle/status.js) · [回合](../src/battle/turn.js) · [防控回归](../test/status-immunity-regressions.js) |
-| 天气与环境 | `weather-and-field` | 暴晒、暴雨、沙暴、冰雹、迷雾、梦境与瞬华，含疾风与清翎的联动。疾风的召唤和独立效果见 Q11。 [场地](../src/battle/weather.js) · [召唤与锁定](../src/battle/context.js) · [场地名称](../src/data/elements.js) |
+| 天气与环境 | `weather-and-field` | 阴雨、暴晒、沙暴、冰雹、迷雾、疾风与环境，包含清翎联动。部分周期效果的结算时点待裁定。 [场地](../src/battle/weather.js) · [召唤与锁定](../src/battle/context.js) · [场地名称](../src/data/elements.js) |
 
 ### 基础战斗元素单篇条目
 
@@ -41,7 +41,7 @@ RRWIKI 现有 53 篇条目。目录上方的「基础战斗元素」可直接打
 
 | 分类 | 条目 ID | 核对入口 |
 | --- | --- | --- |
-| 天气与环境 | `weather-sun`、`weather-rain`、`weather-sand`、`weather-hail`、`weather-mist`、`weather-gale`、`field-dream`、`field-shunhua` | 暴晒、暴雨的伤害倍率，沙暴、冰雹的开场固伤与免疫属系，迷雾的先手与混乱，梦境的行动排序，瞬华的速度、回复和抵抗追加。疾风正文保留已实现的清翎联动，召唤来源、默认时长和独立效果仍见 Q11。 [条目](../src/data/wiki-weather.js) · [场地](../src/battle/weather.js) · [回合与出招](../src/battle/turn.js) · [清羽](../src/pets/qingyu.js) |
+| 天气与环境 | `weather-sun`、`weather-holy-light`、`weather-rain`、`weather-sand`、`weather-hail`、`weather-mist`、`weather-gale`、`field-dream`、`field-shunhua` | 阴雨与暴晒的伤害倍率、沙暴的开场固伤、冰雹的伤害加成、迷雾的先手与混乱、疾风排序与伤害、梦境和瞬华。疾风的召唤来源与默认时长仍见 Q11。 [条目](../src/data/wiki-weather.js) · [场地](../src/battle/weather.js) · [回合与出招](../src/battle/turn.js) · [清羽](../src/pets/qingyu.js) |
 | 异常状态 | `status-burn`、`status-freeze`、`status-paralyze`、`status-sleep`、`status-deep-sleep`、`status-fear`、`status-confuse`、`status-poison`、`status-leech-seed`、`status-bind` | 逐项说明掉血、出招或换宠限制以及解除条件，净化和防控并入同一目录。 [条目](../src/data/wiki-statuses.js) · [状态管理](../src/battle/status.js) · [宠物状态](../src/battle/model.js) · [防控回归](../test/status-immunity-regressions.js) |
 | 强化项目 | `stage-atk`、`stage-def`、`stage-spatk`、`stage-spdef`、`stage-spd`、`stage-accuracy`、`stage-evasion` | 分别说明五项实际能力和两项概率相关的等级。命中与闪避可被计入强化效果，等级目前暂不改变概率，公式见 Q8。 [条目](../src/data/wiki-stages.js) · [能力等级](../src/battle/model.js) · [强化回归](../test/stat-stage-regressions.js) |
 
@@ -49,9 +49,9 @@ RRWIKI 现有 53 篇条目。目录上方的「基础战斗元素」可直接打
 
 ### 天气与环境的页游参考
 
-2026-12-02 按玩家指定的百度百科《天气》和《环境》改写总览及对应单篇。暴晒、阴雨、冰雹、疾风和梦境注明页游与 ROCO REMAKE 各自的效果。迷雾的先手和两次混乱判定采用两边一致的口径，万古遗恨的持续时间另按游戏实现。沙暴和瞬华按本项目规则编写。 [天气总表](https://bkso.baidu.com/item/%E5%A4%A9%E6%B0%94/23666354?fromModule=lemma_inlink) · [环境总表](https://bkso.baidu.com/item/%E7%8E%AF%E5%A2%83/24242329?fromModule=lemma_inlink) · [迷雾单篇](https://bkso.baidu.com/item/%E8%BF%B7%E9%9B%BE/52694573?fromModule=lemma_inlink)
+2026-12-02 玩家指定以灰机 Wiki 为优先参考。灰机 [天气](https://rocokingdom.huijiwiki.com/wiki/天气) 专页实测为空，不能据此补充天气数值；已查阅的 [能力](https://rocokingdom.huijiwiki.com/wiki/能力)、[宠物图鉴](https://rocokingdom.huijiwiki.com/wiki/宠物图鉴) 和 [PVE攻略](https://rocokingdom.huijiwiki.com/wiki/攻略：PVE宠物一览/1) 可用于交叉核对。百度 [天气](https://bkso.baidu.com/item/天气/23666354) 和 [环境](https://bkso.baidu.com/item/环境/24242329) 保留为参考，暴晒采用玩家确认的普通系 50%、神系 35%，疾风先动增伤采用 15%；灰机缺项参考百度。玩家自创机制优先于外部资料。
 
-页游数值采用指定总表。暴晒总表记录了 2022 年下调后的数值，单篇还列着更早的数值。阴雨在《天气》总表写水系提高 30%，《阴雨》单篇写 40%，游戏内引用时标注取自总表。 [天气总表](https://bkso.baidu.com/item/%E5%A4%A9%E6%B0%94/23666354?fromModule=lemma_inlink) · [暴晒单篇](https://bkso.baidu.com/item/%E6%9A%B4%E6%99%92/49945033?fromModule=lemma_inlink) · [阴雨单篇](https://bkso.baidu.com/item/%E9%98%B4%E9%9B%A8/51148273?fromModule=lemma_inlink)
+阴雨、冰雹、疾风、雷暴删 PP、曙光清强化和风林火山的追加伤害及 PP 回复调整已接入。血月回血、迷宫伤害、芬芳回血、海市蜃楼精力变化与睡眠，以及冰雹额外冰冻几率仍待确定周期或概率，尚未启用。风林火山在驱逐前对原目标结算追加伤害。神系不参与双属性组合。迷雾保留清灵当前行为，原文一致性尚待核对。异常状态互斥沿用玩家已裁定 Q6，灰机资料及基础属系克制表仍需核对；命中与闪避公式仍待 Q8。 [场地实现](../src/battle/weather.js) · [基础类型表](../src/data/elements.js) · [裁定登记](../OPEN-QUESTIONS.md)
 
 ## 宠物血脉和技能
 
@@ -173,7 +173,7 @@ RRWIKI 现有 53 篇条目。目录上方的「基础战斗元素」可直接打
 
 | 继续确认的边界 | 可复现的当前表现 |
 | --- | --- |
-| 克制表倍率为 0 时，普通威力段是否应保底 1 点？ | 用普通系威力招攻击幽灵系，克制表倍率为 0，威力公式仍返回 1。明确的威力免疫走独立入口，返回 0。 [属系表](../src/data/elements.js) · [威力判定](../src/battle/status.js) |
+| 旧版克制表的 0 倍保底（已修正） | 类型表已按页游表修正，当前没有 0 倍相性格；明确的威力免疫仍走独立入口。 [属系表](../src/data/elements.js) · [威力判定](../src/battle/status.js) |
 
 ## 复查差异与交接
 
@@ -194,7 +194,7 @@ RRWIKI 现有 53 篇条目。目录上方的「基础战斗元素」可直接打
 | Q8 | 命中与闪避从 −6 到 +6 各级的倍率是什么，双方等级如何合并，普通面板 100% 如何受修正？当前有等级变化，技能命中判定使用技能面板和技能特判。 [强化回归](../test/stat-stage-regressions.js) · [命中判定](../src/battle/turn.js) |
 | Q9 | 回合末入场的替补是否消耗自身原有的一回合限伤、减伤或治疗倒置？主动换宠是否同样消耗，或按入场后实际在场的结算窗口决定？已有三类效果各 3 回合的替补在回合末上场后同时变成 2。 [替补探针](../reviews/2026-11-25-random-team-battles/probes.js) · [场地与效果计时](../src/battle/weather.js) |
 | Q10 | 逆流终结以实际出招、威力招通过命中判定、还是造成正数威力伤害为门槛？当前基础威力大于零且通过命中判定便可触发，即使威力伤害被免疫。 [结算](../src/battle/turn.js) · [交互复查](../reviews/2026-11-25-mechanic-interactions/README.md) |
-| Q11 | 哪些技能召唤疾风？默认几回合，除了改变清翎覆尘的倒置比例和持续期，还触发哪些效果？相关回归通过手动设定疾风来覆盖分支。 [清羽机制](../pets/清羽.md) · [补充回归](../test/regression-extras.js) |
+| Q11 | 哪些技能召唤疾风、默认持续几回合？疾风的同先手翼系优先与先动伤害增幅已实现，清翎覆尘联动保留。 [清羽机制](../pets/清羽.md) · [补充回归](../test/regression-extras.js) |
 | Q12 | 最近 24 回合全队 PP 总量最低的快照并列时，取哪一个回合？当前取时间最早的一份。 [PP 回溯](../src/battle/context.js) |
 
 待核对范围从通用目录和四宠列表继续推进。将新增复现与裁定填回对应条目，再更新游戏内说明。 [裁定登记](../OPEN-QUESTIONS.md)

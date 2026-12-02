@@ -226,7 +226,7 @@ const CLOCK_PET = { id: "pet_bmhs", name: "创世神钟", element: "normal", emo
         if (type === "power" && attacker && attacker !== pet) {
           attacker.blockPPRecoveryOnTurn = gameState.turnCount + 1;
           ctx.msg("【不灭魂体】封锁攻击者下回合回复PP。");
-          if (getEffectiveness(element, pet.element) >= 2) {
+          if (getArenaEffectiveness(element, pet) >= 2) {
             ctx.msg("【不灭魂体】克制伤害降低40%！");
             return Math.floor(damage * 0.6);
           }

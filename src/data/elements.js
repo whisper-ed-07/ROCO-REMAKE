@@ -76,46 +76,33 @@ const DIVINE_ELEMENTS = new Set(["divine_fire", "divine_grass", "divine_water"])
 const elementKeys = Object.keys(ELEMENTS).filter(key => !key.startsWith("_"));
 elementKeys.forEach(key => { TYPE_CHART[key] = {}; });
 function setEff(atk, def, val) { TYPE_CHART[atk][def] = val; }
-setEff("fire", "grass", 2); setEff("fire", "ice", 2); setEff("fire", "bug", 2); setEff("fire", "steel", 2);
-setEff("fire", "fire", 0.5); setEff("fire", "water", 0.5); setEff("fire", "dragon", 0.5); setEff("fire", "earth", 0.5);
-setEff("water", "fire", 2); setEff("water", "earth", 2);
-setEff("water", "water", 0.5); setEff("water", "grass", 0.5); setEff("water", "dragon", 0.5);
-setEff("grass", "water", 2); setEff("grass", "earth", 2);
-setEff("grass", "fire", 0.5); setEff("grass", "grass", 0.5); setEff("grass", "flying", 0.5); setEff("grass", "bug", 0.5); setEff("grass", "ice", 0.5); setEff("grass", "steel", 0.5);
-setEff("ice", "grass", 2); setEff("ice", "earth", 2); setEff("ice", "flying", 2); setEff("ice", "dragon", 2);
-setEff("ice", "fire", 0.5); setEff("ice", "water", 0.5); setEff("ice", "ice", 0.5); setEff("ice", "steel", 0.5);
-// 石系（端游）：克火/冰/翼/虫；被水/草/武/土克制；火系被其抵抗
-setEff("rock", "fire", 2); setEff("rock", "ice", 2); setEff("rock", "flying", 2); setEff("rock", "bug", 2);
-setEff("water", "rock", 2); setEff("grass", "rock", 2); setEff("fighting", "rock", 2); setEff("earth", "rock", 2);
-setEff("fire", "rock", 0.5);
-setEff("electric", "water", 2); setEff("electric", "flying", 2);
-setEff("electric", "grass", 0.5); setEff("electric", "electric", 0.5); setEff("electric", "dragon", 0.5); setEff("electric", "earth", 0);
-setEff("earth", "fire", 2); setEff("earth", "electric", 2); setEff("earth", "poison", 2); setEff("earth", "steel", 2);
-setEff("earth", "grass", 0.5); setEff("earth", "bug", 0.5); setEff("earth", "flying", 0);
-setEff("normal", "ghost", 0);
-setEff("fighting", "normal", 2); setEff("fighting", "ice", 2); setEff("fighting", "dark", 2); setEff("fighting", "steel", 2);
-setEff("fighting", "flying", 0.5); setEff("fighting", "poison", 0.5); setEff("fighting", "bug", 0.5); setEff("fighting", "fairy", 0.5); setEff("fighting", "ghost", 0);
-setEff("poison", "grass", 2); setEff("poison", "fairy", 2);
-setEff("poison", "poison", 0.5); setEff("poison", "earth", 0.5); setEff("poison", "ghost", 0.5); setEff("poison", "steel", 0);
-setEff("flying", "grass", 2); setEff("flying", "fighting", 2); setEff("flying", "bug", 2);
-setEff("flying", "electric", 0.5); setEff("flying", "steel", 0.5);
-setEff("bug", "grass", 2); setEff("bug", "dark", 2);
-setEff("bug", "fire", 0.5); setEff("bug", "fighting", 0.5); setEff("bug", "poison", 0.5); setEff("bug", "flying", 0.5); setEff("bug", "ghost", 0.5); setEff("bug", "steel", 0.5); setEff("bug", "fairy", 0.5);
-setEff("dragon", "dragon", 2);
-setEff("dragon", "steel", 0.5); setEff("dragon", "fairy", 0);
-setEff("ghost", "ghost", 2);
-setEff("ghost", "dark", 0.5); setEff("ghost", "normal", 0);
-setEff("dark", "ghost", 2);
-setEff("dark", "fighting", 0.5); setEff("dark", "dark", 0.5); setEff("dark", "fairy", 0.5);
-setEff("steel", "ice", 2); setEff("steel", "fairy", 2);
-setEff("steel", "fire", 0.5); setEff("steel", "water", 0.5); setEff("steel", "electric", 0.5); setEff("steel", "steel", 0.5);
-setEff("fairy", "fighting", 2); setEff("fairy", "dragon", 2); setEff("fairy", "dark", 2);
-setEff("fairy", "fire", 0.5); setEff("fairy", "poison", 0.5); setEff("fairy", "steel", 0.5);
-setEff("light", "dark", 2); setEff("light", "ghost", 2); setEff("light", "fighting", 2);
-setEff("light", "grass", 0.5); setEff("light", "steel", 0.5);
-setEff("dark", "light", 0.5); setEff("bug", "light", 0.5); setEff("fighting", "light", 0.5); setEff("ghost", "light", 0.5);
+// 灰机 Wiki《属性相克表》按防守方读取，未列出的倍率为 1。
+const STANDARD_DEFENSE_MATCHUPS = {
+  normal: { weakTo: ["fighting"], resists: [] },
+  fire: { weakTo: ["water", "earth", "rock"], resists: ["grass", "ice", "bug", "steel"] },
+  water: { weakTo: ["electric", "grass"], resists: ["fire", "ice", "steel"] },
+  electric: { weakTo: ["earth"], resists: ["electric", "flying", "steel"] },
+  grass: { weakTo: ["fire", "ice", "poison", "flying", "bug"], resists: ["water", "electric", "grass", "earth"] },
+  ice: { weakTo: ["fire", "fighting", "rock", "steel"], resists: ["ice"] },
+  fighting: { weakTo: ["flying", "fairy"], resists: ["bug", "rock", "dark"] },
+  poison: { weakTo: ["earth", "fairy"], resists: ["grass", "fighting", "poison", "bug"] },
+  earth: { weakTo: ["water", "grass", "ice"], resists: ["poison", "rock"] },
+  flying: { weakTo: ["electric", "ice", "rock"], resists: ["grass", "fighting", "bug"] },
+  fairy: { weakTo: ["bug", "ghost", "dark"], resists: ["fighting", "fairy"] },
+  bug: { weakTo: ["fire", "flying", "rock"], resists: ["grass", "fighting", "earth"] },
+  rock: { weakTo: ["water", "grass", "fighting", "earth", "steel"], resists: ["normal", "fire", "poison", "flying"] },
+  ghost: { weakTo: ["ghost", "dark"], resists: ["poison", "bug"] },
+  dragon: { weakTo: ["ice", "dragon"], resists: ["fire", "water", "electric", "grass"] },
+  dark: { weakTo: ["fighting", "bug"], resists: ["ghost", "dark"] },
+  steel: { weakTo: ["fire", "fighting", "earth"], resists: ["normal", "grass", "ice", "flying", "fairy", "bug", "rock", "ghost", "dragon", "dark", "steel"] },
+  light: { weakTo: [], resists: [] },
+};
+for (const [defender, { weakTo, resists }] of Object.entries(STANDARD_DEFENSE_MATCHUPS)) {
+  for (const attacker of weakTo) setEff(attacker, defender, 2);
+  for (const attacker of resists) setEff(attacker, defender, 0.5);
+}
 
-// 页游《洛克王国》官方论坛属性克制抵抗表（tid=158387）。
+// 神系按同一张表处理，所有神系技能均克制非神系。
 for (const divine of DIVINE_ELEMENTS) {
   for (const standard of elementKeys) {
     if (!DIVINE_ELEMENTS.has(standard)) setEff(divine, standard, 2);
@@ -143,17 +130,66 @@ function getElementEmoji(el) { var src = ELEMENTS._icon && ELEMENTS._icon[el]; r
 // 技能图标统一使用所属系别图标（不按技能单独区分）
 function getSkillIcon(skill) { return getElementEmoji(skill ? skill.element : ''); }
 
-function getEffectiveness(atkEl, defEl) { return TYPE_CHART[atkEl]?.[defEl] ?? 1; }
-function getEffLabel(val) { if (val >= 2) return "效果拔群！"; if (val <= 0.5 && val > 0) return "效果不佳..."; if (val === 0) return "没有效果！"; return ""; }
+function getPetElements(petOrElement) {
+  if (typeof petOrElement === "string") return [petOrElement];
+  const { element, secondaryElement } = petOrElement || {};
+  if (!element) return [];
+  return secondaryElement && secondaryElement !== element ? [element, secondaryElement] : [element];
+}
+
+function hasPetElement(pet, element) {
+  return getPetElements(pet).includes(element);
+}
+
+function getEffectiveness(atkEl, defender) {
+  const attack = TYPE_CHART[atkEl];
+  if (!attack) return 1;
+  const elements = getPetElements(defender);
+  const divine = elements.find(element => DIVINE_ELEMENTS.has(element));
+  if (divine) return attack[divine] ?? 1;
+  if (!elements.length) return 1;
+  if (DIVINE_ELEMENTS.has(atkEl)) return 2;
+  const [first, second = 1] = elements.map(element => attack[element] ?? 1);
+  if (first === second) return first === 2 ? 3 : first === 0.5 ? 1 / 3 : 1;
+  return first * second;
+}
+function getEffLabel(val) {
+  if (val >= 3) return "双重克制！";
+  if (val >= 2) return "效果拔群！";
+  if (val > 0 && val <= 1 / 3) return "双重抵抗。";
+  if (val <= 0.5 && val > 0) return "效果不佳...";
+  if (val === 0) return "没有效果！";
+  return "";
+}
 
 const GALE_WEATHER = "gale";
-const FIELD_DISPLAY = { dream: ["🌙", "梦境"], shunhua: ["✨", "瞬华"] };
+const FIELD_DISPLAY = {
+  dream: ["🌙", "梦境"],
+  shunhua: ["✨", "瞬华"],
+  dark_city: ["🏰", "暗黑城"],
+  fertile_soil: ["🌱", "沃土"],
+  miasma: ["☠", "瘴气"],
+  transcendence: ["🥋", "化境"],
+  dragon_array: ["🐉", "龙阵"],
+  maze: ["🌀", "迷宫"],
+  iron_wall: ["🛡", "铁壁"],
+  fragrance: ["🌸", "芬芳"],
+  mirage: ["🏜", "海市蜃楼"],
+  warzone: ["🔥", "风林火山"],
+  paradise: ["🎠", "乐园"]
+};
 const WEATHER_DISPLAY = {
   sunny: ["☀", "暴晒"],
-  rainy: ["🌧", "暴雨"],
+  rainy: ["🌧", "阴雨"],
   sandstorm: ["🌪", "沙暴"],
   hailstorm: ["❄", "冰雹"],
   mist: ["≈", "迷雾"],
-  [GALE_WEATHER]: ["💨", "疾风"]
+  [GALE_WEATHER]: ["💨", "疾风"],
+  thunderstorm: ["⚡", "雷暴"],
+  holy_light: ["🌟", "圣光"],
+  blood_moon: ["🔴", "血月"],
+  meteor: ["☄", "陨石"],
+  nebula: ["🌌", "星云"],
+  dawn: ["🌅", "曙光"]
 };
 

@@ -138,6 +138,7 @@ function resolveDimoFirstAttack(owner, opposingSkill) {
   ctx.skillAction = action;
   try {
     dimoAttack(owner, target, ctx, dodge);
+    flushWarzoneFollowup(ctx, target);
     advanceMingnian(owner, target, ctx, ctx.sourceSkill);
   } finally {
     ctx.skillAction = null;
@@ -524,7 +525,7 @@ function forceSwitchPet(pet, beforeLeave) {
   const candidates = getForcedSwitchCandidates(pet);
   if (!candidates.length) return;
   const next = candidates[Math.floor(Math.random() * candidates.length)];
-  beforeLeave?.();
+  if (beforeLeave?.() === false) return null;
   leaveBattlefield(pet);
   const isPlayer = gameState.playerActive === pet;
   addMessage(pet.name + " 被迫换下！");

@@ -169,7 +169,7 @@ async function testWiki({ send }) {
     ], '进入 RRWIKI 即可看到三类战斗元素');
 
     for (const [group, overview, detail, heading, body, count] of [
-      ['weather', 'weather-and-field', 'weather-rain', /^暴雨$/, /页游的阴雨[\s\S]*水系招式威力提高 30%[\s\S]*ROCO REMAKE 效果[\s\S]*水系威力伤害乘 1\.5/, 9],
+      ['weather', 'weather-and-field', 'weather-rain', /^阴雨$/, /水系威力伤害提高 40%[\s\S]*神水提高 20%/, 26],
       ['statuses', 'abnormal-effects', 'status-sleep', /^睡眠$/, /结束回合/, 12],
       ['stages', 'stat-stages', 'stage-accuracy', /命中/, /概率|命中率/, 8]
     ]) {
