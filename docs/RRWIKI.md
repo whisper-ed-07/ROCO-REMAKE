@@ -26,8 +26,8 @@ RRWIKI 现有 70 篇条目。目录上方的「基础战斗元素」可直接打
 
 | 条目 | 游戏内条目 ID | 行为与资料入口 |
 | --- | --- | --- |
-| 回合、行动和连招 | `turn-order`、`battle-flow`、`skill-continuations` | 先手、梦境、20 秒选招、空过、带出招式和清翎打断。末位资源僵局见 Q3。 [回合](../src/battle/turn.js) · [倒计时](../src/ui/turn-timer.js) · [核心回归](../test/core-regressions.js) |
-| 主动换宠、驱逐与阵亡替补 | `switch-turn`、`switch-forced` | 主动换宠排序、束缚与换宠锁、驱逐免疫与随机选后备、阵亡补位和入场。替补效果递减见 Q9。 [回合](../src/battle/turn.js) · [换宠回归](../test/switch-turn-regressions.js) · [裁定登记](../OPEN-QUESTIONS.md) |
+| 回合、行动和连招 | `turn-order`、`battle-flow`、`skill-continuations` | 先手、疾风、梦境、20 秒选招、空过、带出招式和清翎打断。末位资源僵局见 Q3。 [回合](../src/battle/turn.js) · [倒计时](../src/ui/turn-timer.js) · [核心回归](../test/core-regressions.js) |
+| 主动换宠、驱逐与阵亡替补 | `switch-turn`、`switch-forced` | 主动换宠按 8 速参与排序，疾风同先手时检查离场前的主副系。成功离场清除七项强化。另含束缚、换宠锁、驱逐免疫和补位。替补效果递减见 Q9。 [回合](../src/battle/turn.js) · [换宠回归](../test/switch-turn-regressions.js) · [裁定登记](../OPEN-QUESTIONS.md) |
 | PP 与技能可用性 | `pp-commit`、`pp-effects` | 预扣及取消、双损与三损、倍数、免删和禁回、逐格吸取、指定回复来源。强制清空、封存与回溯按专属条目追踪。 [回合](../src/battle/turn.js) · [战斗上下文](../src/battle/context.js) · [PP 日志](../test/developer-pp-log.js) |
 | 威力、固伤与治疗 | `damage-and-critical`、`damage-protection`、`healing-and-inversion` | 攻防、暴击、固伤、防御结算次序、单段和回合累计限伤、治疗倍率与倒置。 [威力伤害](../src/battle/status.js) · [伤害与治疗](../src/battle/context.js) · [宠物状态](../src/battle/model.js) |
 | 属系克制 | `element-matchups` | 本系加成、三种神系、无系、抵抗、克制与面板实际系。现行页游类型表没有 0 倍相性。 [克制表](../src/data/elements.js) · [威力伤害](../src/battle/status.js) · [迪莫回归](../test/dimo-rulings.js) |
@@ -41,7 +41,7 @@ RRWIKI 现有 70 篇条目。目录上方的「基础战斗元素」可直接打
 
 | 分类 | 条目 ID | 核对入口 |
 | --- | --- | --- |
-| 天气与环境 | `weather-sun`、`weather-holy-light`、`weather-rain`、`weather-sand`、`weather-hail`、`weather-mist`、`weather-gale`、`field-dream`、`field-shunhua` | 阴雨与暴晒的伤害倍率、沙暴的开场固伤、冰雹的伤害加成、迷雾的先手与混乱、疾风排序与伤害、梦境和瞬华。疾风的召唤来源与默认时长仍见 Q11。 [条目](../src/data/wiki-weather.js) · [场地](../src/battle/weather.js) · [回合与出招](../src/battle/turn.js) · [清羽](../src/pets/qingyu.js) |
+| 天气与环境 | `weather-and-field` 及各 `weather-*`、`field-*` 条目 | 覆盖圣光防控、主副系参与的天气效果、风林火山判定、场地覆盖及锁定。疾风召唤来源和默认时长见 Q11。 [26 篇场地条目](../src/data/wiki-weather.js) · [场地](../src/battle/weather.js) · [场地伤害](../test/weather-damage.js) · [实际行动](../test/weather-actions.js) |
 | 异常状态 | `status-burn`、`status-freeze`、`status-paralyze`、`status-sleep`、`status-deep-sleep`、`status-fear`、`status-confuse`、`status-poison`、`status-leech-seed`、`status-bind` | 逐项说明掉血、出招或换宠限制以及解除条件，净化和防控并入同一目录。 [条目](../src/data/wiki-statuses.js) · [状态管理](../src/battle/status.js) · [宠物状态](../src/battle/model.js) · [防控回归](../test/status-immunity-regressions.js) |
 | 强化项目 | `stage-atk`、`stage-def`、`stage-spatk`、`stage-spdef`、`stage-spd`、`stage-accuracy`、`stage-evasion` | 分别说明五项实际能力和两项概率相关的等级。命中与闪避可被计入强化效果，等级目前暂不改变概率，公式见 Q8。 [条目](../src/data/wiki-stages.js) · [能力等级](../src/battle/model.js) · [强化回归](../test/stat-stage-regressions.js) |
 
@@ -51,7 +51,7 @@ RRWIKI 现有 70 篇条目。目录上方的「基础战斗元素」可直接打
 
 2026-12-02 玩家指定以灰机 Wiki 为优先参考。灰机 [天气](https://rocokingdom.huijiwiki.com/wiki/天气) 专页实测为空，不能据此补充天气数值；已查阅的 [能力](https://rocokingdom.huijiwiki.com/wiki/能力)、[宠物图鉴](https://rocokingdom.huijiwiki.com/wiki/宠物图鉴) 和 [PVE攻略](https://rocokingdom.huijiwiki.com/wiki/攻略：PVE宠物一览/1) 可用于交叉核对。百度 [天气](https://bkso.baidu.com/item/天气/23666354) 和 [环境](https://bkso.baidu.com/item/环境/24242329) 保留为参考，暴晒采用玩家确认的普通系 50%、神系 35%，疾风先动增伤采用 15%；灰机缺项参考百度。玩家自创机制优先于外部资料。
 
-阴雨、冰雹、疾风、雷暴删 PP、曙光清强化和风林火山的追加伤害及 PP 回复调整已接入。血月回血、迷宫伤害、芬芳回血、海市蜃楼精力变化与睡眠，以及冰雹额外冰冻几率仍待确定周期或概率，尚未启用。风林火山在驱逐前对原目标结算追加伤害。神系不参与双属性组合。迷雾保留清灵当前行为，原文一致性尚待核对。异常状态互斥沿用玩家已裁定 Q6，灰机资料及基础属系克制表仍需核对；命中与闪避公式仍待 Q8。 [场地实现](../src/battle/weather.js) · [基础类型表](../src/data/elements.js) · [裁定登记](../OPEN-QUESTIONS.md)
+阴雨、冰雹、疾风、雷暴删 PP、曙光清强化和风林火山的追加伤害及 PP 回复调整已接入。血月回血、迷宫伤害、芬芳回血、海市蜃楼精力变化与睡眠，以及冰雹额外冰冻几率仍待确定周期或概率。圣光给双方在场宠物异常免疫，光系减伤单独判定。风林火山在驱逐前对原目标结算追加伤害，以目标属系决定比例。迷雾保留清灵当前行为，原文一致性尚待核对。异常状态互斥沿用玩家已裁定 Q6，命中与闪避公式见 Q8。 [场地实现](../src/battle/weather.js) · [基础类型表](../src/data/elements.js) · [裁定登记](../OPEN-QUESTIONS.md)
 
 ## 宠物血脉和技能
 

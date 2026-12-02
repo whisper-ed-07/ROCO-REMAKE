@@ -1,10 +1,10 @@
 # RRWIKI 页游战斗规则核对
 
-2026-12-02 玩家指定用灰机 Wiki 的三篇资料改写对应的百科条目，主开发负责同步战斗实现。游戏内所写的页游数值按三篇正文取值，涉及当前行为的差异标为「待同步」。开工时主副本提交为 `e1d6016`，场地实现和相关文档另有进行中的改动。 [天梯赛基础教程](https://rocokingdom.huijiwiki.com/wiki/%E6%94%BB%E7%95%A5%EF%BC%9A%E5%A4%A9%E6%A2%AF%E8%B5%9B%E5%9F%BA%E7%A1%80%E6%95%99%E7%A8%8B) · [属性](https://rocokingdom.huijiwiki.com/wiki/%E5%B1%9E%E6%80%A7) · [能力](https://rocokingdom.huijiwiki.com/wiki/%E8%83%BD%E5%8A%9B)
+2026-12-02 玩家指定用灰机 Wiki 的三篇资料改写对应的百科条目。以 `7e412b0` 复核后，玩家正文按已落实规则叙述，仍待主开发同步的规则注明当前状态。 [天梯赛基础教程](https://rocokingdom.huijiwiki.com/wiki/%E6%94%BB%E7%95%A5%EF%BC%9A%E5%A4%A9%E6%A2%AF%E8%B5%9B%E5%9F%BA%E7%A1%80%E6%95%99%E7%A8%8B) · [属性](https://rocokingdom.huijiwiki.com/wiki/%E5%B1%9E%E6%80%A7) · [能力](https://rocokingdom.huijiwiki.com/wiki/%E8%83%BD%E5%8A%9B)
 
 | 涉及条目 | 页游资料所写的规则 | 当前实现与交接 |
 | --- | --- | --- |
-| `turn-order` | 天气按全场回合计时，施放当回合算第 1 回合。通常先比技能先手，再比宠物速度，换宠为 8 速。 | 核心排序和天气递减已有对应行为。教程中的单方计时以技能为例，重制版的各招另有具体时点。 [回合](../src/battle/turn.js) · [场地](../src/battle/weather.js) · [换宠回归](../test/switch-turn-regressions.js) |
+| `turn-order`、`switch-turn` | 天气按全场回合计时，施放当回合算第 1 回合。通常先比技能先手，再比宠物速度，换宠为 8 速。 | 同先手时，疾风在比速度前检查谁带翼属性，副系也算。主动换宠读取换下前的宠物，梦境的低值优先另行结算。 [回合](../src/battle/turn.js) · [场地](../src/battle/weather.js) · [换宠回归](../test/switch-turn-regressions.js) |
 | `damage-and-critical` | 基础威力伤害读取实际攻防、属性倍率和 0.8 至 1 的随机因子。 | 已将两个威力计算入口统一为 0.8～1，AI 估算使用均值 0.9。定向验证随机端点和中点。保留现有各阶段取整次序。 [通用伤害](../src/battle/context.js) · [备用伤害](../src/battle/status.js) |
 | `element-matchups` | 双克、单克、普通、单抗、双抗对应 3、2、1、1/2、1/3。星云反转非神系的克制与抵抗。神系打非神系都是 2 倍。 | 已核对 441 组单属性关系并接入双系。清羽为翼／冰；双克 3、双抗 1/3、一克一抗相抵为 1，星云取倒数。神系边界和失系独立处理。自定义宠物可设置非神系副属性，旧存档仍兼容。 [克制表与计算](../src/data/elements.js) · [宠物模型](../src/battle/model.js) |
 | `stat-stages` 及各能力条目 | 《能力》给出六项常规能力的面板计算并列出三项战斗概率。教程给出的能力强化从 +1 的 1.5 倍到 +6 的 4 倍，负面等级用相应倍率相除。《能力》还记载离场或战斗结束时清除能力变化。 | 五项实际能力已有这些等级倍率。已接入七项强化离场归零，保留独立速度倍率等持续效果。培养项和完整面板公式仍待确定天赋、努力值、性格等参数，尚未调整旧存档数值。 [面板计算](../src/data/elements.js) · [战斗内能力](../src/battle/model.js) · [离场处理](../src/battle/turn.js) · [强化回归](../test/stat-stage-regressions.js) |
