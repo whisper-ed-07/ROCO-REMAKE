@@ -180,4 +180,7 @@ s.endBattle(true);
 clock.advance(80);
 assert(document.getElementById('result-overlay').classList.contains('show'));
 assert.strictEqual(preview(), null, '胜负弹层出现时取消等待中的悬停预览');
+s.showBattleResult(null, false);
+assert.strictEqual(document.getElementById('result-text').textContent, '平局');
+assert.strictEqual(document.getElementById('result-text').className, 'result-text');
 console.log('血脉正文与交互检查通过');

@@ -86,6 +86,7 @@ function toggleOpponentSelection(petId) { var idx = gameState.opponentTeamIds.in
 
 function confirmOpponentAndBattle() { var allPets = getAllPets(); var aiPets = gameState.opponentTeamIds.map(function(id) { return allPets.find(function(p) { return p.id === id; }); }).filter(Boolean); if (aiPets.length < 1) return; gameState.aiParty = aiPets.map(function(p) { return new BattlePet(p); }); gameState.aiActive = gameState.aiParty[0]; gameState.messages = []; gameState.turnCount = 0; gameState.snapshots = []; gameState.ppHistory = []; gameState.battleOver = false; gameState.waitingForSwitch = false;
   // 新战斗必须清空上一局残留的天气/环境/全局封锁与待结算指令
+  gameState.battleResult = null;
   gameState.battleId = (gameState.battleId || 0) + 1;
   gameState.battleMode = menuMode === "developer" ? "developer" : "solo";
   gameState.opponentAIId = gameState.battleMode === "solo" ? getSoloOpponentAI(selectedOpponentAIId).id : null;

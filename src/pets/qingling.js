@@ -1,8 +1,8 @@
 const QINGLING_SKILLS = [
-  { id: "sk_ql_1", name: "微灵封体", element: "ghost", power: 0, pp: 1, maxPp: 1, accuracy: 100, category: "status", priority: 15, immuneToPP: true,
+  { id: "sk_ql_1", name: "微灵封体", element: "ghost", power: 0, pp: 1, maxPp: 1, accuracy: 100, category: "status", priority: 15, immuneToPP: true, noPPRecover: true,
     passiveLabel: "PP保护",
-    desc: "本技能免疫常规删PP。净化回满，回复自身全体技能PP（含万念俱灰）。清除在场双方的限伤、减伤、护盾与反弹，并封锁双方全队再次获得同类效果，固有能力除外。永久防控，发动起至下回合结束免疫威力伤害。留场时，后续6回合向当时在场双方赋予微灵印记。",
-    detail: "本技能免疫常规 PP 删除。\n① 净化自身的异常状态与负面强化，回复全部精力。自身携带的每个技能回复（3 + 施放前当前精力 ÷ 最大精力）点 PP，向上取整。（这次回复也适用于万念俱灰）\n② 解除当前在场双方已有的限伤、减伤、护盾和反弹（含技能效果反弹与伤害反弹）。本局剩余时间内，双方队伍的所有宠物都无法再获得这四类效果。血脉与技能被动自带的固有效果仍生效。\n③ 本局永久免疫异常状态与负面强化。从发动起至下回合结束，免疫威力伤害。\n④ 后续 6 回合内，每回合按施放者当时的已损精力计算微灵印记。当前在场双方各获得（5 + 已损精力 ÷ 50）点，向上取整，每次最多 15 点。清灵离场时停止发放。",
+    desc: "本技能免疫常规删回 PP。净化回满，回复其他技能 PP（含万念俱灰）。清除在场双方的限伤、减伤、护盾与反弹，并封锁双方全队再次获得同类效果，固有能力除外。永久防控，发动起至下回合结束免疫威力伤害。留场时，后续 6 回合向当时在场双方赋予微灵印记。",
+    detail: "本技能免疫常规 PP 删除，不可回复 PP。\n① 净化自身的异常状态与负面强化，回复全部精力。自身其他技能回复（3 + 施放前当前精力 ÷ 最大精力）点 PP，向上取整。（这次回复也适用于万念俱灰）\n② 解除当前在场双方已有的限伤、减伤、护盾和反弹（含技能效果反弹与伤害反弹）。本局剩余时间内，双方队伍的所有宠物都无法再获得这四类效果。血脉与技能被动自带的固有效果仍生效。\n③ 本局永久免疫异常与负面强化。从发动起至下回合结束，免疫威力伤害。\n④ 后续 6 回合内，每回合按施放者当时的已损精力计算微灵印记。当前在场双方各获得（5 + 已损精力 ÷ 50）点，向上取整，每次最多 15 点。清灵离场时停止发放。",
     onUse: function(u, t, ctx) {
       var cap = u.maxHp + (u.maxHpBonus || 0);
       var ratio = u.hp / cap;
@@ -10,8 +10,10 @@ const QINGLING_SKILLS = [
       STAGE_FIELDS.forEach(function(k){ if (u[k] < 0) u[k] = 0; });
       ctx.doHeal(u, cap - u.hp);
       var ppHeal = Math.ceil(3 + ratio);
-      u.skills.forEach(function(s){ gainPP(u, s, ppHeal, "sk_ql_1"); });
-      ctx.msg("净化自身，尝试回复各技能 " + ppHeal + " PP。");
+      for (const skill of u.skills) {
+        if (skill.id !== "sk_ql_1") gainPP(u, skill, ppHeal, "sk_ql_1");
+      }
+      ctx.msg("净化自身，尝试回复其他技能 " + ppHeal + " PP。");
       gameState.banEffects = { shield: true, dmgReduction: true, damageCap: true, reflect: true };
       [u, t].forEach(clearGrantedDefenses);
       ctx.msg("本局全局屏蔽：限伤/减伤/护盾/反弹效果！");

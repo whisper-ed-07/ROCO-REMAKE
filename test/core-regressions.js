@@ -625,17 +625,17 @@ test('微灵封体威力免疫覆盖发动后和整个下回合，包括回合�
   assert.ok(hits[2].damage > 0, '第三回合恢复承受威力伤害');
 });
 
-test('微灵封体续用刷新期限，换下后按全局回合到期', () => {
+test('微灵封体不能靠自身连用，换下后威力免疫按全局回合到期', () => {
   const { e, p, a, attack, hits } = microSealFixture();
   const state = e.api.gameState, bench = pet(e, 'bench');
   state.playerParty.push(bench);
   turn(e);
-  turn(e);
-  assert.equal(e.sandbox.calcDamage(a, p, attack).damage, 0, '旧免疫到期时保留续用后的免疫');
+  assert.equal(p.skills[0].pp, 0);
+  assert.equal(e.sandbox.canSelectSkill(p.skills[0]), false);
   state.pendingPlayerAction = { kind: 'switch', user: p, incoming: bench };
   turn(e);
-  assert.equal(hits[2].target, bench);
-  assert.ok(hits[2].damage > 0, '免疫不转给换上来的宠物');
+  assert.equal(hits[1].target, bench);
+  assert.ok(hits[1].damage > 0, '免疫不转给换上来的宠物');
   assert.ok(e.sandbox.calcDamage(a, p, attack).damage > 0, '场下的清灵也在回合末到期');
 });
 

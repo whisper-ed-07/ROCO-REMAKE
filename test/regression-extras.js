@@ -472,7 +472,9 @@ test('微灵封体只用自己的 PP 回复例外，万念俱灰仍受禁回 PP 
     p.blockPPRecovery = recoveryBlocked;
     e.api.executeSkillTurn(p, a, seal, 'player');
     assert.equal(wannen.pp, recoveryBlocked ? 1 : 5);
-    assert.equal(seal.pp, recoveryBlocked ? 0 : 1);
+    assert.equal(seal.pp, 0);
+    assert.equal(e.sandbox.gainPP(p, seal, 1, 'sk_ql_3'), 0);
+    assert.equal(e.sandbox.canSelectSkill(seal), false);
   }
 });
 
@@ -596,20 +598,106 @@ test('清翎首次变系各按携带者主系，仅实际变系计入持续期',
   assert.equal(e.sandbox.getEffectiveSkillElement(a, 'ice'), 'ice');
 });
 
-test('全空 PP 只空过，不凭空攻击、掉精力或在 150 回合判负', () => {
+test('双方末位全空 PP 且没有后续效果时平局', () => {
   const e = env();
   const p = pet(e, 'p', skill('empty-p', undefined, 8, 0));
   const a = pet(e, 'a', skill('empty-a', undefined, 8, 0));
   setup(e, p, a);
-  for (let i = 0; i < 151; i++) {
-    e.api.gameState.pendingPlayerSkill = 0;
-    e.api.gameState.pendingAISkill = 0;
-    e.sandbox.resolveTurn();
-  }
-  assert.equal(e.api.gameState.turnCount, 151);
-  assert.equal(e.api.gameState.battleOver, false);
+  const state = e.api.gameState;
+  e.sandbox.resolveTurn();
+  assert.equal(state.turnCount, 1);
+  assert.equal(state.battleOver, true);
+  assert.equal(state.battleResult, 'draw');
+  assert.equal(state.isPlayerTurn, false);
   assert.equal(p.hp, p.maxHp);
   assert.equal(a.hp, a.maxHp);
+});
+
+test('空 PP 时等待延迟回 PP、持续伤害和存活替补', () => {
+  const e = env(), p = pet(e, 'p', skill('empty-p', undefined, 8, 0));
+  const a = pet(e, 'a', skill('empty-a', undefined, 8, 0));
+  setup(e, p, a);
+  const state = e.api.gameState, ctx = e.api.createBattleContext();
+  const reserve = pet(e, 'reserve', skill('empty-reserve', undefined, 8, 0));
+  ctx.addTurnEffect(p, '延迟回 PP', 2, null, owner => e.sandbox.gainPP(owner, owner.skills[0], 1));
+  e.sandbox.resolveTurn();
+  assert.equal(p.skills[0].pp, 0);
+  assert.equal(state.battleOver, false);
+  e.sandbox.resolveTurn();
+  assert.equal(p.skills[0].pp, 1);
+  assert.equal(state.battleOver, false);
+  p.skills[0].pp = 0;
+  a.poisoned = true;
+  e.sandbox.resolveTurn();
+  assert.ok(a.hp < a.maxHp);
+  assert.equal(state.battleOver, false);
+  a.poisoned = false;
+  state.aiParty.push(reserve);
+  e.sandbox.resolveTurn();
+  assert.equal(state.battleOver, false);
+  reserve.hp = 0;
+  e.sandbox.resolveTurn();
+  assert.equal(state.battleResult, 'draw');
+});
+
+test('有 PP 的对局超过 150 回合仍可继续', () => {
+  const e = env(), p = pet(e, 'p'), a = pet(e, 'a');
+  setup(e, p, a);
+  const state = e.api.gameState;
+  for (let i = 0; i < 151; i++) {
+    state.pendingPlayerSkill = -1;
+    state.pendingAISkill = -1;
+    e.sandbox.resolveTurn();
+  }
+  assert.equal(state.turnCount, 151);
+  assert.equal(state.battleOver, false);
+});
+
+test('残脉对手有固有减伤时，等清羽的周期治疗结算后再判平', () => {
+  const e = env(), p = built(e, 'pet_qy', ['sk_qy_4', 'sk_qy_1']);
+  const a = built(e, 'pet_qingling', ['sk_ql_1']);
+  setup(e, a, p);
+  const state = e.api.gameState;
+  const fallen = pet(e, 'fallen');
+  fallen.hp = 0;
+  state.playerParty.push(fallen);
+  for (const owner of [p, a]) owner.skills.forEach(move => { move.pp = 0; });
+  p.hp -= 50;
+  for (let i = 0; i < 4; i++) {
+    e.sandbox.resolveTurn();
+    assert.equal(state.battleOver, false);
+  }
+  assert.ok(a.passiveDamageReduction > 0);
+  e.sandbox.resolveTurn();
+  assert.equal(p.hp, p.maxHp);
+  assert.equal(a.hp, a.maxHp);
+  assert.equal(state.battleResult, 'draw');
+});
+
+test('残脉固伤仍可能在临时减伤结束后发生，不能提前判平', () => {
+  const e = env(), p = built(e, 'pet_qy', ['sk_qy_4', 'sk_qy_1']);
+  const a = pet(e, 'a', skill('empty', undefined, 8, 0));
+  setup(e, p, a);
+  p.skills.forEach(move => { move.pp = 0; });
+  e.api.createBattleContext().setDamageReduction(a, 30, 1);
+  e.sandbox.resolveTurn();
+  assert.equal(a.hp, a.maxHp);
+  assert.equal(e.api.gameState.battleOver, false);
+  e.sandbox.resolveTurn();
+  assert.ok(a.hp < a.maxHp);
+});
+
+test('明念还能在下回合回 PP 时，两边暂时耗尽也继续', () => {
+  const e = env(), p = built(e, 'pet_jydm', ['sk_jydm_3']), a = pet(e, 'a');
+  setup(e, p, a);
+  const state = e.api.gameState;
+  e.sandbox.resolveTurn();
+  assert.equal(p.bloodlineData.markTarget, a);
+  p.skills[0].pp = a.skills[0].pp = 0;
+  assert.equal(e.sandbox.isBattleStalemate(), false);
+  e.sandbox.resolveTurn();
+  assert.equal(p.skills[0].pp, 1);
+  assert.equal(state.battleOver, false);
 });
 
 test('残脉无减限伤分支也对自身结算固伤', () => {

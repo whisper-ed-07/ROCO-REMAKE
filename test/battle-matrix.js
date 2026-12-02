@@ -43,7 +43,8 @@ for (let pi = 0; pi < ids.length; pi++) for (let ai = 0; ai < ids.length; ai++) 
       }
     }
     row.turns = gs.turnCount;
-    if (gs.battleOver) row.outcome = p.isFainted() && a.isFainted() ? 'both-fainted' : p.isFainted() ? 'ai-win' : a.isFainted() ? 'player-win' : 'ended';
+    if (gs.battleOver) row.outcome = gs.battleResult === 'draw' ? 'draw' :
+      p.isFainted() && a.isFainted() ? 'both-fainted' : p.isFainted() ? 'ai-win' : a.isFainted() ? 'player-win' : 'ended';
     row.hp = [p.hp, a.hp];
   } catch (err) { row.outcome='exception'; row.error=err.message; }
   results.push(row);

@@ -176,6 +176,8 @@ const DIMO_PET = { id: "pet_jydm", name: "极影迪莫", element: "light", emoji
     skillIds: ["sk_jydm_1", "sk_jydm_2", "sk_jydm_3", "sk_jydm_4", "sk_jydm_5"],
     bloodline: {
       name: "明念", markName: "光明之印",
+      hasPendingTurnProgress: pet => isMingnianMarked(pet) && pet.bloodlineData.markThrough > gameState.turnCount &&
+        pet.skills.some(skill => skill.id !== "sk_jydm_1"),
       onEnter: function(pet) {
         mingnianData(pet).jianghuaDeleteProtectedThrough = gameState.turnCount + 3 - (gameState.resolvingTurn ? 1 : 0);
         syncMingnianMaxHP(pet);

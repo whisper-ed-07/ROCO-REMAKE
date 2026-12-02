@@ -77,8 +77,8 @@ test('微灵封体的局外详情注明 PP 保护、回复范围和全队封锁'
   const dialog = sandbox.document.body.children.at(-1).innerHTML;
   assert.match(dialog, /幽灵系 · 变化 · 1PP · 先手\+7 · 必中/);
   assert.match(dialog, /skill-passive-tag">PP保护/);
-  assert.match(dialog, /本技能免疫常规 PP 删除/);
-  assert.match(dialog, /自身携带的每个技能回复[^]*?这次回复也适用于万念俱灰/);
+  assert.match(dialog, /本技能免疫常规 PP 删除，不可回复 PP/);
+  assert.match(dialog, /自身其他技能回复[^]*?这次回复也适用于万念俱灰/);
   assert.match(dialog, /解除当前在场双方已有的限伤、减伤、护盾和反弹/);
   assert.match(dialog, /双方队伍的所有宠物都无法再获得这四类效果/);
   assert.match(dialog, /从发动起至下回合结束，免疫威力伤害/);

@@ -217,6 +217,16 @@ const QINGYU_PET = { id: "pet_qy", name: "清羽", element: "flying", emoji: "�
     skillIds: ["sk_qy_1", "sk_qy_2", "sk_qy_3", "sk_qy_4", "sk_qy_5"],
     bloodline: {
       name: "清念/残脉",
+      hasPendingTurnProgress: (pet, opponent) => {
+        const mode = pet.bloodlineData?.mode;
+        const healingCanMatter = target => target &&
+          (target.hp < target.maxHp + (target.maxHpBonus || 0) ||
+            target.healInvertTurns > 0 || target.qinglingInvertNext ||
+            target.qinglingInvertThrough > gameState.turnCount);
+        // 固有减伤持续挡住残脉的固伤，替代治疗必须实际出招才能触发。
+        if (mode === "残脉") return !(opponent?.passiveDamageReduction > 0) || healingCanMatter(pet);
+        return mode === "清念" && [pet, opponent].some(healingCanMatter);
+      },
       onTurnStart: function(pet, ctx) {
         if (!pet.bloodlineData) pet.bloodline.onEnter(pet, ctx);
         var bd = pet.bloodlineData;

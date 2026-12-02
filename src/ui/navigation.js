@@ -186,7 +186,7 @@ function renderMenu(app) {
   app.innerHTML = '<div class="menu-screen-bg" aria-hidden="true"><div class="aurora-band b1"></div><div class="aurora-band b2"></div><div class="aurora-band b3"></div></div>' +
     '<main class="screen active menu-shell lobby-shell">' +
       '<header class="menu-topline"><div class="lobby-brand">' + logoMarkSvg('Menu') +
-      '<span class="menu-brand-mini">ROCO REMAKE</span></div><span class="lobby-version">V0.0.1-Alpha</span></header>' +
+      '<span class="menu-brand-mini">ROCO REMAKE</span></div><span class="lobby-version">V0.0.1-Beta</span></header>' +
       '<div class="lobby-heading"><h1 class="lobby-title">对战大厅</h1><button class="lobby-settings" id="lobby-settings" type="button">设置</button></div>' +
       '<section class="lobby-battle"><div class="mode-switch" role="group" aria-label="对战模式">' +
         '<button type="button" id="mode-solo">单机模式</button>' +

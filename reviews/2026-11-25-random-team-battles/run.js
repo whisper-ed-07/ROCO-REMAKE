@@ -43,9 +43,18 @@ function checkState(gs) {
       }
     }
   }
-  if (gs.battleOver) assert.ok(
+  if (gs.battleResult === 'draw') {
+    assert.ok(engineIsStalemate(gs), '平局时仍有存活后备或剩余 PP');
+  } else if (gs.battleOver) assert.ok(
     [gs.playerParty, gs.aiParty].some(party => party.every(pet => pet.isFainted())),
     '双方仍有可出战宠物却判定结束');
+}
+
+function engineIsStalemate(gs) {
+  return [gs.playerParty, gs.aiParty].every(party => {
+    const alive = party.filter(pet => !pet.isFainted());
+    return alive.length === 1 && alive[0].skills.every(skill => skill.pp === 0);
+  });
 }
 
 function run(seed, randomOpponent, maxTurns = 150) {
@@ -140,7 +149,7 @@ function run(seed, randomOpponent, maxTurns = 150) {
       clock.advance(1000);
       assert.equal(gs.turnCount, previous + 1, '计时器额外推进回合');
     }
-    if (gs.battleOver) outcome = 'finished';
+    if (gs.battleOver) outcome = gs.battleResult === 'draw' ? 'draw' : 'finished';
   } catch (error) {
     outcome = 'issue';
     issue = error.message;
@@ -170,6 +179,7 @@ function main() {
       const issues = byMode.filter(row => row.issue);
       return [mode, {
         battles: byMode.length, finished: byMode.filter(row => row.outcome === 'finished').length,
+          draws: byMode.filter(row => row.outcome === 'draw').length,
         issues: issues.length, roundLimit: atLimit.length,
         turns: byMode.reduce((total, row) => total + row.turn, 0),
         switched: byMode.reduce((total, row) => total + row.switched, 0),

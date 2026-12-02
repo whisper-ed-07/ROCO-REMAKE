@@ -232,7 +232,7 @@ var gameState = {
   screen: "menu", battleMode: "solo", opponentAIId: null, playerParty: [], aiParty: [],
   playerActive: null, aiActive: null,
   messages: [], isPlayerTurn: true,
-  battleOver: false, waitingForSwitch: false, pendingPlayerSkill: null, pendingAISkill: null, pendingPlayerAction: null, resolvingTurn: false, turnTimer: null, turnTimeLeft: 0,
+  battleOver: false, battleResult: null, waitingForSwitch: false, pendingPlayerSkill: null, pendingAISkill: null, pendingPlayerAction: null, resolvingTurn: false, turnTimer: null, turnTimeLeft: 0,
   selectedTeamIds: [], opponentTeamIds: [],
   turnCount: 0, weather: null, weatherTurns: 0, field: null, fieldTurns: 0, banEffects: null, logFilter: "all", logCollapsed: {},
   wanguHeals: [],      // 万古遗恨施放回合的输出及下一回合的治疗

@@ -48,10 +48,11 @@ function showBattleResult(playerWin, fled) {
     if (isDeveloperBattle()) { leave.textContent = "返回主菜单"; leave.title = "返回主菜单"; }
   }
   document.querySelector("#result-overlay").classList.add("show");
-  document.querySelector("#result-emoji").textContent = fled ? "" : playerWin ? "\u{1F3C6}" : "\u{1F494}";
+  const draw = playerWin === null;
+  document.querySelector("#result-emoji").textContent = fled || draw ? "" : playerWin ? "\u{1F3C6}" : "\u{1F494}";
   const result = document.querySelector("#result-text");
-  result.textContent = fled ? "测试结束" : playerWin ? "你赢了！" : "你输了...";
-  result.className = "result-text " + (fled ? "" : playerWin ? "win" : "lose");
+  result.textContent = fled ? "测试结束" : draw ? "平局" : playerWin ? "你赢了！" : "你输了...";
+  result.className = "result-text" + (fled || draw ? "" : playerWin ? " win" : " lose");
   const actions = document.querySelector("#battle-actions");
   if (actions) actions.innerHTML = "";
 }

@@ -275,6 +275,7 @@ function resolveTurnActions() {
     p.lastTakenTotal = p.damageTakenThisTurn.reduce((sum, damage) => sum + damage, 0);
     p.damageTakenThisTurn = []; p.skillsUsedThisTurn = 0;
   });
+  if (!gameState.battleOver && isBattleStalemate()) endBattle(null);
 }
 
 function fmtPriority(p) {
@@ -618,11 +619,26 @@ function checkFaints() {
   return false;
 }
 
+function isBattleStalemate() {
+  const { playerParty, aiParty, playerActive, aiActive, weather, weatherTurns, field, fieldTurns, wanguHeals } = gameState;
+  if ((weather && weatherTurns > 0) || (field && fieldTurns > 0) || wanguHeals.length) return false;
+  return [[playerParty, playerActive], [aiParty, aiActive]].every(([party, active]) => {
+    if (!active || active.isFainted() || party.some(pet => pet !== active && !pet.isFainted())) return false;
+    return active.skills.every(skill => skill.pp <= 0) &&
+      !active.poisoned && !active.leechSeed && active.status !== "burn" &&
+      !active.turnEffects.some(effect => effect.onTick || effect.onExpire) &&
+      !active.bloodline?.hasPendingTurnProgress?.(active, getActiveOpponent(active));
+  });
+}
+
 function endBattle(playerWin, fled = false) {
   battlePresentation.battleEnding?.();
   gameState.battleOver = true;
+  gameState.battleResult = fled ? "fled" : playerWin === null ? "draw" : playerWin ? "player-win" : "ai-win";
   stopTurnTimer();
-  if (isDeveloperBattle()) {
+  if (playerWin === null && !fled) {
+    addMessage("判定到双方均无可用技能、可换上宠物或能继续改变局面的效果，故本次战斗平局。", "system");
+  } else if (isDeveloperBattle()) {
     addMessage(fled ? "我方逃跑，测试结束。" : playerWin ? "战斗结束，我方胜利。" : "战斗结束，对方胜利。", "system");
   }
   battlePresentation.battleEnded?.(playerWin, fled);
