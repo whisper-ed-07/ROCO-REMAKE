@@ -47,6 +47,12 @@ RRWIKI 现有 53 篇条目。目录上方的「基础战斗元素」可直接打
 
 普通入口和单文件版均在阻断网络时通过百科浏览测试，覆盖桌面、320 像素窄屏、快捷入口、分类切换与开发者模式编辑。定向战斗回归和探针核对了迷雾两次混乱判定、瞬华的先手治疗及抵抗追伤、普通睡眠与沉睡的唤醒差异、寄生受护盾阻挡时的治疗，以及同先手时速度强化的排序。 [百科浏览测试](../test/wiki-menu.js) · [核心回归](../test/core-regressions.js) · [补充回归](../test/regression-extras.js) · [强化回归](../test/stat-stage-regressions.js)
 
+### 天气与环境的页游参考
+
+2026-12-02 按玩家指定的百度百科《天气》和《环境》改写总览及对应单篇。暴晒、阴雨、冰雹、疾风和梦境注明页游与 ROCO REMAKE 各自的效果。迷雾的先手和两次混乱判定采用两边一致的口径，万古遗恨的持续时间另按游戏实现。沙暴和瞬华按本项目规则编写。 [天气总表](https://bkso.baidu.com/item/%E5%A4%A9%E6%B0%94/23666354?fromModule=lemma_inlink) · [环境总表](https://bkso.baidu.com/item/%E7%8E%AF%E5%A2%83/24242329?fromModule=lemma_inlink) · [迷雾单篇](https://bkso.baidu.com/item/%E8%BF%B7%E9%9B%BE/52694573?fromModule=lemma_inlink)
+
+页游数值采用指定总表。暴晒总表记录了 2022 年下调后的数值，单篇还列着更早的数值。阴雨在《天气》总表写水系提高 30%，《阴雨》单篇写 40%，游戏内引用时标注取自总表。 [天气总表](https://bkso.baidu.com/item/%E5%A4%A9%E6%B0%94/23666354?fromModule=lemma_inlink) · [暴晒单篇](https://bkso.baidu.com/item/%E6%9A%B4%E6%99%92/49945033?fromModule=lemma_inlink) · [阴雨单篇](https://bkso.baidu.com/item/%E9%98%B4%E9%9B%A8/51148273?fromModule=lemma_inlink)
+
 ## 宠物血脉和技能
 
 ### 创世神钟
