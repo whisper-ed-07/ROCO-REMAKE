@@ -27,20 +27,39 @@ const WIKI_WEATHER_ARTICLES = [
   {
     id: "weather-sun",
     title: "暴晒",
-    summary: "暴晒增强火系与神火系技能，削弱水系与神水系技能，并降低电系技能的命中率。",
-    sections: [{ title: "天气效果", paragraphs: [
-      "火系技能的威力伤害提高 40%，神火系提高 20%；水系技能的威力伤害降低 40%，神水系降低 20%；电系技能的命中率降低 5 个百分点。"
-    ] }],
-    sourceKind: "designated-reference"
+    summary: "本作中，暴晒使普通火系增伤 50%、普通水系减伤 50%，神火与神水的对应幅度为 35%。",
+    sections: [
+      { title: "本作规则", paragraphs: [
+        "火系技能的威力伤害提高 50%，神火系提高 35%；水系技能的威力伤害降低 50%，神水系降低 35%；电系技能的命中率降低 5 个百分点。"
+      ] },
+      { title: "页游资料差异", paragraphs: [
+        "玩家指定的页游《天气》总表记载：普通火系增伤、普通水系减伤各 40%，神火系增伤、神水系减伤各 20%。本作沿用玩家已经确认的 50%／35% 规则，实际对战也按本作数值结算。"
+      ] }
+    ],
+    sourceKind: "player-ruling-with-reference"
   },
   {
     id: "weather-rain",
     title: "阴雨",
-    summary: "阴雨增强水系与神水系技能，削弱火系与神火系技能，并提高电系技能的命中率。",
-    sections: [{ title: "天气效果", paragraphs: [
-      "水系技能的威力伤害提高 30%，神水系提高 20%；火系技能的威力伤害降低 40%，神火系降低 20%；电系技能的命中率提高 5 个百分点。"
+    summary: "本作中，阴雨使普通水系增伤 40%、神水系增伤 20%，并削弱火系技能。",
+    sections: [
+      { title: "本作规则", paragraphs: [
+        "水系技能的威力伤害提高 40%，神水系提高 20%；火系技能的威力伤害降低 40%，神火系降低 20%；电系技能的命中率提高 5 个百分点。"
+      ] },
+      { title: "页游资料差异", paragraphs: [
+        "玩家指定的页游《天气》总表把普通水系增伤记为 30%，阴雨分条则记为 40%。本作采用 40%，其余四项数值与总表一致。"
+      ] }
+    ],
+    sourceKind: "player-ruling-with-reference"
+  },
+  {
+    id: "weather-sand",
+    title: "沙暴",
+    summary: "沙暴是玩家确认保留的本作自创天气，会在双方行动前伤害部分在场宠物。",
+    sections: [{ title: "本作规则", paragraphs: [
+      "每回合双方行动前，非土系、机械系、石系的在场宠物受到自身基础最大精力 1/16 的固定伤害，结果向下取整。主属性或副属性属于上述任一属系，即可免受沙暴伤害。"
     ] }],
-    sourceKind: "designated-reference"
+    sourceKind: "player-ruling"
   },
   {
     id: "weather-hail",
@@ -64,10 +83,15 @@ const WIKI_WEATHER_ARTICLES = [
     id: "weather-gale",
     title: "疾风",
     summary: "疾风使翼系宠物在技能速度相同时优先行动，并增强翼系宠物先手造成的伤害。",
-    sections: [{ title: "天气效果", paragraphs: [
-      "双方技能的速度值相同时，翼系宠物优先出招；双方都是翼系宠物时，仍按通常规则判断先后。翼系宠物先手出招时，造成的威力伤害和固定伤害提高 15%。"
-    ] }],
-    sourceKind: "designated-reference"
+    sections: [
+      { title: "本作已实现的效果", paragraphs: [
+        "双方技能的速度值相同时，只有一方带翼属性时由该方优先出招，主属性和副属性均可触发；双方都带翼属性时，仍按通常规则比较宠物速度。翼系宠物实际先手出招时，该次主动技能造成的威力伤害和固定伤害提高 15%。"
+      ] },
+      { title: "仍待确定的规格", paragraphs: [
+        "疾风的行动顺序与先动增伤已经确定，无需再次裁定。目前尚无内置技能召唤疾风；哪些技能能够召唤、默认持续几回合仍待确定。技能原文另有疾风联动时，按该技能原文处理。"
+      ] }
+    ],
+    sourceKind: "player-ruling-with-reference"
   },
   {
     id: "weather-holy-light",
@@ -243,7 +267,8 @@ const WIKI_WEATHER_DIRECTORY = [
   {
     label: "天气",
     children: [
-      ["暴晒", "weather-sun"], ["阴雨", "weather-rain"], ["冰雹", "weather-hail"],
+      ["暴晒", "weather-sun"], ["阴雨", "weather-rain"], ["沙暴（本作自创）", "weather-sand"],
+      ["冰雹", "weather-hail"],
       ["雷暴", "weather-thunderstorm"], ["疾风", "weather-gale"], ["圣光", "weather-holy-light"],
       ["血月", "weather-blood-moon"], ["迷雾", "weather-mist"], ["陨石", "weather-meteor"],
       ["星云", "weather-nebula"], ["曙光", "weather-dawn"]

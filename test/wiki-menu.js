@@ -184,11 +184,11 @@ async function testWiki({ send }) {
       { label: '异常状态', visible: true },
       { label: '强化项目', visible: true }
     ], '进入 RRWIKI 即可看到三类战斗元素');
-    assert.equal(await evaluate('document.querySelectorAll(".wiki-directory [data-wiki-article]").length'), 88,
-      '目录共有 88 篇可浏览的条目');
+    assert.equal(await evaluate('document.querySelectorAll(".wiki-directory [data-wiki-article]").length'), 89,
+      '目录共有 89 篇可浏览的条目');
 
     for (const [group, overview, detail, heading, body, count] of [
-      ['weather', 'weather-and-field', 'weather-rain', /^阴雨$/, /水系技能的威力伤害提高 30%[\s\S]*神水系提高 20%/, 25],
+      ['weather', 'weather-and-field', 'weather-rain', /^阴雨$/, /本作规则[\s\S]*水系技能的威力伤害提高 40%[\s\S]*神水系提高 20%/, 26],
       ['statuses', 'abnormal-effects', 'status-sleep', /^睡眠$/, /1 至 6 回合[\s\S]*威力技能/, 15],
       ['stages', 'stat-stages', 'stage-accuracy', /命中/, /概率|命中率/, 8]
     ]) {
@@ -204,6 +204,25 @@ async function testWiki({ send }) {
       await selectArticle(detail);
       await checkArticle(detail, heading, body, true);
     }
+
+    await click('[data-wiki-shortcut="weather"]');
+    await waitForArticle('weather-and-field');
+    await setBranchOpen(branchFor('weather-sun'), true);
+    await selectArticle('weather-sun');
+    await checkArticle('weather-sun', /^暴晒$/, /本作规则[\s\S]*提高 50%[\s\S]*神火系提高 35%[\s\S]*页游资料差异[\s\S]*40%[\s\S]*20%/, true);
+    await selectArticle('weather-rain');
+    await checkArticle('weather-rain', /^阴雨$/, /本作规则[\s\S]*提高 40%[\s\S]*页游资料差异[\s\S]*总表把普通水系增伤记为 30%/, true);
+    await selectArticle('weather-gale');
+    await checkArticle('weather-gale', /^疾风$/, /本作已实现的效果[\s\S]*提高 15%[\s\S]*仍待确定的规格[\s\S]*召唤[\s\S]*持续几回合/, true);
+    await selectArticle('weather-sand');
+    await checkArticle('weather-sand', /^沙暴/, /本作自创天气[\s\S]*最大精力 1\/16/, true);
+
+    await click('[data-wiki-shortcut="statuses"]');
+    await waitForArticle('abnormal-effects');
+    await selectArticle('status-bind');
+    await checkArticle('status-bind', /^束缚$/, /本作当前规则[\s\S]*不能主动换宠[\s\S]*不会因束缚降低技能速度[\s\S]*页游资料差异[\s\S]*速度值减半/, true);
+    await selectArticle('status-paralyze');
+    await checkArticle('status-paralyze', /^麻痹（页游资料称麻醉）$/, /本作当前规则[\s\S]*有效速度持续减半[\s\S]*25%[\s\S]*页游资料差异[\s\S]*速度降低 1 级/, true);
   }
 
   async function checkClockProfile(mobile = false) {

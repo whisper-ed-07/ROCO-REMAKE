@@ -163,6 +163,7 @@ const WIKI_TERM_LINKS = [
   { term: "暴晒", articleId: "weather-sun" },
   { term: "圣光", articleId: "weather-holy-light" },
   { term: "阴雨", articleId: "weather-rain" },
+  { term: "沙暴", articleId: "weather-sand" },
   { term: "冰雹", articleId: "weather-hail" },
   { term: "迷雾", articleId: "weather-mist" },
   { term: "疾风", articleId: "weather-gale" },

@@ -6,11 +6,11 @@
 
 | 内容 | 正文来源 | 维护方式 |
 | --- | --- | --- |
-| 基础战斗元素 | 只采用玩家指定的百科或 Wiki 中能够核实的内容。 | 来源缺少数值、触发条件、结算时点或某个元素时留空。来源版本有冲突时记录各说法与版本。 |
+| 基础战斗元素 | 已有玩家裁定时采用本作规则；尚无裁定时采用玩家指定的百科或 Wiki 中能够核实的内容。 | 玩家页先写本作实际采用的结论，再单列页游资料的版本差异。资料缺少的细节不补写，需要改变本作规则时登记为具体问题。 |
 | 玩家新增元素 | 只采用玩家已经确认的裁定，包括明确写入玩家原文的设定。 | 按裁定的适用范围写。待定口径登记在维护资料中。 [裁定登记](../OPEN-QUESTIONS.md) |
 | 宠物基本数据、血脉与技能 | 对应宠物的 TXT。 | 保留原文用字、标点、换行和段落。可点击的术语保持原字，链接到对应的基础元素、血脉或技能。配置提供目录定位与稳定 ID。 [原文提取](../scripts/pet-text.cjs) · [宠物资料树](../src/data/wiki-pets.js) |
 
-代码、机制 MD、测试和战斗日志用于核对实装。资料写明、引擎尚未实现或当前表现不同的，分别记录已核实的来源表述与实装证据，交主开发窗口。需要玩家补定的内容注明具体条件，继续按协作约定登记。 [开发手册](../AGENTS.md) · [页游来源与实装对照](RRWIKI-ROCO-RULES.md) · [裁定登记](../OPEN-QUESTIONS.md)
+代码、机制 MD、测试和战斗日志用于核对本作当前表现，不能替代玩家裁定。资料、本作裁定和当前实现不一致时，玩家页说明实际结算与资料差异，维护页保留代码、日志和回归证据；需要玩家补定的内容写成具体问题。 [开发手册](../AGENTS.md) · [页游来源与实装对照](RRWIKI-ROCO-RULES.md) · [裁定登记](../OPEN-QUESTIONS.md)
 
 - 摘要用一句话交代最常查的规则。小节用技能名、规则名或陈述式标题，例如「驱逐」「阵亡与替补」。
 - 机制介绍用第三人称，把触发条件、作用对象和结果写在一处。选定技能、实际出招和技能命中分别表述。
@@ -42,10 +42,12 @@
 | --- | --- | --- |
 | 宠物资料 | 四只宠物的基本数据、血脉和单项技能，见上表。 | [资料目录](../src/data/wiki-pets.js) |
 | 战斗基础 | 选招与技能的 PP `pp-commit`、主动换宠 `switch-turn`、回合与行动顺序 `turn-order`、选招倒计时与空过 `battle-flow`、驱逐、阵亡与替补 `switch-forced`、连续招式与打断 `skill-continuations`。 | [条目](../src/data/wiki.js) · [回合](../src/battle/turn.js) · [回归](../test/switch-turn-regressions.js) |
-| 天气与环境 | 总览 `weather-and-field`。天气为暴晒、阴雨、冰雹、雷暴、疾风、圣光、血月、迷雾、陨石、星云、曙光。环境为暗黑城、梦境、沃土、瘴气、化境、龙阵、迷宫、铁壁、芬芳、海市蜃楼、风林火山、乐园、瞬华。 | [天气及环境条目与 ID](../src/data/wiki-weather.js) · [实装对照](RRWIKI-ROCO-RULES.md) |
-| 异常状态 | 总览 `abnormal-effects`。睡眠、沉睡、麻醉、烧伤、冰冻、混乱、迷惑、恐惧、中毒、剧毒、寄生、诅咒和束缚均有独立条目；异常免疫与解除为 `status-immunity`。 | [异常条目与 ID](../src/data/wiki-statuses.js) · [状态管理](../src/battle/status.js) · [防控回归](../test/status-immunity-regressions.js) |
+| 天气与环境 | 总览 `weather-and-field`。天气为暴晒、阴雨、沙暴、冰雹、雷暴、疾风、圣光、血月、迷雾、陨石、星云、曙光，其中沙暴为玩家确认保留的本作自创天气。环境为暗黑城、梦境、沃土、瘴气、化境、龙阵、迷宫、铁壁、芬芳、海市蜃楼、风林火山、乐园、瞬华。 | [天气及环境条目与 ID](../src/data/wiki-weather.js) · [实装对照](RRWIKI-ROCO-RULES.md) |
+| 异常状态 | 总览 `abnormal-effects`。睡眠、沉睡、麻痹、烧伤、冰冻、混乱、迷惑、恐惧、中毒、剧毒、寄生、诅咒和束缚均有独立条目；异常免疫与解除为 `status-immunity`。麻痹与束缚条目另列本作表现、页游资料差异及待裁定项。 | [异常条目与 ID](../src/data/wiki-statuses.js) · [状态管理](../src/battle/status.js) · [防控回归](../test/status-immunity-regressions.js) |
 | 强化项目 | 总览 `stat-stages`。物攻、物防、魔攻、魔抗、速度、命中率、闪避率各有一篇 `stage-*`。 | [强化条目与 ID](../src/data/wiki-stages.js) · [战斗内能力](../src/battle/model.js) · [回归](../test/stat-stage-regressions.js) |
 | 伤害与资源 | 命中、必中与闪避 `hit-and-dodge`、威力伤害、固伤与暴击 `damage-and-critical`、护盾、减伤与限伤 `damage-protection`、精力回复与治疗倒置 `healing-and-inversion`、属系克制与本系加成 `element-matchups`、双损、删 PP 与回复规则 `pp-effects`。 | [条目](../src/data/wiki-battle.js) · [战斗上下文](../src/battle/context.js) · [PP 日志](../test/developer-pp-log.js) |
+
+本批规则回归 [本作规则测试](../test/wiki-current-rules.js) 同时核对暴晒、阴雨、疾风、沙暴、束缚和麻痹的 Wiki 正文与引擎表现；[宠物原文回归](../test/wiki-sources.js) 继续核对四宠目录、24 个 TXT 原文页和术语链接。普通入口与单文件版的 [浏览器回归](../test/wiki-menu.js) 覆盖 89 篇目录、桌面与 320 像素窄屏、开发者编辑及本批差异条目。
 
 ## 历史实装核对
 
