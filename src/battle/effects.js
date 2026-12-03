@@ -491,10 +491,12 @@ function processTurnEffects(pet) {
 
 function postDamageProcessing() {
   // Check lethal hit survival (不灭魂体 mechanic)
+  let handled = false;
   [gameState.playerActive, gameState.aiActive].forEach(function(pet) {
     if (!pet || !pet.bloodline) return;
     if (pet.lethalHitThisTurn && pet.bloodline.name === "不灭魂体" && !pet.lethalHandled) {
       pet.lethalHandled = true;
+      handled = true;
       addMessage("【不灭魂体】" + pet.name + "受到致死伤害，尝试删除自身各技能4PP。");
       createBattleContext().deletePP(pet, -1, 4, "不灭魂体·保命");
       const switched = forceSwitchPet(pet, () => {
@@ -507,6 +509,7 @@ function postDamageProcessing() {
       }
     }
   });
+  return handled;
 }
 
 function isEjectImmune(pet) {

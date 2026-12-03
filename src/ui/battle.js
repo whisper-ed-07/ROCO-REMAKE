@@ -18,9 +18,13 @@ setBattlePresentation({
     if (panel?.closeLayer) panel.closeLayer(true);
     else if (panel) panel.classList.remove("show");
   },
-  activePetChanged({ reason }) {
-    if (battlePlayback) return;
-    if (reason === "voluntary") updateBattleUI();
+  petFainted: recordBattleFaint,
+  activePetChanged(update) {
+    if (battlePlayback) {
+      if (update.reason === "faint") recordBattleReplacement(update);
+      return;
+    }
+    if (update.reason === "voluntary") updateBattleUI();
     else renderBattle(document.querySelector("#app"));
   },
   elementChanged() { if (!battlePlayback) renderBattle(document.querySelector("#app")); },

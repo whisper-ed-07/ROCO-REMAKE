@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { test } = require('node:test');
 const { loadEngine } = require('./lib/harness');
+const { run } = require('../reviews/2026-11-25-random-team-battles/run');
 
 const stages = ['atkStage', 'defStage', 'spatkStage', 'spdefStage', 'spdStage', 'accuracyStage', 'evasionStage'];
 const changedStages = [1, -2, 3, -4, 5, -6, 1];
@@ -159,4 +160,97 @@ test('没有界面时仍可结算换宠、伤害、PP 和战斗结果', () => {
   assert.equal(sandbox.checkFaints(), true);
   assert.equal(state.battleOver, true);
   assert.equal(state.messages.at(-1).text, '战斗结束，对方胜利。');
+});
+
+function faintCascade(clockSide, reserveSides, bothDown = false) {
+  const { api, sandbox } = loadEngine(path.join(__dirname, '..', 'ROCO REMAKE.html'), { seed: 55 });
+  const state = api.gameState;
+  const otherSide = clockSide === 'player' ? 'ai' : 'player';
+  const build = (id, name) => Object.assign(new api.BattlePet(api.findPet(id)), { name });
+  const clock = build('pet_bmhs', '神钟');
+  const victim = build('pet_qingling', '清灵');
+  const replacements = { player: build('pet_qy', '我方后备'), ai: build('pet_jydm', '对方后备') };
+  clock.hp = 0;
+  clock.futiThrough = 3;
+  clock.defStage = clock.spdefStage = 2;
+  victim.hp = bothDown ? 0 : 138;
+  for (const [side, front] of [[clockSide, clock], [otherSide, victim]]) {
+    state[side + 'Active'] = front;
+    state[side + 'Party'] = reserveSides.includes(side) ? [front, replacements[side]] : [front];
+  }
+  Object.assign(state, { screen: 'battle', battleMode: 'developer', turnCount: 1 });
+  const events = [];
+  sandbox.setBattlePresentation({
+    petFainted(side, pet) { events.push(['faint', side, pet.name]); },
+    activePetChanged({ side, incoming }) { events.push(['replace', side, incoming.name]); },
+    battleEnded(won) { events.push(['end', won]); },
+  });
+  return { state, sandbox, api, events, otherSide, clock, victim, replacements };
+}
+
+for (const clockSide of ['player', 'ai']) {
+  test('神钟离场连锁阵亡：双方各有后备，神钟在 ' + clockSide, () => {
+    const { state, sandbox, api, events, otherSide, replacements } = faintCascade(clockSide, ['player', 'ai']);
+    assert.equal(sandbox.checkFaints(), false);
+    assert.deepEqual(events, [
+      ['faint', clockSide, '神钟'], ['replace', clockSide, replacements[clockSide].name],
+      ['faint', otherSide, '清灵'], ['replace', otherSide, replacements[otherSide].name],
+    ]);
+    assert.deepEqual(Array.from(state.messages).filter(({ text }) => /倒下了|替补上场/.test(text)).map(({ side }) => side),
+      [clockSide, clockSide, otherSide, otherSide]);
+    assert.equal(state.playerActive, replacements.player);
+    assert.equal(state.aiActive, replacements.ai);
+    assert.equal(state.waitingForSwitch, false);
+    let selected;
+    sandbox.setBattlePresentation({ actionSubmitted() { selected = state.pendingPlayerAction; } });
+    api.playerUseSkill(0);
+    assert.equal(selected.user, replacements.player, '下一次选招使用存活的我方替补');
+  });
+
+  test('神钟有后备但清灵没有，连锁阵亡按清灵方判负：神钟在 ' + clockSide, () => {
+    const { state, sandbox, events } = faintCascade(clockSide, [clockSide]);
+    assert.equal(sandbox.checkFaints(), true);
+    assert.equal(state.battleResult, clockSide === 'player' ? 'player-win' : 'ai-win');
+    assert.deepEqual(events.map(event => event[0]), ['faint', 'replace', 'faint', 'end']);
+  });
+
+  test('双方都无后备时，保留先耗尽后备一方判负：神钟在 ' + clockSide, () => {
+    const { state, sandbox, events } = faintCascade(clockSide, []);
+    assert.equal(sandbox.checkFaints(), true);
+    assert.equal(state.battleResult, clockSide === 'player' ? 'ai-win' : 'player-win');
+    assert.deepEqual(events.map(event => event[0]), ['faint', 'faint', 'end']);
+  });
+}
+
+test('同批双方均阵亡且无后备时，沿用先检查我方的胜负规则', () => {
+  const { state, sandbox, events } = faintCascade('ai', [], true);
+  assert.equal(sandbox.checkFaints(), true);
+  assert.equal(state.battleResult, 'ai-win');
+  assert.deepEqual(events, [['faint', 'player', '清灵'], ['faint', 'ai', '神钟'], ['end', false]]);
+});
+
+test('替补入场效果击倒原本还活着的对手，也会完成对手替补', () => {
+  const { state, sandbox, victim, replacements, events } = faintCascade('ai', ['player', 'ai']);
+  victim.hp = 400;
+  replacements.ai.bloodline = {
+    onEnter(pet, ctx) { ctx.doFixedDamage(victim, 100, pet); },
+  };
+  assert.equal(sandbox.checkFaints(), false);
+  assert.equal(state.playerActive, replacements.player);
+  assert.deepEqual(events.map(event => event.slice(0, 2)), [
+    ['faint', 'ai'], ['replace', 'ai'], ['faint', 'player'], ['replace', 'player'],
+  ]);
+});
+
+test('种子 2026112557 第 16 回合完成双侧替补，第 17 回合继续选招', () => {
+  const row = run(2026112557, false, 17);
+  assert.equal(row.issue, null);
+  assert.equal(row.turn, 17);
+  assert.deepEqual(row.active, ['pet_qy', 'pet_jydm']);
+  const { log } = row.lastRounds.find(round => round.turn === 16);
+  assert.deepEqual(Array.from(log).filter(text => /倒下了|替补上场/.test(text)), [
+    '对方创世神钟 倒下了！', '对方极影迪莫 因队友倒下而替补上场。',
+    '我方清灵 倒下了！', '我方清羽 因队友倒下而替补上场。',
+  ]);
+  assert.ok(row.lastRounds.find(round => round.turn === 17).moves[0].startsWith('sk_qy_'));
 });

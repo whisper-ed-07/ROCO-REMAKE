@@ -256,9 +256,8 @@ function resolveTurnActions() {
   for (const afterAction of gameState.afterActions) afterAction();
   resolveDimoFirstAttack(firstPet);
   resolveQinglingHealBatches();
-  postDamageProcessing();
-  battlePresentation.refresh?.();
   checkFaints();
+  battlePresentation.refresh?.();
   if (!gameState.battleOver) tickEnvironments();
   for (const heal of gameState.wanguHeals) {
     if (heal.castTurn === gameState.turnCount) heal.amount = Math.abs(heal.owner.outputThisTurn - heal.opponent.outputThisTurn);
@@ -610,27 +609,37 @@ function executeSwitchAction(action, who) {
 function replaceFaintedPet(pet, side) {
   const isPlayer = side === "player";
   const party = isPlayer ? gameState.playerParty : gameState.aiParty;
-  leaveBattlefield(pet);
-  addMessage(battlePetName(pet) + " 倒下了！", "system", battlePetSide(pet));
+  recordFaint(pet, side);
   const incoming = party.find(candidate => candidate !== pet && !candidate.isFainted());
-  if (!incoming) {
-    endBattle(!isPlayer);
-    return true;
-  }
+  if (!incoming) return false;
   gameState[isPlayer ? "playerActive" : "aiActive"] = incoming;
   callBloodlineEnter(incoming);
   addMessage(battlePetName(incoming) + " 因队友倒下而替补上场。", "system", side);
   notifyActivePetChanged(side, pet, incoming, "faint");
-  return false;
+  return true;
+}
+
+function recordFaint(pet, side) {
+  leaveBattlefield(pet);
+  addMessage(battlePetName(pet) + " 倒下了！", "system", side);
+  battlePresentation.petFainted?.(side, pet);
 }
 
 function checkFaints() {
-  // 先处理不灭魂体等致死保护，再判定濒死或胜负。
-  postDamageProcessing();
-  if (gameState.battleOver) return false;
-  const { playerActive, aiActive } = gameState;
-  if (playerActive?.isFainted() && replaceFaintedPet(playerActive, "player")) return true;
-  if (aiActive?.isFainted() && replaceFaintedPet(aiActive, "ai")) return true;
+  while (!gameState.battleOver) {
+    // 离场和入场都可能伤到已检查的一方。每次换入后从当前在场者重新处理。
+    while (postDamageProcessing()) {}
+    const { playerActive, aiActive } = gameState;
+    const side = playerActive?.isFainted() ? "player" : aiActive?.isFainted() ? "ai" : null;
+    if (!side) return false;
+    if (replaceFaintedPet(side === "player" ? playerActive : aiActive, side)) continue;
+
+    // 保留原有胜负顺序：先发现没有后备的一方判负。同批双方阵亡时先检查我方。
+    const opponent = side === "player" ? gameState.aiActive : gameState.playerActive;
+    if (opponent?.isFainted()) recordFaint(opponent, side === "player" ? "ai" : "player");
+    endBattle(side === "ai");
+    return true;
+  }
   return false;
 }
 

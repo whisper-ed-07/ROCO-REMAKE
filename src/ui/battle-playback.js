@@ -11,7 +11,7 @@ let battlePlayback = null;
 function beginBattlePlayback() {
   if (gameState.screen !== "battle" || !document.getElementById("battle-actions")?.isConnected) return;
   cancelBattlePlayback();
-  battlePlayback = { battleId: gameState.battleId, frames: [], floats: [], visible: null, result: null, timer: null };
+  battlePlayback = { battleId: gameState.battleId, frames: [], switches: [], floats: [], visible: null, result: null, timer: null };
 }
 
 function cancelBattlePlayback() {
@@ -21,18 +21,35 @@ function cancelBattlePlayback() {
   showBattleActionCue(null, "");
 }
 
+function captureBattleFrame(side, text) {
+  return {
+    side, text,
+    player: captureBattleSide(gameState.playerActive), ai: captureBattleSide(gameState.aiActive),
+    skillList: createBattleSkillList(gameState.playerActive, true),
+    header: captureBattleHeader(), logEnd: gameState.messages.length, floats: battlePlayback.floats.splice(0)
+  };
+}
+
+function recordBattleFaint(side, pet) {
+  if (battlePlayback) battlePlayback.switches.push(captureBattleFrame(side, battlePetName(pet) + "倒下了"));
+}
+
+function recordBattleReplacement({ side, incoming }) {
+  battlePlayback.switches.push(captureBattleFrame(side, battlePetName(incoming) + "替补上场"));
+}
+
 function recordBattleAction(side, action, incoming) {
   if (!battlePlayback) return;
   let label;
   if (action.kind === "switch") label = incoming ? "换上" + incoming.name : "换宠受阻";
   else label = action.used ? action.skill.name : "未能使出「" + action.skill.name + "」";
   const active = side === "player" ? gameState.playerActive : gameState.aiActive;
-  battlePlayback.frames.push({
-    side: active === (incoming || action.user) ? side : null, text: battlePetName(action.user) + " · " + label,
-    player: captureBattleSide(gameState.playerActive), ai: captureBattleSide(gameState.aiActive),
-    skillList: createBattleSkillList(gameState.playerActive, true),
-    header: captureBattleHeader(), logEnd: gameState.messages.length, floats: battlePlayback.floats.splice(0)
-  });
+  const actionSide = active === (incoming || action.user) ? side : null;
+  const text = battlePetName(action.user) + " · " + label;
+  const first = battlePlayback.switches[0];
+  // 阵亡处理可能在技能内部同步发生。展示时先显示该动作，再按顺序播放倒下和换入。
+  battlePlayback.frames.push(first ? { ...first, side: actionSide, text, floats: [] } : captureBattleFrame(actionSide, text));
+  battlePlayback.frames.push(...battlePlayback.switches.splice(0));
 }
 
 function presentBattleFloat(pet, text, type) {
@@ -51,6 +68,7 @@ function playBattleFloats(events) {
 function playBattleRound() {
   const playback = battlePlayback;
   if (!playback) return;
+  playback.frames.push(...playback.switches.splice(0));
   const [actionRead, lastActionRead] = BATTLE_PACE[preferences.battlePace] || BATTLE_PACE.standard;
   let index = 0;
   function advance() {

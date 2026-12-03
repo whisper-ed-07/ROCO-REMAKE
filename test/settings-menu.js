@@ -552,12 +552,54 @@ async function test(browserConnection, origin) {
       const result = knockout.find(frame => frame.result);
       assert.equal(knockout[0].ai, 0, '先手击倒时先显示对方精力归零');
       assert.equal(knockout[0].result, false, '击倒画面出现时结算弹窗尚未出现');
-      assert.deepEqual(knockout.filter(frame => frame.cue).map(frame => frame.acting), [['player']], '倒下的对手不播放行动');
+      assert.deepEqual(knockout.filter(frame => frame.cue.includes(' · ')).map(frame => frame.acting), [['player']], '倒下的对手不播放行动');
+      const faint = knockout.find(frame => frame.cue.endsWith('倒下了'));
+      assert.deepEqual(faint?.acting, ['ai'], '单独展示对手倒下');
       assert.deepEqual(result.order, ['player'], '结果只有我方的实际行动');
-      assert.ok(result.time - knockout[0].time >= 1450 && result.time - knockout[0].time < 2150,
-        '先手击倒后只保留末段阅读时间');
+      assert.ok(result.time - faint.time >= 1450, '倒下画面保留末段阅读时间');
     }
   }
+
+  await open('/game?faint-cascade', '#intro-screen');
+  await inspect(() => click('#intro-screen'));
+  await until(() => inspect(() => !document.querySelector('#intro-screen')), '连锁阵亡测试前的启动页淡出');
+  await inspect(() => {
+    click('#mode-developer');
+    preferences.battlePace = 'fast';
+    gameState.selectedTeamIds = ['pet_qingling', 'pet_qy'];
+    startBattle();
+    gameState.opponentTeamIds = ['pet_bmhs', 'pet_jydm'];
+    confirmOpponentAndBattle();
+    const clock = gameState.aiActive;
+    clock.hp = 0;
+    clock.futiThrough = 3;
+    clock.defStage = clock.spdefStage = 2;
+    gameState.playerActive.hp = 138;
+    const cue = get('#battle-action-cue');
+    window.cascadeCues = [];
+    window.cascadeObserver = new MutationObserver(() => {
+      const text = cue.textContent.trim();
+      if (text && cascadeCues.at(-1) !== text) cascadeCues.push(text);
+    });
+    cascadeObserver.observe(cue, { childList: true, characterData: true, subtree: true });
+    submitPlayerAction(null);
+  });
+  await until(() => inspect(() => selectionReady(2)), '四段倒下和替补展示结束');
+  await inspect(() => {
+    cascadeObserver.disconnect();
+    eq(JSON.stringify(cascadeCues), JSON.stringify(['对方创世神钟倒下了', '对方极影迪莫替补上场',
+      '我方清灵倒下了', '我方清羽替补上场']), '逐次展示双方倒下和替补');
+    eq(gameState.playerActive.id, 'pet_qy', '下回合我方前排为清羽');
+    eq(gameState.aiActive.id, 'pet_jydm', '下回合对方前排为迪莫');
+    const log = [...get('#battle-messages').querySelectorAll('.msg-text')].map(node => node.textContent);
+    eq(JSON.stringify(log.filter(text => /倒下了|替补上场/.test(text))), JSON.stringify([
+      '对方创世神钟 倒下了！', '对方极影迪莫 因队友倒下而替补上场。',
+      '我方清灵 倒下了！', '我方清羽 因队友倒下而替补上场。'
+    ]), '战报显示两次倒下和两次替补');
+    eq(get('#battle-actions .skill-btn:enabled').textContent.includes(gameState.playerActive.skills[0].name), true,
+      '下一次选招显示存活替补的技能');
+    stopTurnTimer();
+  });
 
   // 受控回合不启动倒计时或自动推进；用页面时钟越过正常选招期限。
   for (const [mode, pp] of [['solo', 5], ['developer', 0]]) {
