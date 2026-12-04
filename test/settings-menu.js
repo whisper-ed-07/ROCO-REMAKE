@@ -601,6 +601,31 @@ async function test(browserConnection, origin) {
     stopTurnTimer();
   });
 
+  await open('/game?mieshi-warning', '#intro-screen');
+  await inspect(() => click('#intro-screen'));
+  await until(() => inspect(() => !document.querySelector('#intro-screen')), '终焉提示测试前的启动页淡出');
+  await inspect(() => {
+    gameState.selectedTeamIds = ['pet_bmhs'];
+    startBattle();
+    gameState.opponentTeamIds = ['pet_bmhs'];
+    confirmOpponentAndBattle();
+    for (const pet of [gameState.playerActive, gameState.aiActive]) {
+      pet.skills.forEach(skill => { skill.pp = skill.id === 'sk_mszw' ? 8 : 0; });
+    }
+    updateBattleUI();
+    renderBattleActions();
+    eq(Array.from(document.querySelectorAll('.skill-btn')).some(button => button.textContent.includes('可能触发终焉')), true, '灭世之威技能卡有条件预告');
+    eq(get('#ai-status').textContent.includes('灭世之威可能触发终焉'), true, '对方状态显示风险');
+    for (const pet of [gameState.playerActive, gameState.aiActive]) {
+      pet.skills.find(skill => skill.id === 'sk_mszw').jianghuaSealedTurns = new Set([1]);
+    }
+    updateBattleUI();
+    renderBattleActions();
+    eq(get('#battle-actions').textContent.includes('可能触发终焉'), false, '被封技时不预告');
+    eq(get('#ai-status').textContent.includes('可能触发终焉'), false, '对方被封技时不预告');
+    stopTurnTimer();
+  });
+
   // 受控回合不启动倒计时或自动推进；用页面时钟越过正常选招期限。
   for (const [mode, pp] of [['solo', 5], ['developer', 0]]) {
     await open('/game?controlled=' + mode, '#intro-screen');

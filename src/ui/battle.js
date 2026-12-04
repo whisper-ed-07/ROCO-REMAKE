@@ -342,6 +342,14 @@ function createBattleSkillList(player, locked = false) {
     var slotNumber = idx + 1;
     btn.setAttribute('aria-label', '第' + slotNumber + '格：使用' + skill.name + '，剩余' + skill.pp + 'PP' + (skill.passiveLabel ? '，' + skill.passiveLabel : '') + (sealed ? '，封技' : ''));
     btn.innerHTML = '<div class="skill-btn-header"><div class="skill-btn-icon" style="background:' + el.bg + '">' + getSkillIcon(displaySkill) + '</div><div class="skill-btn-name">' + escapeHtml(skill.name) + '</div><div class="skill-btn-prio ' + (prio > 8 ? 'fast' : prio < 8 ? 'slow' : 'normal') + '">' + prioStr + '</div></div><div class="skill-btn-body"><span class="skill-power">' + (sealed ? '封技' : skill.power ? '威力 ' + Math.round(getSkillPower(skill,skill.power)*100)/100 : '变化') + '</span>' + renderSkillPassiveTag(skill) + '<span class="skill-pp-info"><span class="' + (skill.pp/skill.maxPp < .3 ? 'pp-empty' : '') + '">' + skill.pp + '</span> / ' + skill.maxPp + ' PP</span></div>';
+    if (!locked && skill.id === "sk_mszw" && mightUseMieshiFinisher(player, turn)) {
+      const warning = document.createElement("span");
+      warning.className = "skill-passive-tag";
+      warning.textContent = "可能触发终焉";
+      warning.title = "按当前 PP 估算，成功使出时可能追加 9999 点固定伤害。";
+      btn.querySelector(".skill-btn-body")?.appendChild(warning);
+      btn.setAttribute("aria-label", btn.getAttribute("aria-label") + "，可能触发终焉");
+    }
     if (!locked) btn.addEventListener('click', function() { btn.classList.add('pressed'); btn.classList.add('selected'); playerUseSkill(idx); });
     var slot = document.createElement('span');
     slot.className = 'skill-slot-label skill-order'; slot.textContent = String(slotNumber);

@@ -14,10 +14,12 @@ const QINGYU_SKILLS = [
         ctx.addTurnEffect(u, "清翎护盾", 2, function(p) {
           var cap = p.maxHp + (p.maxHpBonus || 0);
           var sh = Math.floor(200 + 0.4 * (cap - p.hp));
-          ctx.addShield(p, sh);
-          ctx.msg("【清翎】护盾+" + sh);
+          ctx.addShield(p, sh, "清翎覆尘");
         }, null);
-        ctx.msg("清风之念不足：2回合护盾并免疫后手伤害！");
+        ctx.msg("发动当回合免疫对手后手伤害。");
+        ctx.msg(gameState.banEffects?.shield
+          ? "后续护盾受微灵封体封锁，不能获得护盾。"
+          : "后续 2 回合分别结算护盾。");
       } else {
         ctx.cleanseAbnormalStatuses(u);
         STAGE_FIELDS.forEach(function(k){ if (u[k] < 0) u[k] = 0; });
@@ -235,7 +237,7 @@ const QINGYU_PET = { id: "pet_qy", name: "清羽", element: "flying", secondaryE
         if (!bd.mode) return;
         var opp = ctx.playerActive === pet ? ctx.aiActive : ctx.playerActive;
         if (bd.switchTurn) {
-          ctx.doHeal(pet, 99);
+          ctx.doHeal(pet, 99, { source: battlePetName(pet) + "·血脉切换期" });
           ctx.msg("血脉切换期使用翼系技能进入清念，使用冰系技能进入残脉。");
           ctx.detail("【血脉切换期】治疗按 99 点计算。");
           return;
@@ -246,8 +248,9 @@ const QINGYU_PET = { id: "pet_qy", name: "清羽", element: "flying", secondaryE
           var qlLost = ql ? ql.maxPp - ql.pp : 0;
           var spdDiff = opp ? Math.abs(pet.getStat("spd") - opp.getStat("spd")) : 0;
           var healAmt = Math.ceil(60 + pet.maxHp * 0.1 + bd.qfzn * 40 + 0.1 * spdDiff + qlLost * 50);
-          ctx.doHeal(pet, healAmt);
-          if (opp && !opp.isFainted()) ctx.doHeal(opp, healAmt);
+          const source = { source: battlePetName(pet) + "·清念开场" };
+          ctx.doHeal(pet, healAmt, source);
+          if (opp && !opp.isFainted()) ctx.doHeal(opp, healAmt, source);
           bd.healCount++;
           bd.qingLingLost = qlLost;
 
@@ -335,8 +338,9 @@ const QINGYU_PET = { id: "pet_qy", name: "清羽", element: "flying", secondaryE
             const cap = owner.maxHp + (owner.maxHpBonus || 0);
             const lost = cap - owner.hp +
               (target ? target.maxHp + (target.maxHpBonus || 0) - target.hp : 0);
-            ctx.doHeal(owner, Math.ceil(cap * 0.1));
-            if (target && !target.isFainted() && lost > 0) ctx.doHeal(target, Math.ceil(lost * 0.2));
+            const source = { source: battlePetName(owner) + "·清念翼愈" };
+            ctx.doHeal(owner, Math.ceil(cap * 0.1), source);
+            if (target && !target.isFainted() && lost > 0) ctx.doHeal(target, Math.ceil(lost * 0.2), source);
           });
         }
         // 冰系技能触发血脉效果（仅残脉态）

@@ -1,3 +1,17 @@
+function hasMieshiFinisher(user, pendingSkill, cost = 0) {
+  const creation = user.skills.find(skill => skill.id === "sk_cszn");
+  if (!creation || creation.pp !== 0) return false;
+  const pp = user.skills.map(skill => skill.pp - (skill === pendingSkill ? cost : 0));
+  return pp.filter(value => value === 0).length >= 2 && pp.reduce((total, value) => total + value, 0) < 8;
+}
+
+function mightUseMieshiFinisher(user, turn) {
+  const skill = user.skills.find(move => move.id === "sk_mszw");
+  if (!skill || skill.pp <= 0 || isSkillSealed(skill, turn) || user.isFainted() || hasActionBlockingStatus(user)) return false;
+  const cost = Math.min(skill.pp, getRequiredPPCost(user, skill, undefined, turn));
+  return hasMieshiFinisher(user, skill, cost);
+}
+
 const CLOCK_SKILLS = [
   { id: "sk_cszn", name: "创世之能", element: "normal", power: 0, pp: 3, maxPp: 3, accuracy: 100, category: "status", priority: 14,
     passiveLabel: "携带被动",
@@ -121,14 +135,11 @@ const CLOCK_SKILLS = [
         ctx.detail("治疗按 200 点计算。");
       }
       // 创世之能PP=0且2技能PP=0且剩余PP<8
-      var cszn = user.skills.find(function(s) { return s.id === "sk_cszn"; });
-      var zeroPPSkills = user.skills.filter(function(s) { return s.pp === 0; });
-      var totalPP = user.skills.reduce(function(a,s) { return a + s.pp; }, 0);
-      if (cszn && cszn.pp === 0 && zeroPPSkills.length >= 2 && totalPP < 8) {
-        ctx.doFixedDamage(target, 9999);
+      if (hasMieshiFinisher(user)) {
+        ctx.msg("触发终焉：追加基础计算值 9999 点固定伤害。");
+        ctx.doFixedDamage(target, 9999, user, { effectName: "终焉" });
         user.skills.forEach(function(s) { gainPP(user, s, s.maxPp, "sk_mszw"); });
-        ctx.msg("终焉效果触发，追加固定伤害并尝试回满各技能 PP。");
-        ctx.detail("终焉追加固定伤害的计算值为 9999 点。");
+        ctx.detail("终焉尝试回满各技能 PP。");
       }
     }
   },
@@ -219,7 +230,7 @@ const CLOCK_PET = { id: "pet_bmhs", name: "创世神钟", element: "normal", emo
       onBeforeDamage: function(pet, damage, type, attacker, ctx, element) {
         if (type === "fixed") {
           const inverted = Math.floor(damage * 0.3);
-          createBattleContext().doHeal(pet, inverted);
+          createBattleContext().doHeal(pet, inverted, { source: "不灭魂体·固伤转治疗" });
           ctx.msg("【不灭魂体】将固伤的30%反转为治疗。");
           return damage - inverted;
         }
@@ -242,7 +253,7 @@ const CLOCK_PET = { id: "pet_bmhs", name: "创世神钟", element: "normal", emo
           var lost = pet.maxHp - pet.hp;
           var healAmt = Math.floor(lost * pct / 100);
           if (healAmt > 0) {
-            ctx.doHeal(pet, healAmt);
+            ctx.doHeal(pet, healAmt, { source: "不灭魂体·承伤后回复" });
             ctx.detail("【不灭魂体】第 " + n + " 段伤害后，按已损精力的 " + pct + "% 计算治疗，本次为 " + healAmt + " 点。");
           }
         }

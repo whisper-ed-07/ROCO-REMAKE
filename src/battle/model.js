@@ -137,11 +137,20 @@ class BattlePet {
       this.bloodlineData?.jianghuaThrough >= gameState.turnCount
     );
   }
-  takeDamage(dmg, source, sourceSkill, detail = "") {
+  takeDamage(dmg, source, sourceSkill, detail = "", effectName) {
+    const label = effectName ? "【" + (source ? battlePetName(source) : "") +
+      (sourceSkill ? " · " + sourceSkill.name : "") + " · " + effectName + "】" : "";
+    const target = label + battlePetName(this);
+    const trace = (before, after, reason) => {
+      if (label && isDeveloperBattle() && before !== after) {
+        addMessage(target + " " + reason + "：" + before + " → " + after + "。", "damage", battlePetSide(this));
+      }
+    };
     if (this.invincible || (this.externalEffectImmuneTurn === gameState.turnCount && source !== this)) {
-      addMessage(battlePetName(this) + " 免疫了这段伤害。", "status", battlePetSide(this));
+      addMessage(target + " 免疫了这段伤害。", "status", battlePetSide(this));
       return 0;
     }
+    const calculated = dmg;
     // 限伤检查
     if (!gameState.banEffects?.damageCap) {
       if (this.damageCapTurns > 0 && dmg > this.damageCapThreshold) dmg = Math.min(dmg, this.damageCap);
@@ -149,9 +158,14 @@ class BattlePet {
         dmg = Math.min(dmg, 150);
       }
     }
+    trace(calculated, dmg, "单段限伤");
     // 伤害减免
     const reduction = this.getDamageReduction();
-    if (reduction > 0) dmg = Math.floor(dmg * (100 - reduction) / 100);
+    if (reduction > 0) {
+      const before = dmg;
+      dmg = Math.floor(dmg * (100 - reduction) / 100);
+      trace(before, dmg, "减伤 " + reduction + "%");
+    }
     // 先预估实际承伤。闪避成功时整段跳过，不扣护盾或降华额度。
     if (source && source === getActiveOpponent(this) &&
         this.dimoLethalDodgeThrough >= gameState.turnCount && this.dodgeLethalLeft > 0 && this.hp > 0) {
@@ -159,18 +173,28 @@ class BattlePet {
       if (restrictJianghuaDamage(this, Math.max(0, dmg - shield), true) >= this.hp) {
         this.dodgeLethalLeft--;
         for (const skill of this.skills) gainPP(this, skill, 1, "sk_jydm_3");
-        addMessage(battlePetName(this) + " 闪避了致命伤害！", "status", battlePetSide(this));
+        addMessage(target + " 闪避了致命伤害！", "status", battlePetSide(this));
         return 0;
       }
     }
     // 护盾吸收（带日志+飘字）
     if (!gameState.banEffects?.shield && this.shield > 0) {
-      if (this.shield >= dmg) { this.shield -= dmg; if (!this.shield && dmg > 0) dimoShieldBroke(this, source); addMessage(battlePetName(this) + " 的护盾吸收了全部 " + dmg + " 点伤害！", "status", battlePetSide(this)); battlePresentation.floatText?.(this, dmg, "shield"); return 0; }
-      addMessage(battlePetName(this) + " 的护盾吸收了 " + this.shield + " 点伤害，剩余 " + (dmg - this.shield) + " 点穿透！", "status", battlePetSide(this));
+      if (this.shield >= dmg) {
+        this.shield -= dmg;
+        if (!this.shield && dmg > 0) dimoShieldBroke(this, source);
+        addMessage(target + " 的护盾吸收了全部 " + dmg + " 点伤害" +
+          (label ? "，实际损失 0 点精力。" : "！"), "status", battlePetSide(this));
+        battlePresentation.floatText?.(this, dmg, "shield");
+        return 0;
+      }
+      addMessage(target + " 的护盾吸收了 " + this.shield + " 点伤害，扣盾后还有 " + (dmg - this.shield) + " 点待结算。", "status", battlePetSide(this));
       battlePresentation.floatText?.(this, this.shield, "shield");
       dmg -= this.shield; this.shield = 0; dimoShieldBroke(this, source);
     }
+    const afterShield = dmg;
     dmg = restrictJianghuaDamage(this, dmg);
+    trace(afterShield, dmg, "回合累计限伤");
+    if (label && dmg <= 0) addMessage(target + " 实际损失 0 点精力。", "damage", battlePetSide(this));
     if (dmg <= 0) return 0;
     // 致死检测
     if (dmg > this.hp) {
@@ -179,9 +203,10 @@ class BattlePet {
     }
     const received = Math.min(this.hp, dmg);
     this.hp = Math.max(0, this.hp - dmg);
+    if (label && received === 0) addMessage(target + " 实际损失 0 点精力。", "damage", battlePetSide(this));
     if (received > 0) {
       const cause = source && source !== this ? battlePetName(source) + (sourceSkill ? "的「" + sourceSkill.name + "」" : "") : "";
-      addMessage(battlePetName(this) + (cause ? " 被" + cause + "击中，" : " ") + "损失 " + received + " 点精力。" + detail,
+      addMessage(target + (label ? " 实际" : cause ? " 被" + cause + "击中，" : " ") + "损失 " + received + " 点精力。" + detail,
         "damage", battlePetSide(this));
       this.lastDamageSegment = received;
       sealDivineSkill(this, source, sourceSkill);
@@ -217,7 +242,14 @@ class BattlePet {
     const actor = battlePetName(this);
     if (inverted > 0) {
       const result = change < 0 ? "净损失 " + -change + " 点精力" : change > 0 ? "净回复 " + change + " 点精力" : "精力没有变化";
-      addMessage(actor + " 的治疗被倒置，" + result + origin + "。", change < 0 ? "damage" : "heal", battlePetSide(this));
+      const openingFaint = gameState.processingRoundStart && before > 0 && this.hp === 0;
+      const action = openingFaint && gameState.roundActions?.get(this);
+      const skipped = action?.kind === "skill" ? "，已选的「" + action.skill.name + "」未能使出" : "";
+      if (skipped) action.reportedOpeningFaint = true;
+      const healingDetail = gameState.processingRoundStart
+        ? "（" + (source ? source + "，" : "") + "本段治疗计算值 " + amount + " 点）" : origin;
+      addMessage(actor + " 的治疗被倒置，" + result + healingDetail +
+        (openingFaint ? "，在行动前倒下" + skipped : "") + "。", change < 0 ? "damage" : "heal", battlePetSide(this));
     } else if (change > 0) {
       addMessage(actor + " 回复了 " + change + " 点精力" + origin + "。", "heal", battlePetSide(this));
     } else if (isDeveloperBattle() && before === cap) {

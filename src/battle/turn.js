@@ -150,6 +150,7 @@ function resolveTurn() {
     gameState.roundStartPP = null;
     gameState.qinglingHealBatches = null;
     gameState.afterActions = null;
+    gameState.processingRoundStart = false;
     gameState.pendingPlayerAction = null;
     gameState.pendingPlayerSkill = null;
     gameState.pendingAISkill = null;
@@ -203,6 +204,8 @@ function resolveTurnActions() {
   if (pSkill) pAction.effectivePriority = pPrio;
   if (aSkill) aAction.effectivePriority = aPrio;
   
+  gameState.processingRoundStart = true;
+  addMessage("回合开始结算：场地、血脉和持续效果。", "system");
   processWeather();processField();
   battlePresentation.roundStarted?.();
   createBattleContext().savePPState();
@@ -210,6 +213,7 @@ function resolveTurnActions() {
   applyEndOfTurnEffects(player); applyEndOfTurnEffects(ai);
   processTurnEffects(player); processTurnEffects(ai);
   resolveWanguHeals();
+  gameState.processingRoundStart = false;
   
   // 先手值比较；平手时速度高者先动。梦境环境下整体反转：先手值低者先动，同值速度慢者先动
 
@@ -230,14 +234,16 @@ function resolveTurnActions() {
   const firstPet = playerFirst ? player : ai, secondPet = playerFirst ? ai : player;
   const firstAction = playerFirst ? pAction : aAction, secondAction = playerFirst ? aAction : pAction;
   const firstPrio = playerFirst ? pPrio : aPrio, secondPrio = playerFirst ? aPrio : pPrio;
-  if (firstAction) {
+  if (player.isFainted() || ai.isFainted()) {
+    addMessage("进入行动阶段，已有宠物在回合开始时倒下。", "system");
+  } else if (firstAction) {
     const orderReason = !secondAction ? battlePetName(secondPet) + "本回合空过" :
       "先手值 " + fmtPriority(firstPrio) + " 对 " + fmtPriority(secondPrio) +
       (galePreference ? "，疾风中同先手值时翼系宠物优先" :
         firstPrio === secondPrio ? "，有效速度 " + (playerFirst ? pSpdEff : aSpdEff) + " 对 " + (playerFirst ? aSpdEff : pSpdEff) +
           (pSpdEff === aSpdEff ? "，相同时我方先动" : "") : "") +
       (dreamActive ? "，梦境中先手值低者优先，同值时速度慢者优先" : "");
-    addMessage(battlePetName(firstPet) + " 先行动（" + orderReason + "）。", "system", firstSide);
+    addMessage("先手排序：" + battlePetName(firstPet) + " 排在前面（" + orderReason + "）。", "system", firstSide);
   } else {
     addMessage("双方本回合没有行动。");
   }
@@ -248,7 +254,7 @@ function resolveTurnActions() {
   if (!player.isFainted() && !ai.isFainted()) {
     secondIncoming = runTurnAction(secondAction, firstIncoming || firstPet, secondSide);
     if (secondAction) battlePresentation.actionResolved?.(secondSide, secondAction, secondIncoming);
-  } else if (!gameState.battleOver && secondAction?.kind === "skill") {
+  } else if (!gameState.battleOver && secondAction?.kind === "skill" && !secondAction.reportedOpeningFaint) {
     const fainted = player.isFainted() ? player : ai;
     addMessage(battlePetName(secondPet) + " 的「" + secondAction.skill.name + "」未能使出，因为" + battlePetName(fainted) + "已倒下。", "action", secondSide);
   }
@@ -329,7 +335,10 @@ function runTurnAction(action, target, who) {
 function executeSkillTurn(user, target, skill, who, action) {
   const move = battlePetName(user) + " 的「" + skill.name + "」";
   const blocked = reason => addMessage(move + "未能使出，" + reason + "。", "action", who);
-  if (user.isFainted() || target.isFainted()) { blocked(battlePetName(user.isFainted() ? user : target) + "已倒下"); return; }
+  if (user.isFainted() || target.isFainted()) {
+    if (!action?.reportedOpeningFaint) blocked(battlePetName(user.isFainted() ? user : target) + "已倒下");
+    return;
+  }
   // 执行前复查在场与控制。选招时已经支付的 PP 不再复查或重扣。
   if (user !== gameState.playerActive && user !== gameState.aiActive) { blocked("使用者已离场"); return; }
   if (target !== gameState.playerActive && target !== gameState.aiActive) { blocked(battlePetName(target) + "已离场"); return; }

@@ -270,7 +270,7 @@ function resolveWanguHeals() {
     if (heal.castTurn >= gameState.turnCount) return true;
     const target = gameState[heal.targetSide];
     if (target && !target.isFainted() && heal.amount > 0) {
-      ctx.doHeal(target, heal.amount);
+      ctx.doHeal(target, heal.amount, { source: battlePetName(heal.owner) + "·万古遗恨" });
       ctx.detail("万古遗恨按施放回合的双方输出差计算治疗，本次为 " + heal.amount + " 点。");
     }
     return false;

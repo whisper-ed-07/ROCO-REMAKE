@@ -126,6 +126,7 @@ function createBattleContext() {
       return { damage: dmg, effectiveness: eff, isCrit: isCrit };
     },
     doFixedDamage: function(target, amount, source, options = {}) {
+      const baseAmount = amount;
       target = skillEffectTarget(this, target, "damage");
       if (!target) return 0;
       source ||= this.sourceSkillOwner;
@@ -140,26 +141,30 @@ function createBattleContext() {
       if (target.bloodline && target.bloodline.onBeforeDamage) {
         amount = target.bloodline.onBeforeDamage(target, amount, "fixed", null, this);
       }
+      if (options.effectName && baseAmount !== amount) {
+        this.msg(options.effectName + "的固伤计算值经修正为 " + amount + " 点，进入承伤结算。");
+      }
       const sourceSkill = !options.skipMingnian && this.sourceSkillOwner === source ? this.sourceSkill : null;
-      const received = target.takeDamage(amount, source, sourceSkill);
+      const received = target.takeDamage(amount, source, sourceSkill, "", options.effectName);
       if (received > 0 && source && !options.skipMingnian && isMingnianMarked(source) && source.bloodlineData.markTarget === target && !target.isFainted()) applyMingnianDamage(this, source, target);
       return amount;
     },
     doHeal: function(target, amount, options) {
       target = skillEffectTarget(this, target, "heal");
       if (!target) return;
-      target.heal(Math.floor(amount), options);
+      target.heal(Math.floor(amount), this.sourceSkill ? { source: this.sourceSkill.name, ...options } : options);
     },
-    addShield: function(target, amount) {
+    addShield: function(target, amount, source) {
       const side = battlePetSide(target);
+      const name = (source ? "【" + source + "】" : "") + battlePetName(target);
       if (gameState.banEffects?.shield) {
-        addMessage(battlePetName(target) + " 无法获得护盾，护盾已被微灵封体永久限制。", "status", side);
+        addMessage(name + " 无法获得护盾，护盾已被微灵封体永久限制。", "status", side);
         return;
       }
       const amt = Math.floor(amount);
       target.shield += amt;
       if (amt > 0) {
-        addMessage(battlePetName(target) + " 获得 " + amt + " 点护盾（当前 " + target.shield + " 点）。", "status", side);
+        addMessage(name + " 获得 " + amt + " 点护盾（当前 " + target.shield + " 点）。", "status", side);
         battlePresentation.floatText?.(target, amt, "shield");
       }
     },

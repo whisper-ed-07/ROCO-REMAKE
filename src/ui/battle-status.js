@@ -174,6 +174,9 @@ function renderOtherStatusBadges(pet, turn) {
     badges.push('<span class="status-badge effect"' + (detail ? ' title="' + uiAttr(detail) + '"' : "") + '>' +
       escapeHtml(label + (turns ? " " + statusTurnsLabel(turns) : "")) + "</span>");
   }
+  if (!currentRound && pet === gameState.aiActive && mightUseMieshiFinisher(pet, turn)) {
+    show("灭世之威可能触发终焉", 0, "按当前 PP 估算，若对方选用灭世之威并成功使出，可能追加 9999 点固定伤害。");
+  }
   if (pet.powerDamageImmuneThroughTurn >= turn) show("免疫威力伤害", pet.powerDamageImmuneThroughTurn - turn + 1);
   if (currentRound && pet.invincible) show("免疫伤害", 1);
   if (pet.externalEffectImmuneTurn === turn) show("免疫外来效果", 1);
