@@ -84,6 +84,7 @@ function updateBattleUI() {
   var msgs = document.querySelector("#battle-messages");
   if (msgs) renderBattleLog();
   updateBattleHeader(frame?.header);
+  syncBattleFleeAvailability();
 }
 
 function renderStages(pet) {

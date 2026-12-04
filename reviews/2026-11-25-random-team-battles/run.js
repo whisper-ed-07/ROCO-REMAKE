@@ -7,7 +7,6 @@ const { loadEngine } = require(path.join(root, 'test/lib/harness.js'));
 const html = path.join(root, 'ROCO REMAKE.html');
 const defaultPets = loadEngine(html).api.DEFAULT_PETS;
 const stages = ['atk', 'def', 'spatk', 'spdef', 'spd', 'accuracy', 'evasion'];
-const preventSelection = new Set(['sleep', 'deep_sleep', 'freeze', 'fear']);
 
 function rng(seed) {
   return (max) => {
@@ -130,7 +129,7 @@ function run(seed, randomOpponent, maxTurns = 150) {
   try {
     for (let turn = 0; turn < maxTurns && !gs.battleOver; turn++) {
       const availableSkills = available(gs.playerActive);
-      const cannotChoose = preventSelection.has(gs.playerActive.status);
+      const cannotChoose = engine.hasActionBlockingStatus(gs.playerActive);
       const reserves = gs.playerParty.filter(pet => pet !== gs.playerActive && !pet.isFainted());
       const attemptSwitch = !cannotChoose && reserves.length && !gs.playerActive.bindTurns &&
         !engine.hasSwitchLock(gs.playerActive) && random(100) < (availableSkills.length ? 17 : 45);
@@ -142,7 +141,8 @@ function run(seed, randomOpponent, maxTurns = 150) {
       } else {
         const skill = cannotChoose ? undefined : chooseSkill(availableSkills);
         picked = skill?.id ?? 'pass';
-        if (skill) api.playerUseSkill(gs.playerActive.skills.indexOf(skill));
+        if (cannotChoose) engine.resolveControlledPlayerRound();
+        else if (skill) api.playerUseSkill(gs.playerActive.skills.indexOf(skill));
         else engine.submitPlayerAction(null);
       }
       assert.equal(gs.turnCount, previous + 1, '选招或换宠未能推进一回合');

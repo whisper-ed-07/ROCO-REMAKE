@@ -526,7 +526,7 @@ async function testWiki({ send }) {
   await click('#settings-back');
   await checkArticle('switch-turn', /^主动换宠$/, /先手值固定为 8/);
   await selectArticle('battle-flow');
-  await checkArticle('battle-flow', /选招倒计时/, /玩家需要点击「结束回合」/, true);
+  await checkArticle('battle-flow', /选招倒计时/, /自动进入下一回合/, true);
   await selectArticle('turn-order');
   await checkArticle('turn-order', /回合|行动/, /召唤天气的当回合[\s\S]*疾风中[\s\S]*梦境会反转/, true);
   await selectCategory('statuses', 'abnormal-effects');

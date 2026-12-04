@@ -626,52 +626,115 @@ async function test(browserConnection, origin) {
     stopTurnTimer();
   });
 
-  // 受控回合不启动倒计时或自动推进；用页面时钟越过正常选招期限。
-  for (const [mode, pp] of [['solo', 5], ['developer', 0]]) {
+  for (const [mode, pp, pace, motion] of [
+    ['solo', 5, 'standard', 'no-preference'], ['developer', 0, 'fast', 'reduce']
+  ]) {
+    await media('light', motion);
     await open('/game?controlled=' + mode, '#intro-screen');
     await inspect(() => click('#intro-screen'));
     await until(() => inspect(() => !document.querySelector('#intro-screen')), '受控测试前的启动页淡出');
     await evaluate(`click('#mode-${mode}'); enterBattle();`);
     await evaluate(`(() => {
+      preferences.battlePace = '${pace}';
+      preferences.motion = 'system';
+      preferences.hotkeys = 'on';
       stopTurnTimer();
       const player = gameState.playerActive;
+      gameState.playerParty.push(new BattlePet(findPet('pet_bmhs')));
       player.bloodline = null;
       player.status = 'sleep';
       player.statusTurns = 2;
       player.skills = [{ id: 'browser-controlled', name: '受控测试招式', element: 'normal',
-        pp: ${pp}, maxPp: 5, priority: 8, accuracy: 100, power: 0, category: 'status', onUse() {} }];
+        pp: ${pp}, maxPp: 5, priority: 8, accuracy: 100, power: 0, category: 'status',
+        onUse() { controlledRound.playerActions++; } }];
       gameState.aiActive.bloodline = null;
       gameState.aiActive.skills = [{ id: 'browser-controlled-opponent', name: '对手测试招式', element: 'normal',
-        pp: 5, maxPp: 5, priority: 8, accuracy: 100, power: 0, category: 'status', onUse() {} }];
-      window.controlledRealNow = Date.now;
+        pp: 5, maxPp: 5, priority: 8, accuracy: 100, power: 0, category: 'status',
+        onUse() { controlledRound.opponentActions.push({ time: performance.now(), turn: gameState.turnCount }); } }];
+      window.controlledRound = { start: performance.now(), player, playerActions: 0, opponentActions: [] };
       renderBattleActions();
-      Date.now = () => controlledRealNow() + 30000;
     })()`);
     const checkControlled = () => {
-      eq(get('#battle-pass').textContent, '结束回合', '受控时手动结束回合');
-      eq(document.querySelectorAll('#battle-actions button').length, 1, '受控时只有结束回合可操作');
-      eq(document.querySelector('.skill-btn:enabled'), null, '受控时无法选招');
+      eq(document.querySelector('#battle-pass'), null, '受控时没有结束或跳过回合按钮');
+      eq(document.querySelector('#battle-actions button:enabled'), null, '受控时无法在选招区操作');
+      eq(get('#flee-btn').disabled, true, '受控时无法逃跑');
+      eq(get('.battle-control-reason').textContent.includes('无法行动'), true, '显示受控原因');
       eq(getComputedStyle(get('#turn-timer')).display, 'none', '受控时隐藏倒计时');
       eq(gameState.turnTimer == null, true, '受控时没有选招计时器');
     };
     await inspect(checkControlled);
-    await delay(1300);
-    await evaluate(`eq(gameState.turnCount, 0, '超过自动跳过间隔及选招期限后仍等待玩家'); eq(gameState.playerActive.skills[0].pp, ${pp}, '等待期间不扣 PP');`);
-    await inspect(() => { Date.now = controlledRealNow; click('#battle-pass'); });
-    await until(() => inspect(() => gameState.turnCount === 1 && !gameState.resolvingTurn && !!document.querySelector('#battle-pass')), '受控持续后的下一回合');
+    await inspect(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: '1', bubbles: true }));
+      playerUseSkill(0);
+      showSwitchPanel();
+      playerSwitch(gameState.playerParty.length - 1);
+      get('#flee-btn').click();
+      showFleeConfirm();
+      eq(gameState.turnCount, 0, '尝试选招、换宠或逃跑均不推进回合');
+      eq(gameState.playerActive, controlledRound.player, '尝试换宠后原宠仍在场');
+      eq(gameState.waitingForSwitch, false, '受控时无法打开换宠面板');
+      eq(document.querySelector('#flee-overlay'), null, '受控时无法打开逃跑确认');
+      renderBattleActions();
+    });
+    await until(() => inspect(() => gameState.turnCount === 1 && get('#battle-action-cue').textContent.includes('对手测试招式')), '首个受控回合展示对手出招');
+    await inspect(() => {
+      const cue = get('#battle-action-cue').textContent;
+      showScreen('battle');
+      eq(get('#battle-action-cue').textContent, cue, '重建战斗页面后保留正在播放的出招提示');
+      eq(get('#flee-btn').disabled, true, '受控回合播放期间仍不能逃跑');
+    });
+    await until(() => inspect(() => gameState.turnCount === 1 && !!document.querySelector('.battle-control-reason')), '受控持续后的下一回合');
     await inspect(checkControlled);
     await inspect(() => {
-      eq(gameState.playerActive.status, 'sleep', '首次结束回合后控制仍持续');
-      eq(gameState.aiActive.skills[0].pp, 4, '手动结束后对手完成行动');
-      click('#battle-pass');
+      eq(gameState.playerActive.status, 'sleep', '首次自动推进后控制仍持续');
+      eq(gameState.aiActive.skills[0].pp, 4, '首次自动推进后对手出招一次');
     });
     await until(() => inspect(() => gameState.turnCount === 2 && !gameState.resolvingTurn && gameState.playerActive.status === null && gameState.turnTimer != null), '控制解除后正常选招');
-    await inspect(() => {
+    await evaluate(`(() => {
       eq(getComputedStyle(get('#turn-timer')).display, 'flex', '控制解除后恢复正常倒计时');
       eq(get('#turn-timer-text').textContent, '20s', '正常倒计时从完整期限开始');
       eq(gameState.aiActive.skills[0].pp, 3, '第二回合对手完成行动');
+      eq(gameState.playerActive.skills[0].pp, ${pp}, '两个受控回合均不扣玩家 PP');
+      eq(controlledRound.playerActions, 0, '两个受控回合均不执行玩家招式');
+      const [first, second] = controlledRound.opponentActions;
+      eq(JSON.stringify(controlledRound.opponentActions.map(action => action.turn)), '[1,2]', '对手在每个受控回合出招一次');
+      eq(first.time - controlledRound.start >= 1800, true, '首回合预留受控提示阅读时间');
+      eq(second.time - first.time >= 3200, true, '连续自动回合预留出招和受控提示阅读时间');
+      eq(document.querySelector('.skill-btn:enabled') !== null, ${pp > 0}, '解除控制后按玩家剩余 PP 开放选招');
+      eq(document.querySelector('#battle-pass:enabled') !== null, ${pp === 0}, '无可用招式时恢复普通跳过回合');
+      eq(get('#flee-btn').disabled, false, '解除控制后恢复逃跑入口');
       stopTurnTimer();
-    });
+    })()`);
+    if (mode === 'developer') {
+      await inspect(() => {
+        gameState.playerActive.skills[0].pp = 1;
+        for (const pet of [gameState.playerActive, gameState.aiActive]) {
+          pet.status = 'sleep';
+          pet.statusTurns = 1;
+        }
+        renderBattleActions();
+      });
+      const endCueAt = await until(() => inspect(() => gameState.turnCount === 3 &&
+        get('#battle-action-cue').textContent === '本回合结束' && performance.now()), '双方受控时显示本回合结束');
+      await inspect(() => {
+        eq(document.querySelector('.skill-btn:enabled'), null, '空回合收尾提示展示时无法选招');
+        eq(gameState.turnTimer, null, '空回合收尾提示展示时没有选招倒计时');
+      });
+      const selectionAt = await until(() => inspect(() => selectionReady(4) && performance.now()), '双方解控后开放行动');
+      assert.ok(selectionAt - endCueAt >= 1200, '快速节奏下空回合收尾提示留有阅读时间');
+      await inspect(() => {
+        gameState.playerActive.status = 'sleep';
+        gameState.playerActive.statusTurns = 2;
+        renderBattleActions();
+        showScreen('menu');
+      });
+      await delay(2500);
+      await inspect(() => {
+        eq(gameState.screen, 'menu', '离开后仍位于菜单');
+        eq(gameState.turnCount, 3, '离开后已排队的自动回合失效');
+        eq(gameState.aiActive.skills[0].pp, 3, '离开后对手不再扣 PP');
+      });
+    }
   }
 
   await size(320);

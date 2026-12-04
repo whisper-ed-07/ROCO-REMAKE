@@ -31,7 +31,7 @@ setBattlePresentation({
   refresh() { if (!battlePlayback) updateBattleUI(); },
   floatText: presentBattleFloat,
   messageAdded() { scheduleDeveloperBattleLog(); },
-  battleEnding() { closeBloodlinePreview(); closeBattleSettings(); },
+  battleEnding() { cancelControlledRoundWait(); closeBloodlinePreview(); closeBattleSettings(); },
   battleEnded(playerWin, fled) {
     if (battlePlayback && !fled) {
       battlePlayback.result = [playerWin, fled];
@@ -228,6 +228,7 @@ function renderBattle(app) {
   void app.offsetWidth;
   renderBattleActions();
   updateBattleUI();
+  if (battlePlayback?.visible) renderBattleFrame(battlePlayback.visible);
   if (previousPlayer && pGhost !== hpPercent(p)) { var pg = document.querySelector("#player-hp-bar").parentNode.querySelector(".hp-bar-ghost"); if (pg) pg.style.width = hpPercent(p) + "%"; }
   if (previousAi && aGhost !== hpPercent(a)) { var ag = document.querySelector("#ai-hp-bar").parentNode.querySelector(".hp-bar-ghost"); if (ag) ag.style.width = hpPercent(a) + "%"; }
   if (oldLog) { var newLog = document.querySelector("#battle-messages"); if (newLog) { newLog.scrollTop = logBottom && preferences.logFollow !== "off" ? newLog.scrollHeight : logTop; var jump = document.querySelector("#log-jump"); if (jump) jump.hidden = newLog.scrollHeight - newLog.scrollTop - newLog.clientHeight < 40; } }
@@ -251,7 +252,20 @@ function renderBattle(app) {
 }
 
 // ========== 逃跑确认弹窗 ==========
+function canFleeBattle() {
+  return gameState.screen === "battle" && !battlePlayback?.result &&
+    (gameState.battleOver || (!battlePlayback?.controlled && !hasActionBlockingStatus(gameState.playerActive)));
+}
+
+function syncBattleFleeAvailability() {
+  const leave = document.getElementById("flee-btn");
+  if (!leave) return;
+  leave.disabled = !canFleeBattle();
+  if (leave.disabled) removeBodyLayer("flee-overlay");
+}
+
 function showFleeConfirm() {
+  if (!canFleeBattle()) return;
   closeBloodlinePreview();
   var old = document.getElementById('flee-overlay');
   if (old && old.layerIsOpen && old.layerIsOpen()) return;
@@ -261,12 +275,12 @@ function showFleeConfirm() {
   ov.id = 'flee-overlay';
   ov.innerHTML = '<div class="modal"><h3>\u{1F3C3} 逃跑确认</h3><p style="text-align:center;color:var(--text2);margin-bottom:16px;line-height:1.8;">确定要逃跑吗？<br>' + (isDeveloperBattle() ? "结束测试后可继续查看完整日志。" : "本次战斗进度将不会保留。") + '</p><div class="form-actions"><button class="btn btn-secondary" id="flee-cancel">取消</button><button class="btn btn-danger" id="flee-confirm">确认逃跑</button></div></div>';
   document.body.appendChild(ov);
-  var trigger = document.activeElement, version = uiPageVersion;
+  var trigger = document.activeElement, version = uiPageVersion, battleId = gameState.battleId;
   prepareLayer(ov, function(restore) { ov.remove(); if (restore && version === uiPageVersion && trigger && trigger.isConnected !== false && trigger.focus) trigger.focus(); });
   function cancel() { if (!ov.layerIsOpen()) return; ov.querySelector("#flee-confirm").disabled = true; ov.closeLayer(); }
   ov.querySelector("#flee-cancel").addEventListener("click", cancel);
   ov.querySelector("#flee-confirm").addEventListener("click", function() {
-    if (!ov.layerIsOpen()) return;
+    if (!ov.layerIsOpen() || !canFleeBattle() || version !== uiPageVersion || battleId !== gameState.battleId) return;
     ov.closeLayer(true);
     gameState.pendingPlayerAction = null;
     gameState.pendingPlayerSkill = null;
@@ -280,7 +294,7 @@ function showFleeConfirm() {
 }
 
 function renderBattleActions() {
-  if (!canSubmitPlayerAction()) return;
+  if (!isAwaitingPlayerAction()) return;
   const container = document.querySelector("#battle-actions");
   if (!container) return;
   const oldList = container.querySelector(".battle-skill-list");
@@ -288,24 +302,31 @@ function renderBattleActions() {
   container.innerHTML = "";
   const player = gameState.playerActive;
   if (!player || player.isFainted()) return;
-  const blocked = hasActionBlockingStatus(player);
-  if (blocked) {
+  syncBattleFleeAvailability();
+  if (hasActionBlockingStatus(player)) {
     stopTurnTimer();
+    if (gameState.waitingForSwitch) {
+      gameState.waitingForSwitch = false;
+      battlePresentation.switchSelected?.();
+    }
     const reason = document.createElement("div");
     reason.className = "battle-control-reason";
+    reason.setAttribute("role", "status");
     reason.textContent = player.name + "处于" + STATUS_LABELS[player.status] + "状态，本回合无法行动。";
     container.appendChild(reason);
-  } else {
-    startTurnTimer();
-    const skillList = createBattleSkillList(player);
-    container.appendChild(skillList);
-    skillList.scrollLeft = battleVisual.skillScroll || 0;
+    scheduleControlledRound(player);
+    return;
   }
+  cancelControlledRoundWait();
+  startTurnTimer();
+  const skillList = createBattleSkillList(player);
+  container.appendChild(skillList);
+  skillList.scrollLeft = battleVisual.skillScroll || 0;
   var utilities = document.createElement('div'); utilities.className = 'battle-utility-list';
   container.appendChild(utilities);
-  if (blocked || !player.skills.some(canSelectSkill)) {
+  if (!player.skills.some(canSelectSkill)) {
     const pass = document.createElement('button');
-    pass.className = 'action-btn'; pass.id = 'battle-pass'; pass.textContent = blocked ? '结束回合' : '跳过回合';
+    pass.className = 'action-btn'; pass.id = 'battle-pass'; pass.textContent = '跳过回合';
     const { battleId, turnCount } = gameState;
     pass.addEventListener('click', function() {
       if (!canSubmitPlayerAction() || gameState.waitingForSwitch || gameState.battleId !== battleId ||
@@ -315,7 +336,6 @@ function renderBattleActions() {
     });
     utilities.appendChild(pass);
   }
-  if (blocked) return;
   var swBtn = document.createElement('button'); swBtn.className = 'action-btn';
   if (player.bindTurns > 0) { swBtn.textContent = '🔒 束缚中'; swBtn.disabled = true; }
   else if (hasSwitchLock(player)) { swBtn.textContent = '🔒 换宠锁定'; swBtn.disabled = true; }
@@ -376,7 +396,7 @@ document.addEventListener("keydown", function(event) {
 });
 
 function showSwitchPanel() {
-  if (!canSubmitPlayerAction() || gameState.waitingForSwitch || hasActionBlockingStatus(gameState.playerActive)) return;
+  if (!canSubmitPlayerAction() || gameState.waitingForSwitch) return;
   var panel = document.querySelector("#switch-panel"), list = document.querySelector("#switch-list"); if (!panel || !list) return; gameState.waitingForSwitch = true; if (panel.closeLayer) panel.closeLayer(true); prepareLayer(panel, function() { panel.classList.remove("show", "closing"); }); document.querySelector("#switch-cancel").disabled = false; panel.classList.add("show"); list.innerHTML = ""; gameState.playerParty.forEach(function(pet, idx) { if (pet === gameState.playerActive) return; var btn = document.createElement("button"); btn.className = "switch-pet-btn" + (pet.isFainted() ? " fainted" : ""); btn.disabled = pet.isFainted(); var hpPct = Math.max(0, (pet.hp / pet.maxHp) * 100); var hpCls = hpPct < 25 ? " critical" : hpPct < 50 ? " low" : ""; var stBadges = renderAbnormalBadges(pet); btn.innerHTML = '<span class="switch-emoji">' + escapeHtml(pet.emoji) + '</span><div class="switch-pet-info"><span style="font-weight:700">' + escapeHtml(pet.name) + ' <span style="font-size: 12px;color:var(--text2)">Lv.' + pet.level + '</span></span><div class="switch-pet-hpwrap"><div class="switch-pet-hpbar"><div class="switch-pet-hpfill' + hpCls + '" style="width:' + hpPct + '%"></div></div><span style="font-size: 12px;color:var(--text2)">' + pet.hp + '/' + pet.maxHp + '</span></div><div class="switch-pet-status">' + stBadges + '</div></div>'; btn.addEventListener("click", function() { playerSwitch(idx); }); list.appendChild(btn); }); }
 
 // ---------- SKILL DETAIL (完整机制展示) ----------

@@ -18,8 +18,7 @@ for (let pi = 0; pi < ids.length; pi++) for (let ai = 0; ai < ids.length; ai++) 
   try {
     const e = loadEngine(html, {seed});
     const {api, sandbox, clock} = e, gs = api.gameState;
-    // The matrix submits each round explicitly, including the player's
-    // confirmation when controlled. Engine timers use the harness's virtual clock.
+    // The matrix drives each round directly. Engine timers use the harness's virtual clock.
     for (const name of ['renderBattle','renderBattleActions','updateBattleUI','spawnFloatText','showScreen','startTurnTimer']) sandbox[name] = () => {};
     const p = new api.BattlePet(api.findPet(ids[pi]));
     const a = new api.BattlePet(api.findPet(ids[ai]));

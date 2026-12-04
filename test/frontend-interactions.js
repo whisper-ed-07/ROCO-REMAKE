@@ -124,6 +124,7 @@ form.dispatch('transitionend', { propertyName: 'opacity' }); assert.strictEqual(
 s.showScreen('team'); assert(!document.getElementById('modal-overlay'));
 s.showScreen('menu'); assert(app.querySelector('#btn-battle'));
 // 逃跑取消可重开；旧关闭回调只处理旧节点。无结束事件时兜底计时负责清理。
+api.gameState.screen = 'battle';
 const originalSetTimeout = s.setTimeout, originalClearTimeout = s.clearTimeout; let tasks = [];
 s.setTimeout = fn => { const task = { fn, cancelled: false }; tasks.push(task); return task; };
 s.clearTimeout = task => { if (task) task.cancelled = true; };

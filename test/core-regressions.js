@@ -146,14 +146,17 @@ test('R06 无存活后备的神钟受到致死段时扣 PP、倒下并判负', (
 test('R07 新局清除降华全局状态', () => {
   const e=env(), p=built(e,'pet_jydm',jids), a=pet(e,'a'); setup(e,p,a); e.api.findSkill('sk_jydm_1').onUse(p,a,e.api.createBattleContext()); e.api.gameState.selectedTeamIds=['pet_qy']; e.sandbox.startBattle(); e.api.gameState.opponentTeamIds=['pet_jydm']; e.sandbox.confirmOpponentAndBattle(); assert.strictEqual(e.api.gameState.forceSkillElement,null); assert.strictEqual(e.api.gameState.jianghuaBuff,null);
 });
-test('R08 受控时等待手动结束回合，过期按钮不能再次推进', () => {
+test('R08 受控回合逐次自动推进，渲染不会重复排程，解控后恢复选招', () => {
   const e = loadEngine(html, { seed: 55 });
   let playerActions = 0;
+  const opponentTurns = [];
   const p = pet(e, 'p', skill('queued', () => playerActions++));
-  const a = pet(e, 'a'), reserve = pet(e, 'reserve');
+  const a = pet(e, 'a', skill('opponent', () => opponentTurns.push(e.api.gameState.turnCount)));
+  const reserve = pet(e, 'reserve');
   setup(e, p, a);
   const state = e.api.gameState;
   state.playerParty.push(reserve);
+  state.screen = 'battle';
   state.isPlayerTurn = true;
   p.status = 'sleep';
   p.statusTurns = 2;
@@ -175,55 +178,62 @@ test('R08 受控时等待手动结束回合，过期按钮不能再次推进', (
   sandbox.showScreen = () => {};
 
   const descendants = element => element.children.flatMap(child => [child, ...descendants(child)]);
-  function endTurnButton() {
+  function assertControlled() {
     const buttons = descendants(actions);
-    const pass = buttons.find(button => button.id === 'battle-pass');
-    assert.ok(pass?.press && !pass.disabled);
-    assert.strictEqual(pass.textContent, '结束回合');
-    assert.ok(buttons.filter(button => button.className.includes('skill-btn')).every(button => button.disabled));
-    assert.ok(buttons.filter(button => button.textContent.includes('换宠')).every(button => button.disabled));
-    return pass;
+    assert.ok(buttons.some(element => element.className === 'battle-control-reason'));
+    assert.ok(buttons.every(element => !element.press || element.disabled));
+    assert.strictEqual(state.turnTimer, null);
   }
 
   for (const status of ['freeze', 'deep_sleep', 'fear', 'sleep']) {
     p.status = status;
     sandbox.renderBattleActions();
-    endTurnButton();
+    assertControlled();
     e.api.playerUseSkill(0);
     sandbox.playerSwitch(1);
+    sandbox.submitPlayerAction(null);
     assert.deepStrictEqual([state.turnCount, p.skills[0].pp, state.playerActive === p], [0, 5, true], status);
   }
-  const first = endTurnButton();
-  e.clock.advance(21000);
+  e.clock.advance(1200);
+  sandbox.renderBattleActions();
+  assertControlled();
   assert.deepStrictEqual([state.turnCount, p.statusTurns, p.skills[0].pp, playerActions], [0, 2, 5, 0]);
-  assert.strictEqual(state.playerActive, p);
-  assert.strictEqual(state.turnTimer, null);
 
-  first.press();
+  e.clock.advance(1100);
   assert.deepStrictEqual([state.turnCount, p.statusTurns, p.skills[0].pp, playerActions], [1, 1, 5, 0]);
-  first.press();
+  assert.deepStrictEqual(opponentTurns, [1]);
+  assertControlled();
+  e.clock.advance(1200);
   assert.strictEqual(state.turnCount, 1);
-  const second = endTurnButton();
-  second.press();
+  e.clock.advance(1100);
   assert.deepStrictEqual([state.turnCount, p.status, p.skills[0].pp, playerActions], [2, null, 5, 0]);
+  assert.deepStrictEqual(opponentTurns, [1, 2]);
   assert.notStrictEqual(state.turnTimer, null);
   assert.ok(descendants(actions).some(button => button.className === 'skill-btn' && !button.disabled));
   e.api.playerUseSkill(0);
   assert.deepStrictEqual([state.turnCount, p.skills[0].pp, playerActions], [3, 4, 1]);
 
+  p.status = 'sleep';
+  p.statusTurns = 2;
+  sandbox.renderBattleActions();
+  e.clock.advance(1200);
   state.selectedTeamIds = ['pet_qy'];
   sandbox.startBattle();
   state.opponentTeamIds = ['pet_jydm'];
   sandbox.confirmOpponentAndBattle();
   const next = state.playerActive;
+  next.bloodline = null;
+  state.aiActive.bloodline = null;
+  state.aiActive.skills = [skill('new-opponent')];
   next.status = 'sleep';
   next.statusTurns = 2;
   next.skills.forEach(move => { move.pp = 0; });
   sandbox.renderBattleActions();
-  endTurnButton();
-  first.press();
-  e.clock.advance(21000);
+  assertControlled();
+  e.clock.advance(1200);
   assert.deepStrictEqual([state.turnCount, next.statusTurns], [0, 2]);
+  e.clock.advance(1100);
+  assert.deepStrictEqual([state.turnCount, next.statusTurns], [1, 1]);
 });
 test('先手控制拦截已选换宠，受控倒下照常替补', () => {
   const e = env();

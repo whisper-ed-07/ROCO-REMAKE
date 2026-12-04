@@ -85,14 +85,18 @@ function reserveSkillAction(user, skill, turn = gameState.turnCount) {
   return { kind: "skill", user, skill, ppBefore, ppAfter: skill.pp, ppCost, requestedCost };
 }
 
-function canSubmitPlayerAction() {
+function isAwaitingPlayerAction() {
   return gameState.isPlayerTurn && !gameState.battleOver && !gameState.resolvingTurn && !battlePresentation.inputLocked?.();
+}
+
+function canSubmitPlayerAction() {
+  return isAwaitingPlayerAction() && !hasActionBlockingStatus(gameState.playerActive);
 }
 
 function playerUseSkill(skillIdx) {
   if (!canSubmitPlayerAction() || gameState.waitingForSwitch) return;
   const player = gameState.playerActive;
-  if (!player || player.isFainted() || hasActionBlockingStatus(player)) return;
+  if (!player || player.isFainted()) return;
   const skill = player.skills[skillIdx];
   // 对手先锁定选招，避免读到我方这回合预付后的 PP。
   const opponentMove = gameState.battleMode === "solo" && canSelectSkill(skill)
@@ -102,6 +106,17 @@ function playerUseSkill(skillIdx) {
 }
 
 function submitPlayerAction(action, opponentMove) {
+  if (!canSubmitPlayerAction() || gameState.waitingForSwitch) return;
+  resolvePlayerChoice(action, opponentMove);
+}
+
+function resolveControlledPlayerRound() {
+  const player = gameState.playerActive;
+  if (!isAwaitingPlayerAction() || !hasActionBlockingStatus(player) || player.isFainted()) return;
+  resolvePlayerChoice(null);
+}
+
+function resolvePlayerChoice(action, opponentMove) {
   gameState.pendingPlayerAction = action;
   gameState.pendingPlayerSkill = null;
   gameState.isPlayerTurn = false;

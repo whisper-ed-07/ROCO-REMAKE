@@ -9,9 +9,13 @@ const BATTLE_PACE = {
 let battlePlayback = null;
 
 function beginBattlePlayback() {
+  cancelControlledRoundWait();
   if (gameState.screen !== "battle" || !document.getElementById("battle-actions")?.isConnected) return;
   cancelBattlePlayback();
-  battlePlayback = { battleId: gameState.battleId, frames: [], switches: [], floats: [], visible: null, result: null, timer: null };
+  battlePlayback = {
+    battleId: gameState.battleId, controlled: hasActionBlockingStatus(gameState.playerActive),
+    frames: [], switches: [], floats: [], visible: null, result: null, timer: null
+  };
 }
 
 function cancelBattlePlayback() {
@@ -65,10 +69,26 @@ function playBattleFloats(events) {
   }
 }
 
+function renderBattleFrame(frame) {
+  const actions = document.getElementById("battle-actions");
+  const previousList = actions.querySelector(".battle-skill-list");
+  if (previousList && previousList !== frame.skillList) {
+    battleVisual.skillScroll = previousList.scrollLeft;
+    previousList.replaceWith(frame.skillList);
+  } else if (!previousList) {
+    actions.replaceChildren(frame.skillList);
+  }
+  frame.skillList.scrollLeft = battleVisual.skillScroll || 0;
+  showBattleActionCue(frame.side, frame.text);
+}
+
 function playBattleRound() {
   const playback = battlePlayback;
   if (!playback) return;
   playback.frames.push(...playback.switches.splice(0));
+  if (playback.controlled && !playback.frames.length) {
+    playback.frames.push(captureBattleFrame(null, "本回合结束"));
+  }
   const [actionRead, lastActionRead] = BATTLE_PACE[preferences.battlePace] || BATTLE_PACE.standard;
   let index = 0;
   function advance() {
@@ -78,18 +98,12 @@ function playBattleRound() {
       const frame = playback.frames[index++];
       playback.visible = frame;
       updateBattleUI();
-      const actions = document.getElementById("battle-actions");
-      const previousList = actions.querySelector(".battle-skill-list");
-      if (previousList) {
-        battleVisual.skillScroll = previousList.scrollLeft;
-        previousList.replaceWith(frame.skillList);
-      } else {
-        actions.replaceChildren(frame.skillList);
-      }
-      frame.skillList.scrollLeft = battleVisual.skillScroll || 0;
-      showBattleActionCue(frame.side, frame.text);
+      renderBattleFrame(frame);
       playBattleFloats(frame.floats);
-      playback.timer = setTimeout(advance, index < playback.frames.length ? actionRead : lastActionRead);
+      const last = index === playback.frames.length;
+      const readTime = last ? lastActionRead : actionRead;
+      const minimum = playback.controlled ? (last ? LAST_ACTION_READ_MS : ACTION_READ_MS) : 0;
+      playback.timer = setTimeout(advance, Math.max(readTime, minimum));
       return;
     }
     cancelBattlePlayback();
