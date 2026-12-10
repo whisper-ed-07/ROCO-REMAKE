@@ -41,7 +41,7 @@
 | 分类 | 条目与 ID | 资料和证据入口 |
 | --- | --- | --- |
 | 宠物资料 | 四只宠物的基本数据、血脉和单项技能，见上表。 | [资料目录](../src/data/wiki-pets.js) |
-| 战斗基础 | 选招与技能的 PP `pp-commit`、主动换宠 `switch-turn`、回合与行动顺序 `turn-order`、选招倒计时与空过 `battle-flow`、驱逐、阵亡与替补 `switch-forced`、连续招式与打断 `skill-continuations`。 | [条目](../src/data/wiki.js) · [回合](../src/battle/turn.js) · [回归](../test/switch-turn-regressions.js) |
+| 战斗基础 | 选招与技能的 PP `pp-commit`、主动换宠 `switch-turn`、回合与行动顺序 `turn-order`、选招倒计时与跳过回合 `battle-flow`、驱逐、阵亡与替补 `switch-forced`、连续招式与打断 `skill-continuations`。 | [条目](../src/data/wiki.js) · [回合](../src/battle/turn.js) · [回归](../test/switch-turn-regressions.js) |
 | 天气与环境 | 总览 `weather-and-field`。天气为暴晒、阴雨、沙暴、冰雹、雷暴、疾风、圣光、血月、迷雾、陨石、星云、曙光，其中沙暴为玩家确认保留的本作自创天气。环境为暗黑城、梦境、沃土、瘴气、化境、龙阵、迷宫、铁壁、芬芳、海市蜃楼、风林火山、乐园、瞬华。 | [天气及环境条目与 ID](../src/data/wiki-weather.js) · [实装对照](RRWIKI-ROCO-RULES.md) |
 | 异常状态 | 总览 `abnormal-effects`。睡眠、沉睡、麻痹、烧伤、冰冻、混乱、迷惑、恐惧、中毒、剧毒、寄生、诅咒和束缚均有独立条目；异常免疫与解除为 `status-immunity`。麻痹与束缚条目另列本作表现、页游资料差异及待裁定项。 | [异常条目与 ID](../src/data/wiki-statuses.js) · [状态管理](../src/battle/status.js) · [防控回归](../test/status-immunity-regressions.js) |
 | 强化项目 | 总览 `stat-stages`。物攻、物防、魔攻、魔抗、速度、命中率、闪避率各有一篇 `stage-*`。 | [强化条目与 ID](../src/data/wiki-stages.js) · [战斗内能力](../src/battle/model.js) · [回归](../test/stat-stage-regressions.js) |
@@ -68,15 +68,15 @@
 
 首批于 2026-11-27 核对，战斗基线为 `d4f5bb1`。
 
-### 选招预扣 PP
+### 选定技能时消耗 PP
 
-- 开发手册及既有变更明确预扣。玩家选招时扣，AI 在该回合行动开始前预扣。PP 大于 0 且该招未被封禁就可提交。若应扣超过剩余值，扣到 0，已付费的行动仍可执行。 [开发手册](../AGENTS.md) · [战斗回合](../src/battle/turn.js) · [变更记录](../CHANGELOG.md)
-- 真正出手前仍核对使用者与目标在场、存活、控制和技能封禁。先手将后手技能剩余 PP 删至零，后手仍可出原招。先手睡眠或驱逐取消后手行动，已付费用保留。一次未命中的行动也只支付一次。 [核心回归](../test/core-regressions.js) · [测试模式 PP 日志](../test/developer-pp-log.js)
-- 核对用例覆盖开场前双方实扣、已经排定的旧动作没有重新收费、应扣与实扣不同、倍率在提交时决定，以及用完最后 1 PP 仍留下待执行的技能。 [核心回归](../test/core-regressions.js) · [测试模式 PP 日志](../test/developer-pp-log.js)
+- 玩家选定技能时消耗 PP，AI 在回合开始效果生效前消耗 PP。只要技能还有 PP 且未被封禁，就可以选用。剩余 PP 少于所需数量时，只消耗剩余的 PP。 [开发手册](../AGENTS.md) · [战斗回合](../src/battle/turn.js) · [变更记录](../CHANGELOG.md)
+- 轮到宠物行动时，仍需核对双方在场及存活情况、控制和技能封禁。对手先手把已选技能的 PP 删到 0，不影响该技能出招。被催眠、驱逐或未命中时，已消耗的 PP 不会返还。 [核心回归](../test/core-regressions.js) · [测试模式 PP 日志](../test/developer-pp-log.js)
+- 回归用例检查双方在回合开始效果生效前已消耗 PP、出招时不重复消耗、选定技能时就确定消耗倍数，以及只剩 1 PP 时仍可选定并使出该招。 [核心回归](../test/core-regressions.js) · [测试模式 PP 日志](../test/developer-pp-log.js)
 
 ### 主动换宠基础先手值 8
 
-- 主动换宠占用本回合行动，换宠方保留技能 PP，对手选招按普通规则扣费。换宠固定 8，对手技能带入有效先手值。同值比较换下前宠物的有效速度。梦境反转比较方向。 [开发手册](../AGENTS.md) · [回合排序与换宠执行](../src/battle/turn.js)
+- 主动换宠占用本回合行动，换宠方保留技能 PP，对手选招照常消耗 PP。换宠固定 8，对手技能带入有效先手值。同值比较换下前宠物的有效速度。梦境反转比较方向。 [开发手册](../AGENTS.md) · [回合排序与换宠执行](../src/battle/turn.js)
 - 普通场地中，先手值 9 的对手技能先打旧宠，先手值 7 的对手技能打新宠。换宠若先完成，进场效果先结算。两者同为 8 时，旧宠速度较高可先换，较低时由旧宠先挨打。梦境探针中，换宠 8 先于技能 9 结算。 [换宠回归](../test/switch-turn-regressions.js)
 - 束缚、换宠锁、冰冻、睡眠、沉睡和恐惧都能阻止主动换宠，行动执行时再次检查。冰冻、睡眠、沉睡和恐惧期间也无法选招；游戏显示受控原因，等对手行动和战报展示完毕后自动进入下一回合。恢复行动时重新获得 20 秒选招。驱逐与阵亡替补照常结算。 [换宠回归](../test/switch-turn-regressions.js) · [操作栏](../src/ui/battle.js)
 
@@ -100,14 +100,14 @@
 
 | 命令 | 结果 |
 | --- | --- |
-| `node test/core-regressions.js` | 42 项通过，覆盖预扣、控制阻断、连续技能和清翎打断。 |
+| `node test/core-regressions.js` | 46 项通过，覆盖选招时消耗 PP、未出招的原因、控制阻断、连续技能和清翎打断。 |
 | `node test/switch-turn-regressions.js` | 9 项通过，覆盖先手值 7／8／9、有效速度平局规则、梦境、主动换宠取消和驱逐。 |
 | `node test/status-immunity-regressions.js` | 23 项通过，覆盖寄生净化、免疫、互斥、显示及各来源到期。 |
-| `node test/developer-pp-log.js` | 10 项通过，覆盖冰冻前预扣和 PP 实付来源。 |
-| `node test/regression-extras.js` | 29 项通过，覆盖全空 PP、睡眠与沉睡、残念换宠锁、双损和三损等交互。 |
+| `node test/developer-pp-log.js` | 10 项通过，覆盖冰冻前已消耗的 PP 和各技能的 PP 变化来源。 |
+| `node test/regression-extras.js` | 29 项通过，覆盖所有技能耗尽 PP、睡眠与沉睡、残念换宠锁、双损和三损等交互。 |
 | `node test/stat-stage-regressions.js` | 6 项通过，覆盖七项等级和同先手时的有效速度。 |
-| `node reviews/2026-11-25-random-team-battles/probes.js` | 复现 Q9，回合末替补的限伤、减伤和治疗倒置各从 3 变 2。光幕加速回到 1。创世之能归档用例后两回合均空过，需用下文步骤带出末段。 |
-| `node reviews/2026-11-25-mechanic-interactions/probes.js` | 历史探针涵盖逆流历史精力差值偏差，以及双方末位 PP 全空后空过到 40 回合仍继续。 |
+| `node reviews/2026-11-25-random-team-battles/probes.js` | 复现 Q9，回合末替补的限伤、减伤和治疗倒置各从 3 变 2。光幕加速回到 1。创世之能归档用例后两回合均未出招，需用下文步骤带出末段。 |
+| `node reviews/2026-11-25-mechanic-interactions/probes.js` | 历史探针涵盖逆流历史精力差值偏差，以及双方最后一只宠物耗尽 PP 后一直未出招，到第 40 回合仍未结束。 |
 
 ## 第二批核对记录
 
@@ -115,7 +115,7 @@
 
 - 通用结算的定向探针核对了 200 点单段伤害先限为 80、减伤 25% 成 60、扣除 30 护盾后实损 30，以及治疗 100 倒置 30% 后净回复 40。另核对本系与暴击各乘 1.5、沙暴与冰雹掉血及免伤属系、寄生治疗转给当前对手。 [通用结算条目](../src/data/wiki-battle.js) · [伤害判定](../src/battle/status.js) · [承伤与治疗](../src/battle/model.js) · [天气](../src/battle/weather.js)
 - 神钟回归和定向探针核对创世时期灭世使用 170 威力、临时物攻 +3 和 200 治疗。迪莫回归核对重标叠印、删空即时降华、原神系封技、三损与后手梦境。瞬华探针复核光系加速、先手治疗和抵抗追加。 [神钟与迪莫条目](../src/data/wiki-clock-dimo.js) · [神钟回归](../test/clock-rulings.js) · [迪莫回归](../test/dimo-rulings.js)
-- 清灵回归覆盖微灵累积、按整回合最高单段倒置、封灵带出、万古遗恨换宠取样。清羽在核心和补充回归复核切换窗口、轻风与残念封存、清翎改系和打断、残念沉睡锁、沉脉取样及释放后削弱。万念俱灰后手治疗沿用灵5，当前无 TXT 所写 400 上限。清念翼系的后续四回合同时治疗自己与当前对手。轻风散魂整招仍进入 100 命中分支，见清羽机制边界。 [清灵与清羽条目](../src/data/wiki-qing-pets.js) · [清灵回归](../test/qingling-rulings.js) · [核心回归](../test/core-regressions.js) · [补充回归](../test/regression-extras.js) · [清羽机制](../pets/清羽.md)
+- 清灵回归覆盖微灵累积、按整回合最高单段倒置、封灵带出、万古遗恨换宠取样。清羽在核心和补充回归复核切换窗口、轻风与残念暂时清空 PP 后的恢复条件、清翎改系和打断、残念沉睡锁、沉脉取样及释放后削弱。万念俱灰后手治疗沿用灵5，当前无 TXT 所写 400 上限。清念翼系的后续四回合同时治疗自己与当前对手。轻风散魂整招仍进入 100 命中分支，见清羽机制边界。 [清灵与清羽条目](../src/data/wiki-qing-pets.js) · [清灵回归](../test/qingling-rulings.js) · [核心回归](../test/core-regressions.js) · [补充回归](../test/regression-extras.js) · [清羽机制](../pets/清羽.md)
 
 | 继续确认的边界 | 可复现的当前表现 |
 | --- | --- |

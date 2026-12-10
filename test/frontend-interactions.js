@@ -54,7 +54,7 @@ infos[0].click(); overlay = document.getElementById('skill-detail-overlay'); ove
 buttons.slice(1).forEach(b => b.click()); assert.deepEqual(slots, [1,2,3]);
 skills[0].pp = skills[0].maxPp; s.renderBattleActions(); actions.querySelectorAll('.skill-card')[0].querySelector('.skill-btn').click(); assert.deepEqual(slots, [1,2,3,0]);
 actions.querySelector('.battle-utility-list').querySelector('.action-btn').click(); assert.equal(switches, 1);
-skills.forEach(x => x.pp = 0); s.renderBattleActions(); const pass = actions.querySelector('#battle-pass'); assert.equal(pass.textContent, '跳过回合'); pass.click(); assert.equal(passes, 1);
+skills.forEach(x => x.pp = 0); s.renderBattleActions(); const pass = actions.querySelector('#battle-pass'); assert.equal(pass.textContent, '跳过本回合'); pass.click(); assert.equal(passes, 1);
 
 
 // 选宠使用原生按钮，键盘激活由浏览器提供。

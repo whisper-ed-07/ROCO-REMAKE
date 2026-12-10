@@ -121,7 +121,7 @@ test('龙阵在实际承受威力伤害后删 PP，多段同回合只触发一�
     { name: '当前威力招', power: 100, pp: 4 },
     { name: '其他威力招', power: 60, pp: 4 },
     { name: '状态招', power: 0, pp: 4 },
-    { name: '免删威力招', power: 40, pp: 4, immuneToPP: true }
+    { name: '受 PP 保护的威力招', power: 40, pp: 4, immuneToPP: true }
   ];
   ctx.setField('dragon_array', 3);
   ctx.sourceSkillOwner = attacker;

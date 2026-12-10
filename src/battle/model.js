@@ -187,7 +187,7 @@ class BattlePet {
         battlePresentation.floatText?.(this, dmg, "shield");
         return 0;
       }
-      addMessage(target + " 的护盾吸收了 " + this.shield + " 点伤害，扣盾后还有 " + (dmg - this.shield) + " 点待结算。", "status", battlePetSide(this));
+      addMessage(target + " 的护盾吸收了 " + this.shield + " 点伤害，还剩 " + (dmg - this.shield) + " 点伤害。", "status", battlePetSide(this));
       battlePresentation.floatText?.(this, this.shield, "shield");
       dmg -= this.shield; this.shield = 0; dimoShieldBroke(this, source);
     }

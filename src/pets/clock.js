@@ -16,7 +16,7 @@ const CLOCK_SKILLS = [
   { id: "sk_cszn", name: "创世之能", element: "normal", power: 0, pp: 3, maxPp: 3, accuracy: 100, category: "status", priority: 14,
     passiveLabel: "携带被动",
     desc: "携带时免疫束缚、恐惧、睡眠和冰冻，本招无 PP 时免疫全部异常。主动发动三回合，增加速度与输出、吸取 PP，并分别结算回满精力、重置强化，末回合精力低于 30% 时回复精力并清空本招 PP。",
-    detail: "① 创世神钟携带本技能时，无需出招即免疫束缚、恐惧、睡眠、冰冻。当前PP为0时，免疫所有异常状态。PP恢复后保留原有四种免疫。\n② 主动效果持续 3 回合。发动时在场的两只宠物速度各提高 10%，自身所有类型输出提高 25%。重复发动刷新效果。\n③ 首段立即发动，后两段须由自己使用其他技能带出。每次从当前在场对手的各技能最多吸取 2 PP，按实际扣除量回复自己的对应格。首回合吸取后，锁定对方所有并列最低 PP 的技能，使其出招额外消耗 1 PP。0 PP 也参与比较。\n④ 首回合回满精力，免疫对方后手施加给自身的效果。若先手，额外删除对方各技能 1 PP。\n⑤ 次回合强制清除在场双方强化，并尝试回满自身首格技能的 PP。\n⑥ 末回合自身精力低于最大精力的 30% 时，回复 70% 已损精力，并清空本招 PP。\n⑦ 免疫常规删 PP 和回 PP。时间回溯与逆流而行的强制清空可以越过对应保护。",
+    detail: "① 创世神钟携带本技能时，无需出招即免疫束缚、恐惧、睡眠、冰冻。当前PP为0时，免疫所有异常状态。PP恢复后保留原有四种免疫。\n② 主动效果持续 3 回合。发动时在场的两只宠物速度各提高 10%，自身所有类型输出提高 25%。重复发动刷新效果。\n③ 首段立即发动，之后第 2、3 回合使用其他技能时，各带出对应的一段，错过的段数不会顺延。每次从当前在场对手的各技能最多吸取 2 PP，按实际扣除量回复自己的对应格。首回合吸取后，锁定对方所有并列最低 PP 的技能，使其出招额外消耗 1 PP。0 PP 也参与比较。\n④ 首回合回满精力，免疫对方后手施加给自身的效果。若先手，额外删除对方各技能 1 PP。\n⑤ 次回合强制清除在场双方强化，并尝试回满自身首格技能的 PP。\n⑥ 末回合自身精力低于最大精力的 30% 时，回复 70% 已损精力，并清空本招 PP。\n⑦ 常规效果无法删除或回复本招的 PP。时间回溯可以恢复记录中的 PP，逆流而行的终结效果仍可强制清空。",
     immuneToPP: true, noPPRecover: true,
     onUse: function(user, target, ctx) {
       const data = user.bloodlineData ||= {};
@@ -51,7 +51,7 @@ const CLOCK_SKILLS = [
   },
   { id: "sk_nlex", name: "逆流而行", element: "divine_water", power: 135, pp: 2, maxPp: 2, accuracy: 100, category: "physical", priority: 12,
     desc: "回溯双方全队的精力、PP、强化和异常，逆流而行的 PP 除外。按精力差追加固伤，同时为己方场下第二格回 PP。本招耗尽后自身失去属系，下一次威力招触发终结效果。",
-    detail: "① 将双方全队的精力、PP、强化和异常回溯到 3 回合前，跳过双方所有逆流而行的 PP。每场战斗最多使用本招 2 次。开战不足 3 回合时回到开战初始。追加固伤等于双方全队合计精力在回溯前后的差值绝对值。\n② 回复己方仍存活的场下第二格宠物各技能 1 PP。若创世之能无 PP，则改回 2 PP。\n③ 本次使用后本招 PP 为 0 时，自身失去属系。下一次威力招结算时，按逆流而行的累计使用次数触发以下效果。\n④ 使用过 1 次时，追加 9999 点固伤，强制清空当前目标的全部技能 PP，回复自身各技能 1 PP。使用过 2 次时，回复自身各技能 3 PP 和 30% 最大精力。\n⑤ 若创世之能无 PP，清除并锁定在场双方的正负强化 6 回合。\n⑥ 本招免疫常规删 PP、回复 PP 和历史回溯。强制清空仍可作用于本招。",
+    detail: "① 将双方全队的精力、PP、强化和异常回溯到 3 回合前，跳过双方所有逆流而行的 PP。每场战斗最多使用本招 2 次。开战不足 3 回合时回到开战初始。追加固伤等于双方全队合计精力在回溯前后的差值绝对值。\n② 回复己方仍存活的场下第二格宠物各技能 1 PP。若创世之能无 PP，则改回 2 PP。\n③ 本次使用后本招 PP 为 0 时，自身失去属系。下一次威力招结算时，按逆流而行的累计使用次数触发以下效果。\n④ 使用过 1 次时，追加 9999 点固伤，强制清空当前目标的全部技能 PP，回复自身各技能 1 PP。使用过 2 次时，回复自身各技能 3 PP 和 30% 最大精力。\n⑤ 若创世之能无 PP，清除并锁定在场双方的正负强化 6 回合。\n⑥ 常规效果无法删除或回复本招的 PP，时间回溯也会跳过本招。强制清空仍可作用于本招。",
     immuneToPP: true, noPPRecover: true, ppRewindImmune: true, useLimit: 2,
     onUse: function(user, target, ctx) {
       // 威力伤害
@@ -71,7 +71,7 @@ const CLOCK_SKILLS = [
       if (bench && !bench.isFainted()) {
         var recover = cszn && cszn.pp === 0 ? 2 : 1;
         bench.skills.forEach(function(s) { gainPP(bench, s, recover, "sk_nlex"); });
-        ctx.msg("场下" + bench.name + "全体技能恢复" + recover + "PP！");
+        ctx.msg("尝试为场下的 " + bench.name + " 每个技能回复 " + recover + " PP。");
       }
       // 通用出招流程已计入本次使用。
       if (!user.skillUseCounts) user.skillUseCounts = {};
@@ -93,12 +93,12 @@ const CLOCK_SKILLS = [
       if (cszn && cszn.pp === 0) {
         ctx.resetAndLockStages(user, 6);
         ctx.resetAndLockStages(target, 6);
-        ctx.msg("创世之能PP=0：清除并锁定双方强化6回合！");
+        ctx.msg("创世之能的 PP 为 0，清除双方在场宠物的强化，并锁定 6 回合。");
       }
     }
   },
   { id: "sk_mszw", name: "灭世之威", element: "fighting", power: 70, pp: 12, maxPp: 12, accuracy: 100, category: "physical", priority: 9,
-    desc: "先手追加固伤和恐惧，后手必暴并删 PP。可提前结束创世之能以提高威力。满足空 PP 条件时额外造成 9999 点固伤并回复 PP。",
+    desc: "先手追加固伤和恐惧，后手必暴并删 PP。可提前结束创世之能以提高威力。创世之能的 PP 为 0，且自身至少 2 个技能的 PP 为 0、剩余 PP 合计少于 8 时，追加 9999 点固伤并回满可回复技能的 PP。",
     detail: "① 先手追加对方最大精力 30% 的固伤，并施加恐惧。\n② 后手时必中必暴，删除对方每个技能（1 + 自身负面强化的等级绝对值之和）点 PP。威力伤害被抵抗时，额外尝试清空对方上次实际使用技能的 PP。\n③ 创世之能持续期间使用时，结束其剩余效果，本招威力提高到 170，本次物攻按 +3 级结算，并回复 200 点精力。\n④ 若创世之能无 PP，且至少 2 个技能无 PP（含创世之能），自身剩余 PP 合计少于 8，则追加 9999 点固伤，并回满自身可回复技能的 PP。",
     onUse: function(user, target, ctx) {
       var isFirst = (gameState.pendingFirstMove === (gameState.playerActive === user ? "player" : "ai"));
@@ -127,7 +127,10 @@ const CLOCK_SKILLS = [
         ctx.detail("后手计算伤害 " + r.damage + " 点，尝试删除对方各技能 " + (1+negCount) + " PP。");
         if (r.effectiveness < 1) {
           var lastSlot = target.skills.findIndex(function(s) { return s.id === target.lastUsedSkillId; });
-          if (lastSlot >= 0) { ctx.deletePP(target, lastSlot, target.skills[lastSlot].pp); ctx.msg("伤害被抵抗，删除对方上次使用技能PP！"); }
+          if (lastSlot >= 0) {
+            ctx.deletePP(target, lastSlot, target.skills[lastSlot].pp);
+            ctx.detail("灭世之威的威力伤害被抵抗，尝试清空对方上次所用技能的 PP。");
+          }
         }
       }
       if (inCreation) {
@@ -194,29 +197,29 @@ const CLOCK_SKILLS = [
           p.skills.forEach(function(s){ gainPP(p, s, 1, undefined, "覆体魂衣·场地回复"); });
           ctx.detail("覆体魂衣受天气或环境影响，治疗按 120 点计算，并尝试回复各技能 1 PP。");
         }, null);
-        ctx.msg("场上存在天气/环境：防控回合内每回合回复120HP与全体1PP！");
+        ctx.msg("场上有天气或环境。防控期间，每回合回复自身 120 点精力，并尝试为每个技能回复 1 PP。");
       }
     }
   },
   { id: "sk_cyjy", name: "重衍纪元", element: "normal", power: 0, pp: 1, maxPp: 1, accuracy: 100, category: "status", priority: 1,
     passiveLabel: "携带被动",
-    desc: "本招有 PP 时，自身所有输出伤害降低 40%。逆转双方全队 PP 至近 24 回合总 PP 最低的一份记录。其他技能有空 PP 时无效，后手结算后自身阵亡。",
-    detail: "① 本招有 PP 时，自身造成的所有类型伤害降低 40%。本招免疫常规删 PP 和回 PP，时间回溯可恢复历史值。\n② 自身任一其他技能无 PP 时，本招无效。\n③ 从最近 24 回合中选出全场总 PP 最低的一份记录，使双方全队的技能 PP 一并回到该记录。该回溯可越过常规 PP 保护，跳过逆流而行的 PP。\n④ 先手时结算回溯后存活，后手时结算回溯后自身阵亡。",
+    desc: "本招有 PP 时，自身所有输出伤害降低 40%。逆转双方全队 PP 至近 24 回合总 PP 最低的一份记录。任一其他技能的 PP 为 0 时无效，后手结算后自身阵亡。",
+    detail: "① 本招有 PP 时，自身造成的所有类型伤害降低 40%。常规效果无法删除或回复本招的 PP，时间回溯可使其恢复到记录值。\n② 自身任一其他技能无 PP 时，本招无效。\n③ 从最近 24 回合中选出全场总 PP 最低的一份记录，使双方全队的技能 PP 一并回到该记录。该回溯可越过常规 PP 保护，跳过逆流而行的 PP。\n④ 先手时结算回溯后存活，后手时结算回溯后自身阵亡。",
     immuneToPP: true, noPPRecover: true,
     onUse: function(user, target, ctx) {
       // 检查是否有技能PP为空
       var hasEmpty = user.skills.some(function(s) { return s.pp === 0 && s.id !== "sk_cyjy"; });
       if (hasEmpty) {
-        ctx.msg("有技能PP为空，重衍纪元无效！");
+        ctx.msg("有其他技能的 PP 为 0，重衍纪元未生效。");
         return;
       }
       var isFirst = (gameState.pendingFirstMove === (gameState.playerActive === user ? "player" : "ai"));
       ctx.rewindPPToMin(24);
       if (isFirst) {
-        ctx.msg(user.name + " 将双方全体宠物PP逆转至24回合最低！先手：自身不会死亡！");
+        ctx.msg(user.name + " 将双方全队的技能 PP 恢复到近 24 回合内全场总 PP 最低的记录，逆流而行的 PP 除外。先手发动后存活。");
       } else {
         user.hp = 0;
-        ctx.msg(user.name + " 将双方全体宠物PP逆转至24回合最低！自身死亡！");
+        ctx.msg(user.name + " 将双方全队的技能 PP 恢复到近 24 回合内全场总 PP 最低的记录，逆流而行的 PP 除外。后手发动后阵亡。");
       }
     }
   },
@@ -236,7 +239,7 @@ const CLOCK_PET = { id: "pet_bmhs", name: "创世神钟", element: "normal", emo
         }
         if (type === "power" && attacker && attacker !== pet) {
           attacker.blockPPRecoveryOnTurn = gameState.turnCount + 1;
-          ctx.msg("【不灭魂体】封锁攻击者下回合回复PP。");
+          ctx.msg("【不灭魂体】攻击者下一回合无法回复 PP。");
           if (getArenaEffectiveness(element, pet) >= 2) {
             ctx.msg("【不灭魂体】克制伤害降低40%！");
             return Math.floor(damage * 0.6);

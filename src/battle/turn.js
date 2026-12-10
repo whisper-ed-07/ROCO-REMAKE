@@ -13,6 +13,8 @@ function setPPCostEffect(pet, source, turns, options) {
 
 function getPPCostSourceLabel(source) {
   if (typeof source !== "string") return source?.skill;
+  if (source === "化念中段") return "化念作刃";
+  if (source === "化念双损") return "化念作刃·双损";
   return source.startsWith("光幕三损:") ? "极影光幕·三损" : source;
 }
 
@@ -52,13 +54,13 @@ function getRequiredPPCost(pet, skill, breakdown, forecastTurn) {
 }
 
 function describePPCost(breakdown, requested, paid) {
-  const parts = ["应扣 " + requested + " PP"];
+  const parts = ["需要 " + requested + " PP"];
   if (breakdown.noExtra) parts.push("免疫额外 PP 消耗");
   if (breakdown.multiplier > 1) parts.push("基础消耗 ×" + breakdown.multiplier +
     (breakdown.multiplierSource ? "（" + breakdown.multiplierSource + "）" : ""));
-  if (breakdown.extra > 0) parts.push("额外 +" + breakdown.extra + " PP" +
+  if (breakdown.extra > 0) parts.push("额外消耗 " + breakdown.extra + " PP" +
     (breakdown.extraSource ? "（" + breakdown.extraSource + "）" : ""));
-  if (paid < requested) parts.push("剩余 PP 不足，实扣 " + paid + " PP");
+  if (paid < requested) parts.push("只剩 " + paid + " PP，本次消耗 " + paid + " PP");
   return parts.join("，");
 }
 
@@ -73,14 +75,14 @@ function canSelectSkill(skill) {
 function reserveSkillAction(user, skill, turn = gameState.turnCount) {
   if (!skill) return null;
   if (skill.pp <= 0 || isSkillSealed(skill, turn)) {
-    traceSkillPP(user, skill, skill.pp, skill.pp, "第" + turn + "回合选招失败", undefined, skill.pp <= 0 ? "PP 已空" : "技能被封禁", turn);
+    traceSkillPP(user, skill, skill.pp, skill.pp, "第" + turn + "回合选招失败", undefined, skill.pp <= 0 ? "PP 已耗尽" : "技能被封禁", turn);
     return null;
   }
   const ppBefore = skill.pp;
   const breakdown = isDeveloperBattle() ? {} : null;
   const requestedCost = getRequiredPPCost(user, skill, breakdown);
   const ppCost = Math.min(ppBefore, requestedCost);
-  setSkillPP(user, skill, ppBefore - ppCost, "第" + turn + "回合选招扣费", undefined,
+  setSkillPP(user, skill, ppBefore - ppCost, "第" + turn + "回合选定技能时消耗 PP", undefined,
     breakdown ? describePPCost(breakdown, requestedCost, ppCost) : undefined, turn);
   return { kind: "skill", user, skill, ppBefore, ppAfter: skill.pp, ppCost, requestedCost };
 }
@@ -98,7 +100,7 @@ function playerUseSkill(skillIdx) {
   const player = gameState.playerActive;
   if (!player || player.isFainted()) return;
   const skill = player.skills[skillIdx];
-  // 对手先锁定选招，避免读到我方这回合预付后的 PP。
+  // 对手先锁定选招，避免读到我方选定技能后剩余的 PP。
   const opponentMove = gameState.battleMode === "solo" && canSelectSkill(skill)
     ? chooseOpponentSkill(gameState.aiActive, player) : undefined;
   const action = reserveSkillAction(player, skill, gameState.turnCount + 1);
@@ -192,7 +194,7 @@ function resolveTurnActions() {
     pet.immuneBackhand = false; pet.immuneBackhandEffects = false; pet.invincible = false;
   });
   [player, ai].forEach(function(pet) { pet.lastDealtDamage = pet.currentDealt || 0; pet.currentDealt = 0; });
-  // 已经无法出招的一方空过；已支付的行动不依赖之后的剩余 PP。
+  // 无法行动的一方不出招。选定技能时已经消耗 PP，出招不依赖之后的剩余 PP。
   const playerCanAct = selected?.kind === "switch" || player.canAct();
   const aiCanAct = ai.canAct();
   const pAction = playerCanAct ? (selected || reserveSkillAction(player, player.skills[gameState.pendingPlayerSkill])) : null;
@@ -208,12 +210,15 @@ function resolveTurnActions() {
   if (!aiCanAct) tickUnableToAct(ai);
   for (const [pet, available, action] of [[player, playerCanAct, pAction], [ai, aiCanAct, aAction]]) {
     if (!available || action) continue;
-    const reason = pet.skills.length && pet.skills.every(move => move.pp <= 0)
-      ? " 所有技能的 PP 已耗尽，本回合空过。"
-      : " 本回合没有选定可用行动，空过。";
+    let reason = "本回合没有出招或换宠。";
+    if (!pet.skills.length) reason = "没有可用技能，本回合没有出招。";
+    else if (pet.skills.every(move => move.pp <= 0)) reason = "的所有技能都已耗尽 PP，本回合没有出招。";
+    else if (pet.skills.every(move => move.pp <= 0 || isSkillSealed(move, gameState.turnCount))) {
+      reason = "还有 PP 的技能都被封禁了，本回合无法出招。";
+    }
     addMessage(battlePetName(pet) + reason, "action", battlePetSide(pet));
   }
-  // 双方空过也走完整回合管线，持续效果和计时均正常推进。
+  // 双方都没有行动时也照常处理持续效果和计时。
   var pPrio = pAction?.kind === "switch" ? 8 : pSkill ? getEffectiveSkillPriority(player, pSkill) : 0;
   var aPrio = aSkill ? getEffectiveSkillPriority(ai, aSkill) : 0;
   if (pSkill) pAction.effectivePriority = pPrio;
@@ -252,7 +257,7 @@ function resolveTurnActions() {
   if (player.isFainted() || ai.isFainted()) {
     addMessage("进入行动阶段，已有宠物在回合开始时倒下。", "system");
   } else if (firstAction) {
-    const orderReason = !secondAction ? battlePetName(secondPet) + "本回合空过" :
+    const orderReason = !secondAction ? battlePetName(secondPet) + "本回合没有行动" :
       "先手值 " + fmtPriority(firstPrio) + " 对 " + fmtPriority(secondPrio) +
       (galePreference ? "，疾风中同先手值时翼系宠物优先" :
         firstPrio === secondPrio ? "，有效速度 " + (playerFirst ? pSpdEff : aSpdEff) + " 对 " + (playerFirst ? aSpdEff : pSpdEff) +
@@ -318,7 +323,7 @@ function recordRoundSkillUse(action, otherPet) {
   const { user, skill } = action;
   user.skillsUsedThisTurn = (user.skillsUsedThisTurn || 0) + 1;
   skill.useCount = (skill.useCount || 0) + 1;
-  // 先手的历史回溯可能在后手已付费后写回 PP，实际使用时重新套用剩余次数上限。
+  // 先手可能在后手选定技能后恢复历史 PP，实际使用时重新套用剩余次数上限。
   if (skill.useLimit && skill.pp > skill.useLimit - skill.useCount) {
     setSkillPP(user, skill, skill.pp, "校正剩余使用次数", skill.id);
   }
@@ -354,10 +359,13 @@ function executeSkillTurn(user, target, skill, who, action) {
     if (!action?.reportedOpeningFaint) blocked(battlePetName(user.isFainted() ? user : target) + "已倒下");
     return;
   }
-  // 执行前复查在场与控制。选招时已经支付的 PP 不再复查或重扣。
+  // 执行前复查在场与控制。选定技能时已经消耗 PP，出招时无需额外消耗。
   if (user !== gameState.playerActive && user !== gameState.aiActive) { blocked("使用者已离场"); return; }
   if (target !== gameState.playerActive && target !== gameState.aiActive) { blocked(battlePetName(target) + "已离场"); return; }
-  if (!user.canAct()) { blocked(battlePetName(user) + "因" + STATUS_LABELS[user.status] + "无法行动"); return; }
+  if (!user.canAct()) {
+    addMessage(battlePetName(user) + STATUS_MESSAGES[user.status] + "，未能使出「" + skill.name + "」。", "action", who);
+    return;
+  }
   if (isSkillSealed(skill, gameState.turnCount)) { blocked("技能已被封禁"); return; }
   action = action || reserveSkillAction(user, skill);
   if (!action) { blocked("技能的 PP 已耗尽"); return; }
@@ -458,8 +466,8 @@ function resolveSkillEffects(user, target, skill, who, action, ctx, ppChange) {
     [user, target].forEach(function(p){
       STAGE_FIELDS.forEach(function(k){ if (p[k] !== 0) p[k] = -p[k]; });
     });
-    ctx.deletePP(user, -1, 2);
-    addMessage("闪避失败！倒置双方强化，删除对方全体2PP！");
+    ctx.deletePP(user, -1, 2, "化念作刃");
+    addMessage(defender + "闪避失败，双方强化倒置。");
   }
   
   addMessage(battlePetName(user) + " 使用了「" + skill.name + "」" + ppChange + "。", "action", who);

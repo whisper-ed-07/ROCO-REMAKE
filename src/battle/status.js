@@ -28,7 +28,7 @@ const ABNORMAL_STATUSES = ABNORMAL_WITHOUT_BIND.concat("bind");
 const STATUS_LABELS = { burn: "烧伤", freeze: "冰冻", paralyze: "麻痹", poison: "中毒",
   sleep: "睡眠", deep_sleep: "沉睡", fear: "恐惧", confuse: "混乱", bind: "束缚", leech_seed: "寄生" };
 const STATUS_MESSAGES = { burn: "烧伤了", freeze: "被冰冻了", paralyze: "麻痹了", poison: "中毒了",
-  sleep: "睡着了", deep_sleep: "陷入沉睡", fear: "被恐惧了", confuse: "混乱了", bind: "被束缚了", leech_seed: "被寄生种子缠住了" };
+  sleep: "睡着了", deep_sleep: "陷入沉睡", fear: "陷入恐惧", confuse: "混乱了", bind: "被束缚了", leech_seed: "被寄生种子缠住了" };
 // 灰机 Wiki 火、神火、草、神草与毒的属性页。
 const ELEMENT_STATUS_IMMUNITIES = {
   fire: "burn",
@@ -119,8 +119,10 @@ function wakeFromPowerHit(pet) {
 function tickUnableToAct(pet, skill) {
   const name = battlePetName(pet);
   const side = battlePetSide(pet);
-  const action = skill ? name + "的「" + skill.name + "」未能使出" : name + "本回合空过";
-  const reason = action + "，原因是" + STATUS_LABELS[pet.status];
+  const reason = skill
+    ? name + "因" + STATUS_LABELS[pet.status] + "未能使出「" + skill.name + "」"
+    : pet.status === "paralyze" ? name + "因麻痹，本回合无法行动"
+      : name + STATUS_MESSAGES[pet.status] + "，本回合无法行动";
   if (["sleep", "deep_sleep", "fear"].includes(pet.status)) {
     pet.statusTurns--;
     if (pet.statusTurns <= 0) {

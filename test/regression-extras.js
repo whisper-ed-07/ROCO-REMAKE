@@ -82,7 +82,7 @@ test('R12 残念：清念态记录出招后剩余PP并清零，残脉→清念�
   const memo = p.skills[0];
   assert.strictEqual(memo.id, 'sk_qy_3');
   e.api.executeSkillTurn(p, a, memo, 'player'); // 先扣出招 PP，再记录并清零
-  assert.strictEqual(p.bloodlineData.qy3SavedPP, 5, '记录的是出招扣费后的剩余 PP');
+  assert.strictEqual(p.bloodlineData.qy3SavedPP, 5, '记录的是选定技能后剩余的 PP');
   assert.strictEqual(memo.pp, 0, '清念态清空本技能 PP');
 
   const ctx = e.api.createBattleContext();
@@ -257,7 +257,7 @@ test('R18 残脉：识别对方清羽的原初血脉减伤', () => {
   assert.equal(opponent.hp, 310, '目标持有有效常驻减伤时改为治疗');
 });
 
-test('R19 清羽：血脉切换期只持续一回合，空过后冰系技能不迟到切形态', () => {
+test('R19 清羽：血脉切换期只持续一回合，当回合没出招，之后的冰系技能不会再切换形态', () => {
   const e = env();
   const p = built(e, 'pet_qy', ['sk_qy_1', 'sk_qy_4']);
   const a = pet(e, 'enemy');
@@ -271,7 +271,7 @@ test('R19 清羽：血脉切换期只持续一回合，空过后冰系技能不�
   assert.equal(p.hp - before, 99);
   assert.equal(p.bloodlineData.switchTurn, true);
 
-  // 空过第 5 回合，再走下一回合的开场步骤和正常出招钩子。
+  // 第 5 回合不出招，再走下一回合的开场步骤和正常出招钩子。
   p.bloodline.onTurnStart(p, ctx);
   assert.equal(p.bloodlineData.switchTurn, false);
   p.bloodline.onSkillUse(p, a, ctx, p.skills[1]);
@@ -283,7 +283,7 @@ test('R19 清羽：血脉切换期只持续一回合，空过后冰系技能不�
   assert.equal(p.bloodlineData.mode, '残脉', '新切换期的冰系技能仍正常转换');
 });
 
-test('R20 残风临霜：冰冻失败后按自身实扣后 PP 删对手符合条件的技能', () => {
+test('R20 残风临霜：冰冻失败后按本招消耗后的剩余 PP 删除对手符合条件的技能 PP', () => {
   const e = env();
   const p = built(e, 'pet_qy', ['sk_qy_1', 'sk_qy_4']);
   const a = pet(e, 'enemy');
@@ -453,7 +453,7 @@ test('R25 清翎覆尘：疾风优先，使用次数包含本次，比例为零�
   }
 });
 
-test('微灵封体只用自己的 PP 回复例外，万念俱灰仍受禁回 PP 约束', () => {
+test('微灵封体只用自己的 PP 回复例外，万念俱灰仍受 PP 回复限制', () => {
   for (const recoveryBlocked of [false, true]) {
     const e = env();
     const p = built(e, 'pet_qingling', ['sk_ql_1', 'sk_ql_2']);
@@ -531,7 +531,7 @@ test('微灵封体封锁获得的防御，保留血脉的固有减伤', () => {
   assert.equal(incoming.shield, 0);
 });
 
-test('轻风散魂在残脉封存选招扣费后的 PP，再进清念恢复一次', () => {
+test('轻风散魂在残脉暂时清空选招后剩余的 PP，再进清念恢复一次', () => {
   const e = env();
   const p = built(e, 'pet_qy', ['sk_qy_4', 'sk_qy_1', 'sk_qy_2']);
   const a = pet(e, 'enemy');
@@ -598,7 +598,7 @@ test('清翎首次变系各按携带者主系，仅实际变系计入持续期',
   assert.equal(e.sandbox.getEffectiveSkillElement(a, 'ice'), 'ice');
 });
 
-test('双方末位全空 PP 且没有后续效果时平局', () => {
+test('双方最后一只宠物都耗尽 PP 且没有后续效果时平局', () => {
   const e = env();
   const p = pet(e, 'p', skill('empty-p', undefined, 8, 0));
   const a = pet(e, 'a', skill('empty-a', undefined, 8, 0));
@@ -613,7 +613,7 @@ test('双方末位全空 PP 且没有后续效果时平局', () => {
   assert.equal(a.hp, a.maxHp);
 });
 
-test('空 PP 时等待延迟回 PP、持续伤害和存活替补', () => {
+test('耗尽 PP 后等待延迟回 PP、持续伤害和存活替补', () => {
   const e = env(), p = pet(e, 'p', skill('empty-p', undefined, 8, 0));
   const a = pet(e, 'a', skill('empty-a', undefined, 8, 0));
   setup(e, p, a);
@@ -731,7 +731,7 @@ test('轻风先手在对方结算后回 PP，百分比删除向下取整', () =>
   assert.equal(a.skills[0].pp, 4);
 });
 
-test('双损、三损分别计时，源到期后只撤自己的扣费', () => {
+test('双损、三损分别计时，效果到期时只移除对应的额外消耗', () => {
   const e = env();
   const p = pet(e, 'owner');
   const a = pet(e, 'enemy');

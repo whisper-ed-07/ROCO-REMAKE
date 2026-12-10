@@ -23,7 +23,7 @@ function setQingyuOriginalBloodline(pet, active) {
   else revokeStatusImmunity(pet, source);
 }
 
-// 残念余梦的封存 PP 只在真正的残脉→清念转换时恢复一次。
+// 残念余梦暂时清空的 PP 只在真正的残脉→清念转换时恢复一次。
 function enterQingyuMode(pet, mode) {
   var bd = pet.bloodlineData || (pet.bloodlineData = { turnCount: 0, qfzn: 0, healCount: 0 });
   var previous = bd.mode;
@@ -33,12 +33,12 @@ function enterQingyuMode(pet, mode) {
   if (pet.bloodline?.name === "清念/残脉") setQingyuOriginalBloodline(pet, false);
   if (mode === "清念" && bd.qingfengSavedPP !== undefined) {
     const skill = pet.skills.find(item => item.id === "sk_qy_2");
-    if (skill) setSkillPP(pet, skill, Math.min(skill.maxPp, bd.qingfengSavedPP), "恢复封存 PP", "轻风散魂·进入清念");
+    if (skill) setSkillPP(pet, skill, Math.min(skill.maxPp, bd.qingfengSavedPP), "恢复此前记录的 PP", "轻风散魂·进入清念");
     delete bd.qingfengSavedPP;
   }
   if (previous === "残脉" && mode === "清念" && bd.qy3SavedPP !== undefined) {
     var skill = pet.skills.find(function(s) { return s.id === "sk_qy_3"; });
-    if (skill) setSkillPP(pet, skill, Math.min(skill.maxPp, bd.qy3SavedPP), "恢复封存 PP", "残念余梦·残脉转清念");
+    if (skill) setSkillPP(pet, skill, Math.min(skill.maxPp, bd.qy3SavedPP), "恢复此前记录的 PP", "残念余梦·残脉转清念");
     delete bd.qy3SavedPP;
   }
 }
@@ -249,13 +249,13 @@ function recoverFromJianghuaDeletion(pet, changes) {
   const extra = getRequiredPPCost(pet, skill, breakdown) - 1;
   if (extra > 0) {
     const paid = Math.min(skill.pp, extra);
-    setSkillPP(pet, skill, skill.pp - paid, "被动发动额外扣费", "极尽降华",
+    setSkillPP(pet, skill, skill.pp - paid, "被动发动时额外消耗 PP", "极尽降华",
       breakdown ? describePPCost(breakdown, extra, paid) : undefined);
   }
   recordRoundSkillUse({ user: pet, skill, effectivePriority: getSkillPriority(skill) }, target);
   recordDimoSkillRound(pet, skill);
   applyQingnianSuppression(pet, skill);
-  addMessage("【极尽降华】PP被删除，被动发动！");
+  addMessage("【极尽降华】" + battlePetName(pet) + "的「极尽降华」被删至 0 PP，立即发动！");
   skill.onUse(pet, target, ctx);
   pet.bloodline?.onActionEnd?.(pet, target, ctx, skill);
 }
@@ -371,14 +371,16 @@ function finishQingnianChannel(owner, useCurrentPP) {
   if (isDeveloperBattle()) {
     const changes = channel.samples.map(({pet, change}) =>
       (pet === owner ? "施放者" : "锁定对手") + pet.name + " " + (change > 0 ? "+" : "") + change + " PP");
-    addMessage("【清念沉脉】锁定双方的 PP 净变化：" + changes.join("、") + "，应回复 " + Math.round(loss / 2) + " PP。");
+    addMessage("【清念沉脉】持续期间记录的 PP 净变化为 " + changes.join("、") + "，据此尝试回复 " + Math.round(loss / 2) + " PP。");
   }
-  const restored = gainPP(owner, owner.skills.find(skill => skill.id === "sk_qy_5"), Math.round(loss / 2), undefined, "清念沉脉·期满");
+  const restored = gainPP(owner, owner.skills.find(skill => skill.id === "sk_qy_5"), Math.round(loss / 2), undefined, useCurrentPP ? "清念沉脉·提前结束" : "清念沉脉·期满");
   const targetSide = channel.attackingPlayer ? "aiActive" : "playerActive";
   const until = gameState.turnCount + (useCurrentPP ? 3 : 4);
   gameState.qingnianWindows[targetSide] = until;
   if (gameState[targetSide]) gameState[targetSide].qingnianWindowEnd = until;
-  addMessage("清念沉脉结束，回复" + restored + "PP，开启4回合出招削弱窗口。");
+  addMessage("清念沉脉结束，本技能回复 " + restored + " PP。" +
+    (useCurrentPP ? "从本回合起的 4 回合内，" : "接下来 4 回合内，") +
+    "对方每次使出威力技能时，该技能按原始威力降低 30%（累计最多降低 50%）。每次使出变化技能时，该技能先手值降低 1 点。削弱持续至本场战斗结束。");
 }
 
 function setSkillElement(pet, source, element, turns) {
@@ -423,10 +425,10 @@ function applyQingnianSuppression(pet, skill) {
   if (until === undefined || gameState.turnCount > until) return;
   if (skill.category === "status") {
     skill.qingnianPriorityLoss = (skill.qingnianPriorityLoss || 0) + 1;
-    addMessage("【清念沉脉】" + pet.name + " 的" + skill.name + "先手永久-1！");
+    addMessage("【清念沉脉】" + battlePetName(pet) + "的「" + skill.name + "」先手值降低 1 点，持续至本场战斗结束。");
   } else {
     skill.qingnianPowerLoss = Math.min(0.5, (skill.qingnianPowerLoss || 0) + 0.3);
-    addMessage("【清念沉脉】" + pet.name + " 的" + skill.name + "威力永久削弱" + Math.round(skill.qingnianPowerLoss * 100) + "%！");
+    addMessage("【清念沉脉】" + battlePetName(pet) + "的「" + skill.name + "」威力累计降低 " + Math.round(skill.qingnianPowerLoss * 100) + "%，持续至本场战斗结束。");
   }
 }
 
@@ -497,7 +499,7 @@ function postDamageProcessing() {
     if (pet.lethalHitThisTurn && pet.bloodline.name === "不灭魂体" && !pet.lethalHandled) {
       pet.lethalHandled = true;
       handled = true;
-      addMessage("【不灭魂体】" + pet.name + "受到致死伤害，尝试删除自身各技能4PP。");
+      addMessage("【不灭魂体】" + pet.name + "受到致死伤害，尝试让自身每个技能各失去 4 PP。");
       createBattleContext().deletePP(pet, -1, 4, "不灭魂体·保命");
       const switched = forceSwitchPet(pet, () => {
         pet.hp = 1;

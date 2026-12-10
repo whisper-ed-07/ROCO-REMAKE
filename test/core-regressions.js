@@ -107,7 +107,7 @@ test('麻痹同回合多次检查只抽样一次，下一回合重新抽样', ()
 test('R04 选招后被删至零 PP 仍执行原技能', () => {
   const e=env(); let count=0; const p=pet(e,'p',skill('queued',()=>count++,8,1)), a=pet(e,'a',skill('cut',(u,t,c)=>c.deletePP(t,0,1),15)); setup(e,p,a); turn(e); assert.strictEqual(count,1); assert.strictEqual(p.skills[0].pp,0);
 });
-test('玩家选招立即扣 PP，AI 选招及先手行动时双方均已扣费', () => {
+test('玩家选定技能就消耗 PP，先手行动前双方均已消耗 PP', () => {
   const e=env(); let observedSelection, observedFast, actions=0;
   const p=pet(e,'p',skill('queued',()=>actions++,8,2));
   const a=pet(e,'a',skill('fast',(u,t,c)=>{ observedFast=[t.skills[0].pp,u.skills[0].pp]; c.deletePP(t,0,1); },15,2));
@@ -146,6 +146,29 @@ test('R06 无存活后备的神钟受到致死段时扣 PP、倒下并判负', (
 test('R07 新局清除降华全局状态', () => {
   const e=env(), p=built(e,'pet_jydm',jids), a=pet(e,'a'); setup(e,p,a); e.api.findSkill('sk_jydm_1').onUse(p,a,e.api.createBattleContext()); e.api.gameState.selectedTeamIds=['pet_qy']; e.sandbox.startBattle(); e.api.gameState.opponentTeamIds=['pet_jydm']; e.sandbox.confirmOpponentAndBattle(); assert.strictEqual(e.api.gameState.forceSkillElement,null); assert.strictEqual(e.api.gameState.jianghuaBuff,null);
 });
+test('战报区分 PP 耗尽、剩余招式被封禁和受控，均不消耗额外 PP', () => {
+  for (const mode of ['solo', 'developer']) {
+    for (const [kind, expected] of [
+      ['spent', '我方清羽的所有技能都已耗尽 PP，本回合没有出招。'],
+      ['sealed', '我方清羽还有 PP 的技能都被封禁了，本回合无法出招。'],
+      ['fear', '我方清羽陷入恐惧，本回合无法行动。']
+    ]) {
+      const e = env(), p = pet(e, '清羽'), a = pet(e, '对手');
+      setup(e, p, a);
+      e.api.gameState.battleMode = mode;
+      p.skills[0].pp = 0;
+      if (kind === 'sealed') p.skills.push({ ...skill('暂不可用'), jianghuaSealedTurns: new Set([1]) });
+      if (kind === 'fear') { p.status = 'fear'; p.statusTurns = 2; }
+      const before = p.skills.map(s => s.pp);
+      turn(e, -1, 0);
+      assert.deepStrictEqual(p.skills.map(s => s.pp), before);
+      const reasons = e.api.gameState.messages.map(m => m.text)
+        .filter(text => /^我方清羽.*本回合(?:没有出招|无法出招|无法行动)/.test(text));
+      assert.deepStrictEqual(Array.from(reasons), [expected]);
+    }
+  }
+});
+
 test('R08 受控回合逐次自动推进，渲染不会重复排程，解控后恢复选招', () => {
   const e = loadEngine(html, { seed: 55 });
   let playerActions = 0;
@@ -282,7 +305,7 @@ test('沉脉时长计入本次普通扣PP与清空本技能PP，不计其他技�
   // 出招扣2，技能内先回复3后剩5，再清空5：1+2+5=8。
   assert.strictEqual(duration(0),8); assert.strictEqual(duration(6),8);
 });
-test('沉脉保持零 PP 等待自身结算，结算后开启削弱窗口', () => {
+test('沉脉保持零 PP 等待自身结算，结算后对方在 4 回合内出招会受到削弱', () => {
   const e = env(), p = built(e, 'pet_qy', ['sk_qy_5', 'sk_qy_2']), a = pet(e, 'opponent');
   setup(e, p, a);
   e.sandbox.enterQingyuMode(p, '清念');
@@ -349,7 +372,7 @@ test('沉脉先手锁定离场的原对手，按第八回合末的场下 PP 结�
   incoming.skills[0].onUse = () => e.api.createBattleContext().deletePP(locked, 0, 6);
   turn(e, 0, -1);
   assert.equal(locked.skills[0].pp, 0);
-  assert.equal(q.skills[0].pp, 4, '第八回合末清羽少 6、锁定对手少 2，替补扣费与第九回合删 PP 均不计');
+  assert.equal(q.skills[0].pp, 4, '第八回合末清羽少 6、锁定对手少 2，替补选招消耗的 PP与第九回合删 PP 均不计');
   turn(e, 0, -1);
   assert.equal(incoming.skills[0].qingnianPriorityLoss, 1);
   assert.equal(locked.skills[0].qingnianPriorityLoss, undefined);

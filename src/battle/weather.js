@@ -42,7 +42,7 @@ function tickEnvironments() {
           });
         });
       }
-      addMessage("降华的光系同调消散了...");
+      addMessage("极尽降华的全场变系效果结束，双方的技能不再统一视为光系。");
     }
   }
 }

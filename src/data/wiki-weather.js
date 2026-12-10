@@ -143,7 +143,7 @@ const WIKI_WEATHER_ARTICLES = [
     title: "曙光",
     summary: "曙光使非光系宠物在行动后清除自身的正负面强化。",
     sections: [{ title: "天气效果", paragraphs: [
-      "非光系宠物每次行动后，自身的强化等级强制归零。"
+      "非光系宠物每次行动后，自身的强化等级恢复为 0。"
     ] }],
     sourceKind: "designated-reference"
   },

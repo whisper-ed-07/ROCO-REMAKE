@@ -312,7 +312,7 @@ function renderBattleActions() {
     const reason = document.createElement("div");
     reason.className = "battle-control-reason";
     reason.setAttribute("role", "status");
-    reason.textContent = player.name + "处于" + STATUS_LABELS[player.status] + "状态，本回合无法行动。";
+    reason.textContent = player.name + STATUS_MESSAGES[player.status] + "，本回合无法行动。";
     container.appendChild(reason);
     scheduleControlledRound(player);
     return;
@@ -326,7 +326,7 @@ function renderBattleActions() {
   container.appendChild(utilities);
   if (!player.skills.some(canSelectSkill)) {
     const pass = document.createElement('button');
-    pass.className = 'action-btn'; pass.id = 'battle-pass'; pass.textContent = '跳过回合';
+    pass.className = 'action-btn'; pass.id = 'battle-pass'; pass.textContent = '跳过本回合';
     const { battleId, turnCount } = gameState;
     pass.addEventListener('click', function() {
       if (!canSubmitPlayerAction() || gameState.waitingForSwitch || gameState.battleId !== battleId ||

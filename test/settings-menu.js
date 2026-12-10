@@ -501,7 +501,7 @@ async function test(browserConnection, origin) {
       const label = side === 'player' ? '我方' : '对方';
       assert.match(frame.cue, new RegExp('^' + label + '.+ · ' + label + '分段招式$'), mode + ' 出招提示包含阵营和招式');
       assert.deepEqual(frame.acting, [side], mode + ' 高亮当前行动方');
-      assert.equal(frame.skillPP, '4 / 5 PP', mode + ' 行动画面显示选招扣费后的 PP');
+      assert.equal(frame.skillPP, '4 / 5 PP', mode + ' 行动画面显示选定技能后剩余的 PP');
       assert.equal(frame.turn, '第 1 回合', mode + ' 展示时保留当前回合号');
       assert.equal(frame.timer, null, mode + ' 展示时停止选招倒计时');
       assert.equal(frame.canSelect, false, mode + ' 展示时不能选招');
@@ -550,7 +550,7 @@ async function test(browserConnection, origin) {
         return pacedRound.frames;
       });
       const result = knockout.find(frame => frame.result);
-      assert.equal(knockout[0].ai, 0, '先手击倒时先显示对方精力归零');
+      assert.equal(knockout[0].ai, 0, '先手击倒时先显示对方精力降至 0');
       assert.equal(knockout[0].result, false, '击倒画面出现时结算弹窗尚未出现');
       assert.deepEqual(knockout.filter(frame => frame.cue.includes(' · ')).map(frame => frame.acting), [['player']], '倒下的对手不播放行动');
       const faint = knockout.find(frame => frame.cue.endsWith('倒下了'));
@@ -658,7 +658,7 @@ async function test(browserConnection, origin) {
       eq(document.querySelector('#battle-pass'), null, '受控时没有结束或跳过回合按钮');
       eq(document.querySelector('#battle-actions button:enabled'), null, '受控时无法在选招区操作');
       eq(get('#flee-btn').disabled, true, '受控时无法逃跑');
-      eq(get('.battle-control-reason').textContent.includes('无法行动'), true, '显示受控原因');
+      eq(get('.battle-control-reason').textContent, gameState.playerActive.name + '睡着了，本回合无法行动。', '显示受控原因');
       eq(getComputedStyle(get('#turn-timer')).display, 'none', '受控时隐藏倒计时');
       eq(gameState.turnTimer == null, true, '受控时没有选招计时器');
     };
@@ -792,7 +792,7 @@ async function test(browserConnection, origin) {
     grantStatusImmunity(gameState.playerActive, '短期防控', 3);
     updateBattleUI();
     eq(get('#player-status details[data-status-group="immune"]').open, true, '刷新时仍可继续阅读防控详情');
-    eq(gameState.messages.some(({ text }) => /^【PP】我方场上.*选招扣费/.test(text)), true, '实战逐格 PP 日志已记入');
+    eq(gameState.messages.some(({ text }) => /^【PP】我方场上.*选定技能时消耗 PP/.test(text)), true, '实战逐格 PP 日志已记入');
     gameState.logFilter = 'system';
     gameState.logCollapsed[1] = true;
     for (let i = 0; i < 1205; i++) addMessage('回归记录 ' + i, i % 2 ? 'action' : 'system');
@@ -1078,7 +1078,7 @@ async function testFileReplacement(connection, gameFile, game) {
   await inspect(() => {
     stopTurnTimer();
     eq(gameState.turnCount, 1, '开发者对战完成一回合');
-    eq(gameState.messages.some(({ text }) => /^【PP】我方场上.*选招扣费/.test(text)), true, '开发者 PP 日志');
+    eq(gameState.messages.some(({ text }) => /^【PP】我方场上.*选定技能时消耗 PP/.test(text)), true, '开发者 PP 日志');
   });
 }
 

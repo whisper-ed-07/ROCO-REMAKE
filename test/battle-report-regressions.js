@@ -53,7 +53,7 @@ for (const mode of ['solo', 'developer']) {
     target.damageReductionTurns = 1;
     sandbox.executeSkillTurn(user, target, user.skills[1], 'player');
     const text = log().join('\n');
-    assert.match(text, /灭世之威[^\n]*触发终焉[^\n]*9999[^]*灭世之威 · 终焉[^\n]*扣盾后还有 6715 点待结算[^]*灭世之威 · 终焉[^\n]*实际损失 604 点精力/);
+    assert.match(text, /灭世之威[^\n]*触发终焉[^\n]*9999[^]*灭世之威 · 终焉[^\n]*还剩 6715 点伤害[^]*灭世之威 · 终焉[^\n]*实际损失 604 点精力/);
     assert.doesNotMatch(text, /损失 6715|逆流之力/);
     if (mode === 'developer') assert.match(text, /减伤 30%：9999 → 6999/);
   });
@@ -94,7 +94,7 @@ test('终焉按执行当时 PP 判定，预告成立后回 PP 可让条件失效
   assert.doesNotMatch(log().join('\n'), /触发终焉/);
 });
 
-test('预扣可以把总 PP 从 8 降到 7 或增加空格，风险提示不消耗 PP 或读取对手决定', () => {
+test('选定技能可以把总 PP 从 8 降到 7 或耗尽本招的 PP，风险提示不消耗 PP 或读取对手决定', () => {
   const { api, sandbox, state } = setup(['pet_qy'], ['pet_bmhs']);
   const clock = state.aiActive;
   clock.skills = ['sk_cszn', 'sk_mszw', 'sk_fthy', 'sk_nlex'].map(id => ({ ...api.findSkill(id), pp: 0 }));
@@ -108,9 +108,9 @@ test('预扣可以把总 PP 从 8 降到 7 或增加空格，风险提示不消�
   mieshi.pp = 2;
   armor.pp = 3;
   rewind.pp = 2;
-  assert.equal(warning(), false, '预扣前后都只有一个空格');
+  assert.equal(warning(), false, '选招前后都只有一个技能耗尽 PP');
   mieshi.pp = 1;
-  assert.equal(warning(), true, '选招扣空本招成为第二个空格');
+  assert.equal(warning(), true, '选定本招后，正好有两个技能耗尽 PP');
   clock.status = 'fear';
   assert.equal(warning(), false);
   clock.status = null;

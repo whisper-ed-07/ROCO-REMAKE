@@ -155,7 +155,7 @@ const WIKI_STATUS_ARTICLES = [
   {
     id: "status-immunity",
     title: "异常免疫与解除",
-    summary: "异常免疫阻止状态生效，净化或状态覆盖可以解除已经存在的异常。",
+    summary: "免疫异常状态通常称为「防控」，可以阻止新的异常状态生效。已经存在的异常可通过净化或状态覆盖解除。",
     sections: [
       {
         title: "属性免疫",

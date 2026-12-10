@@ -17,7 +17,7 @@ function fixture(playerSkills, opponentSkills) {
   return { api, engine, p, a, pet, state, ppLog };
 }
 
-test('测试日志记录后手被冰冻前已支付的 PP，并区分应扣和实扣', () => {
+test('测试日志记录被冰冻前选招所需的 PP 和实际消耗', () => {
   const { api, engine, p, a, state, ppLog } = fixture(['sk_ql_2'], ['sk_qy_4']);
   const skill = p.skills[0];
   skill.pp = 1;
@@ -33,14 +33,14 @@ test('测试日志记录后手被冰冻前已支付的 PP，并区分应扣和�
   assert.equal(a.status, null);
   assert.equal(p.status, 'freeze');
   assert.equal(skill.useCount || 0, 0);
-  assert.match(ppLog(), /我方场上清灵第1格「万念俱灰」 1 → 0（−1 PP）｜第1回合选招扣费[^]*?应扣 4 PP，基础消耗 ×2（化念中段），额外 \+2 PP（极影光幕·三损），剩余 PP 不足，实扣 1 PP/);
+  assert.match(ppLog(), /我方场上清灵第1格「万念俱灰」 1 → 0（−1 PP）｜第1回合选定技能时消耗 PP｜需要 4 PP，基础消耗 ×2（化念作刃），额外消耗 2 PP（极影光幕·三损），只剩 1 PP，本次消耗 1 PP/);
   const lines = state.messages.map(message => message.text);
   const paidAt = lines.findIndex(line => line.includes('万念俱灰」 1 → 0'));
-  assert.ok(lines.findIndex(line => line.includes('我方清灵 的「万念俱灰」未能使出，我方清灵因冰冻无法行动')) > paidAt);
+  assert.ok(lines.findIndex(line => line.includes('我方清灵被冰冻了，未能使出「万念俱灰」')) > paidAt);
   assert.equal(state.messages[paidAt].turn, 1);
 });
 
-test('镜像对战会标明技能来源和伤害目标，记录护盾后的实扣精力', () => {
+test('镜像对战会标明技能来源和伤害目标，记录护盾吸收伤害后实际损失的精力', () => {
   const { api, p, a, state } = fixture(['sk_ql_2'], ['sk_qy_4']);
   a.name = p.name;
   a.shield = 25;
@@ -89,7 +89,7 @@ test('治疗倒置后仍有净回复时只记一次，血脉直接回复也显�
   assert.equal(state.messages.at(-1).text, '对方清羽 回复了 30 点精力（残脉）。');
 });
 
-test('删 PP 逐格记录实扣、免删、保护、空 PP 和反弹', () => {
+test('逐格记录 PP 实际损失、常规删除免疫、保护、耗尽和反弹', () => {
   const { api, p, a, ppLog } = fixture(['sk_ql_1', 'sk_ql_3', 'sk_ql_4'], ['sk_qy_2']);
   const ctx = api.createBattleContext();
   ctx.sourceSkill = a.skills[0];
@@ -100,9 +100,9 @@ test('删 PP 逐格记录实扣、免删、保护、空 PP 和反弹', () => {
   ctx.deletePP(p, 1, 1);
   ctx.forceClearPP(p, '逆流而行·终结');
 
-  assert.match(ppLog(), /第1格「微灵封体」 1 → 1[^\n]*免疫常规删 PP/);
-  assert.match(ppLog(), /第2格「封灵千噬」 8 → 0[^\n]*删除 PP · 轻风散魂[^\n]*请求删除 10 PP/);
-  assert.match(ppLog(), /第2格「封灵千噬」 0 → 0[^\n]*PP 已空/);
+  assert.match(ppLog(), /第1格「微灵封体」 1 → 1[^\n]*这招的 PP 不受常规删除影响/);
+  assert.match(ppLog(), /第2格「封灵千噬」 8 → 0[^\n]*删除 PP · 轻风散魂[^\n]*尝试删除 10 PP/);
+  assert.match(ppLog(), /第2格「封灵千噬」 0 → 0[^\n]*PP 已耗尽/);
   assert.match(ppLog(), /第3格「太虚灵威」 8 → 8[^\n]*PP 受到保护/);
   assert.equal(protectedMove.pp, 0);
   assert.equal(locked.pp, 0);
@@ -116,7 +116,7 @@ test('删 PP 逐格记录实扣、免删、保护、空 PP 和反弹', () => {
   assert.match(ppLog(), /我方场上清灵第2格「封灵千噬」 4 → 3[^\n]*效果被反弹/);
 });
 
-test('回复 PP 记录指定来源、禁回、减半和上限', () => {
+test('回复 PP 记录指定来源、无法回复的原因、减半和上限', () => {
   const { engine, p, state, ppLog } = fixture(['sk_ql_2', 'sk_ql_3'], []);
   const [restricted, regular] = p.skills;
   restricted.pp = 2;
@@ -128,10 +128,10 @@ test('回复 PP 记录指定来源、禁回、减半和上限', () => {
   p.blockPPRecovery = true;
   assert.equal(engine.gainPP(p, regular, 1, 'sk_ql_1'), 0);
 
-  assert.match(ppLog(), /万念俱灰」 2 → 2[^\n]*回 PP 失败 · 清念沉脉[^\n]*仅可由微灵封体回复/);
+  assert.match(ppLog(), /万念俱灰」 2 → 2[^\n]*未能回复 PP · 清念沉脉[^\n]*仅可由微灵封体回复/);
   assert.match(ppLog(), /万念俱灰」 2 → 4（\+2 PP）/);
-  assert.match(ppLog(), /封灵千噬」 6 → 8（\+2 PP）[^\n]*请求回复 5 PP，瞬华若霜减半后为 3 PP，受最大 PP 限制/);
-  assert.match(ppLog(), /封灵千噬」 8 → 8[^\n]*目标本回合禁止回复 PP/);
+  assert.match(ppLog(), /封灵千噬」 6 → 8（\+2 PP）[^\n]*原本可回复 5 PP，瞬华若霜减半后为 3 PP，受最大 PP 限制/);
+  assert.match(ppLog(), /封灵千噬」 8 → 8[^\n]*目标本回合无法回复 PP/);
 });
 
 test('双方队伍的逆流 PP 跳过回溯，其他技能逐格回溯并记录', () => {
@@ -161,13 +161,13 @@ test('双方队伍的逆流 PP 跳过回溯，其他技能逐格回溯并记录'
 
   assert.match(ppLog(), /我方场下创世神钟第1格「逆流而行」 0 → 0[^\n]*跳过回溯 · 逆流而行/);
   assert.match(ppLog(), /对方场下创世神钟第1格「逆流而行」 1 → 1[^\n]*跳过回溯 · 逆流而行/);
-  assert.match(ppLog(), /我方场下创世神钟第2格「覆体魂衣」 3 → 8[^\n]*回溯到第0回合 · 逆流而行/);
+  assert.match(ppLog(), /我方场下创世神钟第2格「覆体魂衣」 3 → 8[^\n]*恢复到第 0 回合记录的 PP · 逆流而行/);
   assert.match(ppLog(), /我方场下创世神钟第1格「逆流而行」 1 → 1[^\n]*跳过回溯 · 重衍纪元/);
   assert.match(ppLog(), /对方场下创世神钟第1格「逆流而行」 2 → 2[^\n]*跳过回溯 · 重衍纪元/);
-  assert.match(ppLog(), /对方场下创世神钟第2格「覆体魂衣」 8 → 5[^\n]*回溯到第1回合 · 重衍纪元/);
+  assert.match(ppLog(), /对方场下创世神钟第2格「覆体魂衣」 8 → 5[^\n]*恢复到第 1 回合记录的 PP · 重衍纪元/);
 });
 
-test('清羽 PP 封存和跨形态恢复单独记录，普通模式沿用原有日志', () => {
+test('单独记录清羽暂时清空 PP 和切换形态后恢复的过程，普通模式沿用原有日志', () => {
   const { api, engine, p, a, state, ppLog } = fixture(['sk_ql_1'], ['sk_qy_1', 'sk_qy_4', 'sk_qy_3']);
   engine.callBloodlineEnter(a);
   api.executeSkillTurn(a, p, a.skills[2], 'ai');
@@ -175,8 +175,8 @@ test('清羽 PP 封存和跨形态恢复单独记录，普通模式沿用原有�
   engine.enterQingyuMode(a, '残脉');
   engine.enterQingyuMode(a, '清念');
   assert.equal(a.skills[2].pp, 5);
-  assert.match(ppLog(), /对方场上清羽第3格「残念余梦」 5 → 0[^\n]*封存 PP[^\n]*记录 5 PP/);
-  assert.match(ppLog(), /对方场上清羽第3格「残念余梦」 0 → 5[^\n]*恢复封存 PP/);
+  assert.match(ppLog(), /对方场上清羽第3格「残念余梦」 5 → 0[^\n]*暂时清空 PP[^\n]*记录 5 PP/);
+  assert.match(ppLog(), /对方场上清羽第3格「残念余梦」 0 → 5[^\n]*恢复此前记录的 PP/);
 
   state.battleMode = 'solo';
   const prior = ppLog();
@@ -201,7 +201,7 @@ test('清念灵体②只恢复威力技能的 PP，日志记录触发技能', ()
   assert.deepEqual([taixu.pp, protectedMove.pp, specialMove.pp, physicalMove.pp], [4, 3, 5, 5]);
   assert.equal(p.hp, 450);
   assert.equal(a.healInvertTurns, 2);
-  assert.match(ppLog(), /太虚灵威」 5 → 4[^\n]*选招扣费/);
+  assert.match(ppLog(), /太虚灵威」 5 → 4[^\n]*选定技能时消耗 PP/);
   assert.doesNotMatch(ppLog(), /太虚灵威」[^\n]*清念灵体·变化招/);
   assert.match(ppLog(), /封灵千噬」 3 → 5[^\n]*清念灵体·变化招（太虚灵威）/);
   assert.match(ppLog(), /万古遗恨」 3 → 5[^\n]*清念灵体·变化招（太虚灵威）/);
@@ -213,7 +213,7 @@ test('沉脉记录翼系回复被跳过，0 PP 不触发清念低 PP 回满', ()
   engine.enterQingyuMode(a, '清念');
   a.bloodlineData.qfzn = 1;
   api.executeSkillTurn(a, p, a.skills[0], 'ai');
-  assert.match(ppLog(), /清念沉脉」 0 → 0[^\n]*清念·翼系招式（清念沉脉）[^\n]*跳过血脉回复/);
+  assert.match(ppLog(), /清念沉脉」 0 → 0[^\n]*清念·翼系招式（清念沉脉）[^\n]*本次血脉效果无法回复这招的 PP/);
   assert.doesNotMatch(ppLog(), /清念·低PP回满（清念沉脉）/);
   assert.equal(a.skills[0].pp, 0);
   assert.equal(a.bloodlineData.qfzn, 1);

@@ -6,7 +6,7 @@ const { loadEngine, makeEl } = require('./lib/harness');
 
 const game = path.join(__dirname, '..', 'ROCO REMAKE.html');
 
-test('战斗中空 PP 的技能仍标记携带被动，详情可查看免疫条件', () => {
+test('战斗中已耗尽 PP 的技能仍标记携带被动，详情可查看免疫条件', () => {
   const { api, sandbox } = loadEngine(game);
   const pet = new api.BattlePet(api.findPet('pet_bmhs'));
   pet.skills[0].pp = 0;
@@ -77,7 +77,7 @@ test('微灵封体的局外详情注明 PP 保护、回复范围和全队封锁'
   const dialog = sandbox.document.body.children.at(-1).innerHTML;
   assert.match(dialog, /幽灵系 · 变化 · 1PP · 先手\+7 · 必中/);
   assert.match(dialog, /skill-passive-tag">PP保护/);
-  assert.match(dialog, /本技能免疫常规 PP 删除，不可回复 PP/);
+  assert.match(dialog, /本技能免疫常规 PP 删除，且无法回复 PP/);
   assert.match(dialog, /自身其他技能回复[^]*?这次回复也适用于万念俱灰/);
   assert.match(dialog, /解除当前在场双方已有的限伤、减伤、护盾和反弹/);
   assert.match(dialog, /双方队伍的所有宠物都无法再获得这四类效果/);

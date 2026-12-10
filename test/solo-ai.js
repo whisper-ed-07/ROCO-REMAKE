@@ -45,7 +45,7 @@ test('单机实际回合中会按对手当前精力在攻击和治疗之间选�
   }
 });
 
-test('开发者模式继续使用原选招规则并保留扣费日志', () => {
+test('开发者模式继续使用原选招规则并保留 PP 消耗日志', () => {
   const { api, opponent, state } = fixture('developer');
   opponent.hp = 80;
   api.playerUseSkill(0);
@@ -63,7 +63,7 @@ test('只避开下一回合生效的威力免疫，仍能选择变化招', () =>
   assert.equal(sandbox.chooseSoloSkill(opponent, player), opponent.skills[0]);
 });
 
-test('选招考虑扣费，预测不扣 PP、不清计时、不抽随机数', () => {
+test('选招考虑 PP 消耗，预测不扣 PP、不清计时、不抽随机数', () => {
   const { sandbox, myMath, player, opponent } = fixture();
   const [expensive, cheap] = [move('高耗攻击', 120), move('常规攻击', 120)];
   opponent.skills = [expensive, cheap];
@@ -79,7 +79,7 @@ test('选招考虑扣费，预测不扣 PP、不清计时、不抽随机数', ()
   assert.equal(opponent.skillElementEffects.size, 1);
 });
 
-test('在玩家预付 PP 前就锁定单机招式，照常执行实际扣费和封技', () => {
+test('在玩家消耗 PP 前就决定单机对手的招式，照常处理 PP 消耗和技能封禁', () => {
   const { api, sandbox, player, opponent, state } = fixture();
   const [sealed, available] = opponent.skills;
   player.skills[0].pp = 1;

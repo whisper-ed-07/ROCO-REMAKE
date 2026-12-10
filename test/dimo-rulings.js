@@ -207,7 +207,7 @@ check('降华按原系封伤害来源一回合，和限伤合计计印', () => {
   assert.equal(vm.canSelectSkill(clock.skills[1]), true, '只封伤害来源');
   const before = skill.pp;
   assert.equal(vm.reserveSkillAction(clock, skill, g.turnCount + 1), null);
-  assert.equal(skill.pp, before, '封技不能选招或扣费');
+  assert.equal(skill.pp, before, '技能被封禁时不能选用，也不消耗 PP');
   g.turnCount++;
   assert.equal(vm.isSkillSealed(skill, g.turnCount), true);
   assert.equal(vm.canSelectSkill(skill), true, '满一回合后可为下回合选招');
@@ -238,7 +238,7 @@ check('全额护盾及普通原系招不触发神系封技，同轮同招只记�
   assert.equal(vm.canSelectSkill(divine), false);
 });
 
-check('玩家技能栏和本地 AI 都跳过封技，全部封禁时可以空过', () => {
+check('玩家技能栏和本地 AI 都跳过封技，全部封禁时可以跳过本回合', () => {
   const {p,g}=init(['sk_jydm_1']);
   const clock = new api.BattlePet({...api.findPet('pet_bmhs'), skillIds: ['sk_nlex']});
   Object.assign(g, { playerActive: clock, playerParty: [clock], aiActive: p, aiParty: [p],

@@ -142,7 +142,7 @@ function createBattleContext() {
         amount = target.bloodline.onBeforeDamage(target, amount, "fixed", null, this);
       }
       if (options.effectName && baseAmount !== amount) {
-        this.msg(options.effectName + "的固伤计算值经修正为 " + amount + " 点，进入承伤结算。");
+        this.msg(options.effectName + "本段固定伤害调整为 " + amount + " 点。");
       }
       const sourceSkill = !options.skipMingnian && this.sourceSkillOwner === source ? this.sourceSkill : null;
       const received = target.takeDamage(amount, source, sourceSkill, "", options.effectName);
@@ -247,23 +247,23 @@ function createBattleContext() {
       const requested = Math.floor(amount);
       if (requested > 0) recordAttemptedNegativeEffect(this, pet, (ctx, target) => ctx.deletePP(target, slot, requested));
       const target = skillEffectTarget(this, pet, "pp");
-      const requestLabel = requested === Infinity ? "请求清空" : "请求删除 " + requested + " PP";
+      const requestLabel = requested === Infinity ? "尝试清空 PP" : "尝试删除 " + requested + " PP";
       if (!target || !(requested > 0)) {
-        traceBlockedPPSlots(target || pet, slot, "删 PP 无变化", source,
-          !target ? requestLabel + "，技能效果被免疫" : "计算后无 PP 可扣除");
+        traceBlockedPPSlots(target || pet, slot, "PP 未减少", source,
+          !target ? requestLabel + "，技能效果被免疫" : "本次删除量为 0 PP");
         return [];
       }
       const changed = [];
       for (const [index, skill] of target.skills.entries()) {
         if (slot >= 0 && index !== slot) continue;
         let blocked;
-        if (skill.immuneToPP) blocked = "技能免疫常规删 PP";
+        if (skill.immuneToPP) blocked = "这招的 PP 不受常规删除影响";
         else if (skill.ppLocked) blocked = "技能 PP 受到保护";
-        else if (skill.pp <= 0) blocked = "PP 已空";
-        else if (skill.id === "sk_jydm_1" && target.bloodlineData?.jianghuaDeleteProtectedThrough >= gameState.turnCount) blocked = "极尽降华上场保护";
+        else if (skill.pp <= 0) blocked = "PP 已耗尽";
+        else if (skill.id === "sk_jydm_1" && target.bloodlineData?.jianghuaDeleteProtectedThrough >= gameState.turnCount) blocked = "迪莫上场后的前 3 回合内，这招的 PP 受到保护";
         const detail = requestLabel + (target !== pet ? "，效果被反弹" : "");
         if (blocked) {
-          traceSkillPP(target, skill, skill.pp, skill.pp, "删 PP 失败", source, detail + "，" + blocked);
+          traceSkillPP(target, skill, skill.pp, skill.pp, "未能删除 PP", source, detail + "，" + blocked);
           continue;
         }
         const amount = Math.min(skill.pp, requested);
@@ -286,8 +286,8 @@ function createBattleContext() {
       const target = skillEffectTarget(this, pet, "pp");
       const amt = Math.floor(amount);
       if (!target) {
-        const requestLabel = amt === Infinity ? "请求回满" : "请求回复 " + amt + " PP";
-        traceBlockedPPSlots(pet, slot, "回 PP 失败", this.sourceSkill?.name, requestLabel + "，技能效果被免疫");
+        const requestLabel = amt === Infinity ? "尝试回满 PP" : "原本可回复 " + amt + " PP";
+        traceBlockedPPSlots(pet, slot, "未能回复 PP", this.sourceSkill?.name, requestLabel + "，技能效果被免疫");
         return;
       }
       const source = this.sourceSkill?.name || this.sourceSkill?.id;
@@ -520,7 +520,7 @@ function restoreHistoricalPP(pet, skill, value, turn, source) {
     traceSkillPP(pet, skill, skill.pp, skill.pp, "跳过回溯", source, "本技能 PP 不参与时间回溯");
     return;
   }
-  setSkillPP(pet, skill, value, "回溯到第" + turn + "回合", source);
+  setSkillPP(pet, skill, value, "恢复到第 " + turn + " 回合记录的 PP", source);
 }
 
 function setSkillPP(pet, skill, value, action, source, detail, turn) {
@@ -546,26 +546,30 @@ function isPPRecoveryBlocked(pet) {
 function gainPP(pet, skill, amount, sourceSkillId, logSource = sourceSkillId) {
   if (!skill) return 0;
   if (amount <= 0) {
-    traceSkillPP(pet, skill, skill.pp, skill.pp, "回 PP 无变化", logSource, "计算后的回复量为 " + amount + " PP");
+    traceSkillPP(pet, skill, skill.pp, skill.pp, "PP 没有回复", logSource, "计算后的回复量为 " + amount + " PP");
     return 0;
   }
   const allowed = skill.ppRecoverySource;
   let blocked;
   if (skill.id === "sk_qy_5" && pet?.bloodlineData?.qingnianChannel &&
       (sourceSkillId === "清念·翼系招式" || sourceSkillId === "清念PP回复")) {
-    blocked = "清念沉脉正在等待自身结算，跳过血脉回复";
+    blocked = "清念沉脉尚未结束，本次血脉效果无法回复这招的 PP";
   }
-  else if (isPPRecoveryBlocked(pet)) blocked = "目标本回合禁止回复 PP";
-  else if (skill.noPPRecover) blocked = "技能免疫常规 PP 回复";
-  else if (skill.noPPRecoverThrough >= gameState.turnCount) blocked = "技能禁回至第" + skill.noPPRecoverThrough + "回合结束";
+  else if (isPPRecoveryBlocked(pet)) blocked = "目标本回合无法回复 PP";
+  else if (skill.noPPRecover) blocked = "这招无法通过常规方式回复 PP";
+  else if (skill.noPPRecoverThrough >= gameState.turnCount) blocked = "这招直到第 " + skill.noPPRecoverThrough + " 回合结束都无法回复 PP";
   else if (allowed && ![allowed].flat().includes(sourceSkillId)) {
     blocked = isDeveloperBattle() ? "仅可由" + [allowed].flat().map(ppSourceName).join("、") + "回复" : "仅可由指定来源回复";
   }
-  else if ((skill.id === "sk_qy_2" && pet?.bloodlineData?.qingfengSavedPP !== undefined) ||
-      (skill.id === "sk_qy_3" && pet?.bloodlineData?.qy3SavedPP !== undefined)) blocked = "PP 处于封存状态";
-  const requestLabel = amount === Infinity ? "请求回满" : "请求回复 " + amount + " PP";
+  else if (skill.id === "sk_qy_2" && pet?.bloodlineData?.qingfengSavedPP !== undefined) {
+    blocked = "这招的 PP 已暂时清空，进入清念时恢复此前记录的 PP";
+  }
+  else if (skill.id === "sk_qy_3" && pet?.bloodlineData?.qy3SavedPP !== undefined) {
+    blocked = "这招的 PP 已暂时清空，从残脉转为清念时恢复此前记录的 PP";
+  }
+  const requestLabel = amount === Infinity ? "尝试回满 PP" : "原本可回复 " + amount + " PP";
   if (blocked) {
-    traceSkillPP(pet, skill, skill.pp, skill.pp, "回 PP 失败", logSource, requestLabel + "，" + blocked);
+    traceSkillPP(pet, skill, skill.pp, skill.pp, "未能回复 PP", logSource, requestLabel + "，" + blocked);
     return 0;
   }
   const requested = amount === Infinity ? skill.maxPp - skill.pp : amount;

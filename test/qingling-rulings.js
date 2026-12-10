@@ -40,7 +40,7 @@ function setup(skillIds = []) {
   return { api, sandbox, q, foe, ally, bench, state, round, mark };
 }
 
-test('封灵额外消耗随在场对手，换宠后实际预扣，第三回合后结束', () => {
+test('封灵额外消耗随在场对手，换宠后由新上场的宠物选招时消耗，第三回合后结束', () => {
   const { sandbox, q, foe, bench, round } = setup(['sk_ql_3']);
   round(0, -1);
   assert.equal(sandbox.getRequiredPPCost(foe, foe.skills[0]), 2);
@@ -55,7 +55,7 @@ test('封灵额外消耗随在场对手，换宠后实际预扣，第三回合�
   assert.equal(bench.skills[0].pp, 25);
 });
 
-test('灵1 · 用实际先手入账，未命中仍计，负值归零，上限只限制新印记', () => {
+test('灵1 · 按实际先手值获得微灵印记，未命中仍计，负值按 0 计算，上限只限制新印记', () => {
   const { q, foe, state, round, mark } = setup();
   q.skills.push(slot('miss', { element: 'ghost', priority: 12, accuracy: 0, qingnianPriorityLoss: 3 }));
   foe.skills[0].priority = 11;
@@ -85,7 +85,7 @@ test('灵1 · 被先手控制而未出手的变化技不入账', () => {
   assert.equal(mark(), 0);
 });
 
-test('灵2 · 空过治疗后仍等待，同回合只倒置最大一段，之后整整两回合倒置全部', () => {
+test('灵2 · 未发生治疗的回合结束后仍等待，同回合只倒置最大一段，之后整整两回合倒置全部', () => {
   const { api, sandbox, q, foe, round, state } = setup();
   q.skills.push(slot('late-power', { priority: 3, category: 'physical', power: 1 }),
     slot('wait-q', { priority: 7 }));
@@ -172,7 +172,7 @@ test('灵4 · 封灵使用万念当前威力，次回合额外走物攻和物抗
   assert.ok(damage(100, 4).first > weak.first);
 });
 
-test('灵5 · 后手首格 PP=0 无必暴，伤害仍有下限且回复超过400，免删招不被清空', () => {
+test('灵5 · 后手首格 PP=0 无必暴，伤害仍有下限且回复超过400，受保护的技能不会被清空 PP', () => {
   const { q, foe, round, state } = setup(['sk_ql_1', 'sk_ql_2']);
   q.skills[0].pp = 0;
   q.skills[1].pp = 2;
@@ -241,7 +241,7 @@ test('灵7 · 场下旧护盾、限伤、减伤、反弹失效，永久防御仍
   assert.equal(bench.damageCapTurns, 0);
   assert.equal(bench.damageReductionTurns, 0);
 });
-test('灵7/8 · 太虚首用前不能被删，首用后可删，对手上次受保护的技能仍免删', () => {
+test('灵7/8 · 太虚首用前不能被删，首用后可删，对手上次使用的技能若受保护就不会失去 PP', () => {
   const { api, q, foe, round } = setup(['sk_ql_4']);
   const ctx = api.createBattleContext();
   ctx.grantStatusImmunity(foe, 'test immunity', Infinity, { statuses: ['fear'] });

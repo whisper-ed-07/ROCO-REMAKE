@@ -194,7 +194,7 @@ test('逆流回溯跳过本招 PP，末点用完仍触发下一招普通威力�
   state.turnCount = 1;
   state.pendingFirstMove = 'player';
   api.executeSkillTurn(owner, foe, owner.skills[0], 'player');
-  assert.equal(owner.skills[0].pp, 0, '施放者本招保留实际扣费');
+  assert.equal(owner.skills[0].pp, 0, '保留施放者选定本招时的 PP 消耗');
   assert.equal(owner.skills[1].pp, owner.skills[1].maxPp);
   assert.equal(owner.hp, 400);
   assert.equal(owner.atkStage, 2);
@@ -204,7 +204,7 @@ test('逆流回溯跳过本招 PP，末点用完仍触发下一招普通威力�
   const before = foe.hp;
   api.executeSkillTurn(owner, foe, owner.skills[1], 'player');
   assert.ok(before - foe.hp >= 9999);
-  assert.ok(foe.skills.every(skill => skill.pp === 0), '终结强制清空免删招');
+  assert.ok(foe.skills.every(skill => skill.pp === 0), '终结强制清空受常规删除保护的技能 PP');
   assert.equal(owner.pendingNilex, null);
 });
 
