@@ -1,0 +1,375 @@
+/* 星空 · 同一片天从启动页延续到大厅。只有天空会移动，星座的点击区域保持稳定。 */
+:root {
+  --bg:#060c1c; --surface:#101a30; --surface2:#1d2a47;
+  --text:#f3f4ff; --text2:#bfccdf; --gold:#f7d59a; --accent:#9edbff;
+  --action:#f6d8a6; --action-text:#25213a; --corner:9px; --radius:14px;
+  --sky-amber:#ffdb98; --sky-ice:#c4e3ff;
+  --star-type:"STSong","Songti SC","Noto Serif SC","SimSun",var(--title-font-cn),serif;
+  --motion-intro:540ms;
+}
+:root[data-theme="light"] {
+  --bg:#edf3fd; --surface:#fcfdff; --surface2:#dee7fa;
+  --text:#182447; --text2:#465577; --gold:#805421; --accent:#375695;
+  --action:#304d81; --action-text:#fff;
+}
+html body, html[data-theme="light"] body { background:var(--bg); }
+html body:has(.lobby-shell,#intro-screen) { background:#060c1c; }
+.rr-sky {
+  position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none;
+  background:radial-gradient(ellipse at 50% 45%,#101e42,#040914 82%);
+  transition:opacity .55s ease;
+}
+.rr-sky canvas { position:absolute; width:114%; height:114%; left:-7%; top:-7%; }
+.rr-sky.sky-portrait canvas:not(:last-child) {
+  left:50%; top:50%; width:114dvh; height:114vw;
+  translate:-50% -50%; rotate:90deg; scale:1 -1;
+}
+.rr-sky canvas:last-child { width:100%; height:100%; inset:0; }
+.rr-sky::after {
+  content:""; position:absolute; inset:0;
+  background:radial-gradient(ellipse at center,transparent 48%,#0004165c 100%),
+    linear-gradient(0deg,#030714c9,transparent 22%,transparent 80%,#03071452);
+  opacity:.42; transition:opacity 1s;
+}
+body:has(.lobby-shell) .rr-sky::after { opacity:1; background-color:#060b1c35; }
+.rr-sky.sky-dim { opacity:.34; }
+[data-theme="light"] .rr-sky.sky-dim { opacity:.085; }
+body:has(#intro-screen) #app, body:has(.lobby-shell) #app {
+  max-width:none; width:100%; min-height:100dvh;
+}
+#app .menu-screen-bg { display:none; }
+#intro-screen {
+  /* 给触摸命中范围留出余量，避免边角的轻触落到下层。 */
+  inset:-12px;
+  background:none; outline:0; -webkit-tap-highlight-color:transparent;
+  user-select:none; touch-action:manipulation;
+}
+#intro-screen .intro-rule, #intro-screen .intro-hint { display:none; }
+#intro-screen .intro-logo {
+  position:relative; animation:rr-arrive 1.1s ease-out both;
+  transition:transform var(--motion-intro) cubic-bezier(.24,.69,.17,1);
+}
+#intro-screen.leaving { pointer-events:auto; }
+#intro-screen.leaving .intro-logo {
+  transform:translateY(var(--star-rise,-11vh)) scale(.12); animation:none;
+}
+#intro-screen .roco-mark {
+  width:clamp(154px,min(29vw,34vh),310px); height:auto; overflow:visible;
+  filter:drop-shadow(0 0 7px #e9be7752) drop-shadow(0 0 28px #bf8d574d);
+  animation:rr-breathe 7s ease-in-out infinite;
+}
+#intro-screen :is(.r-back,.r-front) { animation:none; transform-origin:0 0; }
+#intro-screen .r-back { filter:drop-shadow(0 0 3px #000923); }
+#intro-screen .r-front { filter:drop-shadow(0 3px 2px #191226a1); }
+#intro-screen .intro-logo::after {
+  content:""; position:absolute; inset:6% auto auto 27.1%;
+  width:11%; aspect-ratio:1; background:#fff7d8; mix-blend-mode:screen;
+  clip-path:polygon(50% 0,53% 42%,80% 19%,58% 47%,100% 50%,58% 53%,80% 81%,53% 58%,50% 100%,47% 58%,20% 81%,42% 53%,0 50%,42% 47%,20% 19%,47% 42%);
+  animation:rr-glint 7s ease-in-out infinite; opacity:0;
+}
+@keyframes rr-glint {
+  0%,16%,46%,100% { opacity:0; scale:.15; }
+  29% { opacity:1; scale:1; rotate:16deg; }
+}
+:is(#intro-screen, .lobby-brand) [id^="rocoGoldA"] stop:nth-child(1) { stop-color:#fffce0; }
+:is(#intro-screen, .lobby-brand) [id^="rocoGoldA"] stop:nth-child(2) { stop-color:#ffdf99; }
+:is(#intro-screen, .lobby-brand) [id^="rocoGoldA"] stop:nth-child(3) { stop-color:#d79342; }
+:is(#intro-screen, .lobby-brand) [id^="rocoGoldB"] stop:nth-child(1) { stop-color:#ffedb2; }
+:is(#intro-screen, .lobby-brand) [id^="rocoGoldB"] stop:nth-child(2) { stop-color:#dfab63; }
+:is(#intro-screen, .lobby-brand) [id^="rocoGoldB"] stop:nth-child(3) { stop-color:#946032; }
+@keyframes rr-arrive { from { opacity:0; scale:.94; } to { opacity:1; scale:1; } }
+@keyframes rr-breathe { 50% { translate:0 -3%; filter:drop-shadow(0 0 11px #ffe0ac75) drop-shadow(0 0 40px #dea34058); } }
+
+/* 画面上缘仅保留标志与设置，其余按键沿星图排列。 */
+#app .lobby-shell.screen.active {
+  position:relative; isolation:isolate; overflow:clip; display:grid; align-content:stretch; align-items:center;
+  --edge:clamp(18px,4.2vw,80px); --floor:400px;
+  width:100%; max-width:1800px; min-height:100dvh; padding:0; margin:auto; gap:0;
+  grid-template-areas:"brand settings" "map map" "roster ai";
+  grid-template-columns:minmax(0,1fr) auto;
+  grid-template-rows:auto minmax(var(--floor),1fr) auto;
+  color:#edf4ff; animation:none;
+}
+#app .lobby-shell .menu-topline {
+  grid-area:brand; padding:clamp(16px,3.6vh,40px) 0 0 var(--edge);
+  border:0; justify-content:flex-start; gap:18px; animation:sky-fade 1.1s ease both;
+}
+#app .lobby-shell .lobby-brand { gap:11px; }
+#app .lobby-shell .lobby-brand .roco-mark { width:60px; height:auto; overflow:visible; }
+#app .lobby-shell .menu-brand-mini {
+  font:500 14px/1.5 Georgia,"Times New Roman",serif; color:#f8e7c2; letter-spacing:.24em;
+}
+#app .lobby-shell .lobby-version { font:12px/1.5 Georgia,serif; color:#adbbd2; letter-spacing:.04em; }
+#app .lobby-shell :is(.lobby-heading,.lobby-battle,.mode-switch,.menu-buttons) {
+  display:contents; background:none; border:none;
+}
+#app .lobby-shell :is(h1,h2) {
+  position:absolute; width:1px; height:1px; white-space:nowrap;
+  overflow:hidden; clip-path:inset(50%);
+}
+#app .lobby-shell button {
+  --d:clamp(64px,min(7vw,10.6vh),106px); --shine:var(--sky-ice);
+  grid-area:map; position:absolute; left:var(--x); top:var(--y);
+  translate:-50% 0; margin:calc(var(--d) * -.5) 0 0;
+  display:flex; flex-direction:column; align-items:center; justify-content:flex-start;
+  gap:5px; padding:0; width:max-content; min-width:48px; min-height:46px;
+  height:auto; border:none; background:none; box-shadow:none; outline:none; border-radius:0;
+  overflow:visible; transform:none; color:#edf5ff; cursor:pointer;
+  font:500 clamp(17px,1.34vw,22px)/1.45 var(--star-type);
+  letter-spacing:.12em; white-space:nowrap; user-select:none;
+  -webkit-tap-highlight-color:transparent; touch-action:manipulation;
+  transition-property:color,opacity;
+  animation:sky-open .76s cubic-bezier(.2,.8,.2,1) var(--wait,.28s) backwards;
+}
+#app .lobby-shell button::before, #app .lobby-shell button::after,
+#app .lobby-shell button .menu-action-arrow { display:none; }
+#app .lobby-shell .sky-name {
+  display:flex; align-items:center; justify-content:center;
+  padding-inline-start:.12em; position:relative;
+  text-shadow:0 1px 3px #010616, 0 0 7px #010616, 0 0 15px #03091e, 0 0 23px #020719;
+  transition:color .26s, text-shadow .26s;
+}
+#app .lobby-shell button .menu-action-copy, #app .lobby-shell button .menu-action-title {
+  display:block; font:inherit; color:inherit; padding:0; letter-spacing:inherit; white-space:inherit;
+  transition-property:color;
+}
+#app .lobby-shell #btn-battle {
+  --d:clamp(124px,min(14.4vw,20.6vh),210px);
+  --shine:var(--sky-amber); --wait:.12s; color:#ffe9bc;
+  font-size:clamp(23px,2.1vw,34px); letter-spacing:.2em;
+}
+#app .lobby-shell #btn-battle:disabled { color:#ced7e8; --shine:#aab7d0; cursor:default; }
+#app .lobby-shell #btn-battle:disabled .sky-gem { filter:saturate(0); opacity:.55; }
+#app .lobby-shell #btn-wiki { --shine:#dfceff; --wait:.34s; font-family:Georgia,serif; font-size:clamp(15px,1.15vw,20px); }
+#app .lobby-shell #btn-swap { --shine:#a9ebf5; --wait:.42s; }
+#app .lobby-shell #lobby-team-edit { --shine:#bdcaff; --wait:.48s; }
+#app .lobby-shell .mode-switch button {
+  --d:clamp(46px,min(4.6vw,7.2vh),68px); --wait:.56s; --shine:#cadafa;
+  font-size:clamp(14px,1.12vw,18px); color:#d1dff4; letter-spacing:.08em;
+}
+#app .lobby-shell .mode-switch button[aria-pressed="true"] { color:#ffe9ba; --shine:var(--sky-amber); }
+#app .lobby-shell .mode-switch button:not([aria-pressed="true"]) .sky-orbit { opacity:0; }
+#app .lobby-shell .mode-switch button:not([aria-pressed="true"]) .sky-rays { opacity:.78; }
+#app .lobby-shell #mode-online { --wait:.61s; }
+#app .lobby-shell #mode-developer { --wait:.66s; }
+#app .lobby-shell #lobby-settings {
+  --d:42px; --wait:.36s; position:relative; grid-area:settings; justify-self:end;
+  left:auto; top:auto; translate:none; margin:clamp(16px,3.6vh,40px) var(--edge) 0 0;
+  flex-direction:row; align-items:center; gap:6px; font-size:16px;
+}
+
+/* 星芒与连线分层。点亮的只有当前按键及其相邻星路。 */
+#app .lobby-shell .sky-gem {
+  display:grid; place-items:center; width:var(--d); height:var(--d);
+  position:relative; flex:none; color:var(--shine); pointer-events:none;
+  transition:scale .34s, color .34s;
+}
+#app .lobby-shell .sky-gem::before {
+  content:""; position:absolute; inset:-45%; border-radius:50%; pointer-events:none;
+  background:radial-gradient(circle, currentColor 0%, color-mix(in srgb,currentColor 29%,transparent) 17%, transparent 64%);
+  opacity:.51; mix-blend-mode:screen; transition:opacity .26s;
+}
+#app .lobby-shell .sky-gem svg {
+  width:100%; height:100%; fill:initial; stroke:none; stroke-width:1;
+  margin:0; overflow:visible; position:relative;
+}
+#app .lobby-shell .sky-rays {
+  filter:drop-shadow(0 0 3px color-mix(in srgb,currentColor 76%,transparent))
+    drop-shadow(0 0 9px color-mix(in srgb,currentColor 40%,transparent));
+}
+#app .lobby-shell .sky-face { fill:color-mix(in srgb,currentColor 68%,#7362a9); }
+#app .lobby-shell #btn-battle .sky-face { fill:#e7b161; }
+#app .lobby-shell .sky-orbit { transform-origin:0 0; animation:sky-turn 68s linear infinite; transition:opacity .32s; }
+#app .lobby-shell #btn-battle .sky-orbit { animation-direction:reverse; animation-duration:116s; }
+#app .lobby-shell button:hover:enabled .sky-gem {
+  scale:1.13; color:#ffe4b0;
+}
+#app .lobby-shell button:hover:enabled .sky-gem::before { opacity:.95; }
+#app .lobby-shell button:hover:enabled .sky-orbit { opacity:1; }
+#app .lobby-shell button:hover:enabled .sky-name { color:#ffe4b0; }
+#app .lobby-shell[data-keys] button:focus-visible .sky-name {
+  text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:5px; color:#ffe4b0;
+}
+#app .lobby-shell button:active:enabled .sky-gem { scale:.92; }
+.sky-map {
+  grid-area:map; position:absolute; inset:0; z-index:-1;
+  pointer-events:none; animation:sky-fade 1.4s .28s ease both;
+}
+.sky-map svg { position:absolute; inset:0; overflow:visible; width:100%; height:100%; }
+.sky-map .sky-link {
+  stroke:#b7d8ff; fill:none; stroke-width:.9; opacity:.43;
+  vector-effect:non-scaling-stroke; transition:opacity .32s, stroke .32s;
+  animation:sky-connect .64s var(--draw) cubic-bezier(.17,.64,.33,1) backwards;
+}
+.sky-map .sky-link.lit { stroke:#ffe0a4; opacity:.88; }
+.sky-map i {
+  position:absolute; translate:-50% -50%; width:4px; height:4px; border-radius:50%;
+  background:#f4faff; box-shadow:0 0 3px 1px #afceff,0 0 12px 3px #97baffb0;
+}
+@keyframes sky-open { from { opacity:0; scale:.78; } to { opacity:1; scale:1; } }
+@keyframes sky-connect { from { stroke-dasharray:1 1; stroke-dashoffset:1; } to { stroke-dasharray:1 1; stroke-dashoffset:0; } }
+@keyframes sky-turn { to { transform:rotate(360deg); } }
+@keyframes sky-fade { from { opacity:0; } to { opacity:1; } }
+
+/* 队伍与对手留在画面下缘。保留原生 AI 选择框。 */
+#app .lobby-shell .lobby-roster {
+  grid-area:roster; display:flex; align-items:center; flex-wrap:wrap;
+  gap:10px clamp(16px,3.5vw,64px); margin:0;
+  padding:16px 0 max(20px,4vh) var(--edge); animation:sky-fade 1.3s .32s ease both;
+}
+#app .lobby-shell .lobby-pet { min-width:0; max-width:13em; }
+#app .lobby-shell .lobby-pet-emoji { display:none; }
+#app .lobby-shell .lobby-pet strong {
+  font:500 14px/1.6 var(--star-type); letter-spacing:.1em; color:#d9e6ff;
+}
+#app .lobby-shell .lobby-pet:first-child strong { color:#ffe3ae; }
+#app .lobby-shell .lobby-pet div > span { color:#a4b4cb; font:12px/1.5 var(--label); letter-spacing:.035em; }
+#app .lobby-shell #lobby-ai {
+  grid-area:ai; justify-self:end; margin:0; padding:16px var(--edge) max(20px,4vh) 0;
+  animation:sky-fade 1.3s .32s ease both;
+}
+#app .lobby-shell .opponent-ai-field {
+  position:relative; display:flex; align-items:center; padding:0; margin:0;
+  color:#e3ecfb; background:none; box-shadow:none; border:none;
+}
+#app .lobby-shell .opponent-ai-field label {
+  --d:32px; --shine:#bbcfff;
+  position:absolute; left:0; pointer-events:none; z-index:1;
+  display:flex; gap:6px; align-items:center; font:400 13px/1.5 var(--label);
+}
+#app .lobby-shell .opponent-ai-field select {
+  border:0; background:transparent; color:#c5d4ed; padding:4px 20px 4px 92px;
+  font:400 13px/1.5 var(--label); width:auto; min-height:44px; cursor:pointer; appearance:none;
+}
+#app .lobby-shell .opponent-ai-field option { color:#e9edff; background:#101932; }
+#app .lobby-shell .opponent-ai-field::after {
+  content:""; position:absolute; right:4px; width:6px; height:6px; pointer-events:none;
+  border-right:1px solid; border-bottom:1px solid; rotate:45deg;
+}
+#app .lobby-shell .opponent-ai-field:is(:hover,:focus-within) select { color:#ffe7bb; }
+#app .lobby-shell .opponent-ai-field:is(:hover,:focus-within) .sky-gem { color:#ffe4b0; scale:1.13; }
+#app .lobby-shell:not(:has(.lobby-roster)) #lobby-ai { grid-column:1/-1; justify-self:center; padding-inline:0; }
+
+@media (max-width:900px) {
+  #app .lobby-shell .lobby-roster { gap:10px 18px; }
+  #app .lobby-shell .lobby-pet div > span { letter-spacing:0; font-size:11px; }
+  #app .lobby-shell #lobby-team-edit { font-size:15px; }
+}
+@media (max-width:690px) and (min-height:560px), (max-width:549px) {
+  #app .lobby-shell.screen.active {
+    --portrait-map:1; --floor:390px; grid-template-areas:"brand settings" "map map" "roster roster" "ai ai";
+    grid-template-rows:auto minmax(var(--floor),1fr) auto auto;
+  }
+  #app .lobby-shell .menu-topline { padding-top:12px; }
+  #app .lobby-shell .lobby-brand .roco-mark { width:42px; }
+  #app .lobby-shell .menu-brand-mini { font-size:11px; letter-spacing:.14em; }
+  #app .lobby-shell .lobby-version { display:none; }
+  #app .lobby-shell #lobby-settings { --d:34px; font-size:14px; margin-top:12px; }
+  #app .lobby-shell button { --d:clamp(48px,13.6vw,67px); gap:2px; font-size:clamp(13px,3.65vw,17px); letter-spacing:.045em; }
+  #app .lobby-shell #btn-wiki { font-size:14px; }
+  #app .lobby-shell #lobby-team-edit { font-size:clamp(12px,3.32vw,16px); }
+  #app .lobby-shell #btn-battle { --d:clamp(94px,min(28vw,16vh),130px); font-size:21px; letter-spacing:.14em; }
+  #app .lobby-shell #btn-battle:disabled { font-size:clamp(14px,4vw,19px); letter-spacing:.025em; }
+  #app .lobby-shell .mode-switch button { --d:43px; font-size:clamp(12px,3.2vw,15px); letter-spacing:.01em; }
+  #app .lobby-shell .mode-switch .sky-name svg { margin-left:3px; width:12px; height:12px; }
+  #app .lobby-shell .lobby-roster { justify-content:space-evenly; gap:10px; padding:14px 6px 0; }
+  #app .lobby-shell .lobby-pet { text-align:center; }
+  #app .lobby-shell .lobby-pet strong { font-size:13px; letter-spacing:0; }
+  #app .lobby-shell .lobby-pet div > span { font-size:11px; }
+  #app .lobby-shell #lobby-ai { padding:6px 0 max(5px,env(safe-area-inset-bottom)); justify-self:center; }
+  #app .lobby-shell .opponent-ai-field select { font-size:12px; }
+}
+@media (max-height:559px) and (max-width:549px) {
+  #app .lobby-shell.screen.active { --floor:330px; }
+  #app .lobby-shell .menu-topline { padding-top:4px; }
+  #app .lobby-shell #lobby-settings { margin-top:4px; }
+  #app .lobby-shell .lobby-roster { padding-top:4px; }
+}
+@media (max-height:570px) and (min-width:691px), (max-height:559px) and (min-width:550px) {
+  #app .lobby-shell.screen.active { --floor:246px; }
+  #app .lobby-shell .menu-topline { padding-top:3px; }
+  #app .lobby-shell #lobby-settings { margin-top:3px; --d:30px; font-size:14px; }
+  #app .lobby-shell button { --d:48px; font-size:15px; }
+  #app .lobby-shell #btn-battle { --d:94px; font-size:19px; }
+  #app .lobby-shell #btn-battle:disabled { font-size:16px; letter-spacing:.04em; }
+  #app .lobby-shell .mode-switch button { --d:38px; font-size:13px; }
+  #app .lobby-shell .lobby-roster, #app .lobby-shell #lobby-ai { padding-block:4px; }
+  #app .lobby-shell .lobby-pet div > span { display:none; }
+}
+@media (max-height:559px) and (min-width:550px) and (max-width:735px), (max-height:354px) and (min-width:550px) {
+  #app .lobby-shell.screen.active { --floor:216px; --edge:12px; }
+  #app .lobby-shell .menu-topline { padding-top:0; }
+  #app .lobby-shell .lobby-brand .roco-mark { width:37px; }
+  #app .lobby-shell .lobby-version { display:none; }
+  #app .lobby-shell .menu-brand-mini { font-size:11px; }
+  #app .lobby-shell #lobby-settings { margin-top:0; }
+  #app .lobby-shell button { --d:38px; gap:0; font-size:13px; }
+  #app .lobby-shell #btn-battle { --d:65px; font-size:17px; }
+  #app .lobby-shell :is(#lobby-team-edit,#btn-wiki) { font-size:13px; }
+  #app .lobby-shell .mode-switch button { --d:31px; font-size:12px; }
+  #app .lobby-shell .lobby-roster { gap:9px; }
+  #app .lobby-shell .lobby-pet strong { font-size:12px; letter-spacing:.025em; }
+}
+
+/* 对战和资料页降低星空亮度，信息与操作位置沿用两列布局。 */
+:root {
+  --constellation-line:color-mix(in srgb,var(--gold) 29%,transparent);
+  --sky-panel:color-mix(in srgb,var(--surface) 88%,transparent);
+}
+.screen:not(.lobby-shell) .screen-title { color:var(--gold); letter-spacing:.09em; }
+.screen .team-lineup .team-lineup-pet, .screen .pet-workspace-detail,
+.screen .settings-panel, .screen .wiki-article { background:var(--sky-panel); }
+.screen:not(.lobby-shell) .btn-primary:enabled {
+  background:linear-gradient(112deg,var(--action),color-mix(in srgb,var(--action) 86%,#fffbeb)),var(--action);
+}
+.screen .pet-card.selected { border-color:var(--gold); box-shadow:none; }
+.screen .team-lineup .team-lineup-slot, .skill-swap-item.equipped .skill-swap-name { color:var(--gold); }
+.battle-top { border-bottom-color:var(--constellation-line); }
+.battle-top .turn-indicator {
+  display:flex; align-items:center; gap:10px; letter-spacing:.08em;
+}
+.battle-top .turn-indicator::before, .battle-top .turn-indicator::after {
+  content:""; height:11px; width:11px; background:currentColor;
+  clip-path:polygon(50% 0,60% 38%,100% 50%,60% 62%,50% 100%,40% 62%,0 50%,40% 38%);
+}
+.battle-top .w-item, .battle-top .w-item.w-empty { border-radius:99px; background:var(--sky-panel); }
+.battle-arena .battle-side { --aura:var(--accent); }
+.battle-arena .enemy-side { --aura:var(--hp-red); }
+.battle-arena .pet-info-card .battle-bloodline-chip { background:var(--ui-gold-soft); }
+.battle-arena .battle-side .pet-info-card {
+  background:linear-gradient(124deg, color-mix(in srgb,var(--aura) 6%,transparent),transparent 50%),var(--sky-panel);
+  border-top-color:color-mix(in srgb,var(--aura) 49%,transparent);
+}
+.battle-arena .battle-side .pet-sprite { isolation:isolate; background:none; }
+@media (min-width:761px), (min-height:725px) {
+  .battle-arena .battle-side .pet-sprite::before, .battle-arena .battle-side .pet-sprite::after {
+    content:""; position:absolute; pointer-events:none; z-index:-1; inset:1%; aspect-ratio:1;
+    margin:auto; width:91%; height:auto; border-radius:50%;
+    background:radial-gradient(closest-side,color-mix(in srgb,var(--aura) 23%,transparent),transparent);
+    border:1px solid color-mix(in srgb,var(--aura) 29%,transparent);
+    box-shadow:0 0 0 5px color-mix(in srgb,var(--aura) 4%,transparent);
+    filter:none; animation:none; transform:none;
+  }
+  .battle-arena .battle-side .pet-sprite::after {
+    rotate:-26deg; scale:1.35 .32; background:none; box-shadow:none;
+    border-color:color-mix(in srgb,var(--aura) 45%,transparent); border-left-color:transparent;
+  }
+}
+.battle-actions .skill-card .skill-btn { background:var(--sky-panel); }
+.battle-actions .skill-card .skill-btn:enabled:is(:focus-visible,:hover) {
+  background:var(--surface2); border-color:var(--gold);
+}
+.battle-actions .skill-card .skill-slot-label {
+  clip-path:polygon(50% 0,94% 23%,94% 77%,50% 100%,6% 77%,6% 23%);
+  background:var(--action); color:var(--action-text); border-radius:0;
+}
+.battle-actions .skill-pp-info { color:var(--gold); }
+.battle-log .log-tab.active { background:var(--ui-gold-soft); }
+.battle-workspace .battle-log .battle-messages {
+  padding:9px 12px; line-height:1.6; background:var(--sky-panel);
+  border:1px solid var(--soft-line);
+}
+.battle-log .msg { padding:3px 0; }
+@media (min-width:980px) {
+  .battle-workspace { grid-template-columns:minmax(0,1fr) minmax(290px,34%); }
+}

@@ -122,16 +122,16 @@ body:has(.team-lineup) .screen-header { padding-right:48px; }
   .battle-arena { grid-template-rows:minmax(max-content,1fr) minmax(34px,auto) auto auto; }
   .battle-arena .battle-action-cue { align-self:center; }
   .battle-actions .skill-card .skill-btn { min-height:clamp(86px,12.4svh,120px); }
-  :root[data-preview="gold"] .battle-arena .battle-row { grid-template-rows:minmax(96px,1fr) auto; }
+  :root:is([data-preview="gold"],[data-preview="stars"]) .battle-arena .battle-row { grid-template-rows:minmax(96px,1fr) auto; }
   :root[data-preview="ink"] .battle-arena .battle-row { grid-template-rows:auto minmax(108px,1fr); }
-  :root:is([data-preview="gold"],[data-preview="ink"]) .battle-arena .battle-side {
+  :root:is([data-preview="gold"],[data-preview="ink"],[data-preview="stars"]) .battle-arena .battle-side {
     grid-row:span 2; display:grid; grid-template-rows:subgrid; grid-template-columns:1fr;
   }
-  :root:is([data-preview="gold"],[data-preview="ink"]) .battle-arena .battle-side .pet-sprite {
+  :root:is([data-preview="gold"],[data-preview="ink"],[data-preview="stars"]) .battle-arena .battle-side .pet-sprite {
     place-self:center; margin:0; width:clamp(68px,10svh,116px); height:clamp(68px,10svh,116px);
     max-height:none; font-size:clamp(40px,6.2svh,68px);
   }
-  :root:is([data-preview="gold"],[data-preview="ink"]) .battle-arena .battle-side .pet-info-card {
+  :root:is([data-preview="gold"],[data-preview="ink"],[data-preview="stars"]) .battle-arena .battle-side .pet-info-card {
     display:flex; flex-direction:column; justify-content:center; padding-block:clamp(12px,2svh,24px); gap:2px;
   }
   :root[data-preview="ink"] .battle-arena .battle-side .pet-info-card { grid-row:1; }

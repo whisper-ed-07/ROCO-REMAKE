@@ -11,11 +11,29 @@
   --gold:#865821; --accent:#186955;
 }
 html .intro-screen { background:var(--backdrop); }
-.lobby-shell .menu-topline { border-bottom:1px solid var(--rule); }
+.lobby-shell .menu-topline { position:relative; border-bottom:1px solid var(--rule); }
+.lobby-shell .menu-topline::after {
+  content:""; position:absolute; bottom:-3px; left:50%; width:5px; height:5px;
+  background:var(--gold); rotate:45deg; box-shadow:0 0 0 5px var(--bg);
+}
 .lobby-shell .menu-brand-mini, .lobby-shell .lobby-title { color:var(--gold); }
 .lobby-shell .lobby-title { letter-spacing:.13em; font-size:clamp(23px,2.4vw,31px); }
 .lobby-shell .lobby-settings, .lobby-shell .lobby-edit-team { background:transparent; }
-.lobby-shell .lobby-battle { border-color:var(--soft-line); padding:clamp(16px,2.6vw,34px); }
+.lobby-shell .lobby-battle {
+  border-color:var(--soft-line); padding:clamp(16px,2.6vw,34px);
+  background:linear-gradient(128deg,color-mix(in srgb,var(--gold) 4%,transparent),transparent 60%),var(--surface);
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center;
+}
+.lobby-shell .lobby-battle > * { grid-column:1/-1; }
+.lobby-shell .lobby-battle h2 { grid-column:1; grid-row:2; margin:0 0 15px; }
+.lobby-shell .lobby-edit-team {
+  grid-column:2; grid-row:2; color:var(--gold); font-size:13px; border:0; margin:0 0 15px; padding:0;
+}
+.lobby-shell .lobby-edit-team:hover { text-decoration:underline; text-underline-offset:5px; }
+.lobby-shell .lobby-battle #btn-battle:enabled {
+  background:linear-gradient(105deg,var(--action),color-mix(in srgb,var(--action) 85%,#fffae1)),var(--action);
+}
+:root[data-theme="light"] .lobby-shell .lobby-battle #btn-battle:enabled { background:var(--action); }
 .lobby-shell .mode-switch {
   padding:0; gap:clamp(8px,2vw,28px); background:none; border:none; border-radius:0;
   border-bottom:1px solid var(--border); margin-bottom:24px; width:100%;
@@ -23,15 +41,35 @@ html .intro-screen { background:var(--backdrop); }
 .lobby-shell .mode-switch button { background:none; border:0; border-radius:0; padding:0 0 12px; }
 .lobby-shell .mode-switch button[aria-pressed="true"] { color:var(--gold); box-shadow:0 2px var(--gold); }
 .lobby-shell .lobby-pet-emoji { background:var(--ui-gold-soft); border-radius:50%; }
-.lobby-shell .lobby-pet:first-child div > span { color:var(--gold); }
+.lobby-shell .lobby-pet:first-child .lobby-pet-emoji { outline:1px solid var(--rule); outline-offset:2px; }
+.lobby-shell .lobby-roster .lobby-pet:first-child div > span { color:var(--gold); }
 .lobby-shell #lobby-ai { border-top:1px solid var(--border); padding-top:12px; }
 .lobby-shell .lobby-library.menu-buttons { padding:16px 0; border:none; background:none; gap:0; }
-.lobby-shell .lobby-library h2 { color:var(--text2); font-size:14px; font-weight:500; }
+.lobby-shell .lobby-library h2 {
+  display:flex; align-items:center; gap:18px; color:var(--text2); font-size:14px; font-weight:500;
+}
+.lobby-shell .lobby-library h2::after { content:""; height:1px; background:var(--border); flex:1; }
 .lobby-shell .lobby-library .btn {
   background:none; min-height:70px; padding-inline:0 6px; border:0; border-bottom:1px solid var(--border); border-radius:0;
+  gap:16px; justify-content:flex-start;
 }
-.lobby-shell .lobby-library .btn:hover { color:var(--gold); background:none; }
+.lobby-shell .lobby-library .btn:hover { color:var(--gold); background:linear-gradient(90deg,transparent,var(--ui-gold-soft)); }
 .lobby-shell .lobby-library .menu-action-title { font-size:18px; }
+.lobby-shell .lobby-library .menu-action-arrow { margin-inline-start:auto; transition:translate .24s; }
+.lobby-shell .lobby-library .btn:hover .menu-action-arrow { translate:3px 0; }
+.lobby-shell .lobby-library #btn-pets {
+  --sign:url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg' stroke='black' fill='none' stroke-width='1.5'%3E%3Cellipse cx='4' cy='10' rx='2' ry='2.6'/%3E%3Cellipse cx='9.2' cy='5.7' rx='2' ry='2.8'/%3E%3Cellipse cx='14.9' cy='5.7' rx='2' ry='2.8'/%3E%3Cellipse cx='20' cy='10' rx='2' ry='2.6'/%3E%3Cpath d='M5 17Q5 15 9 12Q12 9 15 12Q19 15 19 17Q19 21.6 14 20Q12 19.3 10 20Q5 21.6 5 17Z'/%3E%3C/svg%3E");
+}
+.lobby-shell .lobby-library #btn-swap {
+  --sign:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='black' fill='none' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M2 5h4m5 0h11M2 12h11m5 0h4M2 19h6m5 0h9'/%3E%3Ccircle cx='8.5' cy='5' r='2.3'/%3E%3Ccircle cx='15.5' cy='12' r='2.3'/%3E%3Ccircle cx='10.5' cy='19' r='2.3'/%3E%3C/svg%3E");
+}
+.lobby-shell .lobby-library #btn-wiki {
+  --sign:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='black' fill='none' stroke-width='1.5' stroke-linejoin='round'%3E%3Cpath d='M2 4Q7 3 12 6Q17 3 22 4V19Q17 18 12 21Q7 18 2 19ZM12 6V21M5 8L9 9M5 12L9 13M15 9L19 8M15 13L19 12'/%3E%3C/svg%3E");
+}
+.lobby-shell .lobby-library.menu-buttons .btn::before {
+  content:""; position:static; display:block; flex:none; width:22px; height:22px;
+  mask:var(--sign) center/contain no-repeat; background:var(--gold); opacity:.93; transform:none;
+}
 .battle-top { border-color:var(--rule); }
 .battle-top .turn-indicator { display:flex; gap:10px; align-items:center; letter-spacing:.09em; }
 .battle-top .turn-indicator::before, .battle-top .turn-indicator::after {
@@ -72,10 +110,6 @@ html .intro-screen { background:var(--backdrop); }
 }
 @media (min-width:900px) {
   .lobby-shell.screen.active { grid-template-columns:minmax(0,1.9fr) minmax(255px,1fr); gap:24px 6%; }
-  .lobby-shell .lobby-battle { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; }
-  .lobby-shell .lobby-battle > * { grid-column:1/-1; }
-  .lobby-shell .lobby-battle h2 { grid-column:1; grid-row:2; margin:0 0 15px; }
-  .lobby-shell .lobby-edit-team { grid-column:2; grid-row:2; color:var(--gold); font-size:13px; border:0; margin:0 0 15px; padding:0; }
   .lobby-shell .lobby-empty-team { margin:5px 0 22px; }
   .lobby-shell .lobby-roster { margin-bottom:26px; gap:22px; }
   .lobby-shell .lobby-library.menu-buttons { margin-top:14px; }
@@ -85,11 +119,32 @@ html .intro-screen { background:var(--backdrop); }
   .battle-arena .battle-side .pet-sprite { margin:10px 0 9px; }
 }
 @media (max-width:760px) {
-  .lobby-shell .mode-switch { gap:6px; margin-bottom:15px; }
-  .lobby-shell .lobby-library.menu-buttons { padding:4px 2px; }
-  .lobby-shell .lobby-library h2 { margin:0; }
-  .lobby-shell .lobby-library .btn { min-height:50px; }
-  .lobby-shell .lobby-library .menu-action-title { font-size:15px; }
+  .lobby-shell .mode-switch { gap:6px; margin-bottom:4px; }
+  .lobby-shell .lobby-battle h2, .lobby-shell .lobby-edit-team { margin-bottom:9px; }
+  .lobby-shell .lobby-library.menu-buttons {
+    display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px 0;
+    padding:8px 0 0;
+  }
+  .lobby-shell .lobby-library h2 { grid-column:1/-1; margin:0; }
+  .lobby-shell .lobby-library.menu-buttons .btn {
+    min-height:70px; flex-direction:column; padding:9px 0; gap:8px; justify-content:center; border:0;
+  }
+  .lobby-shell .lobby-library .btn:not(:last-child) { box-shadow:1px 0 var(--soft-line); }
+  .lobby-shell .lobby-library .menu-action-arrow { display:none; }
+  .lobby-shell .lobby-library .menu-action-title { font-size:14px; }
+  .lobby-shell #lobby-ai .opponent-ai-field select { flex:1; }
   .battle-actions .skill-slot-label { font-size:16px; }
   .battle-arena .battle-side .pet-sprite { width:37px; font-size:25px; }
+}
+@media (max-width:760px) and (max-height:730px) {
+  .lobby-shell.screen.active { gap:10px; padding-block:8px; }
+  .lobby-shell .menu-topline { grid-area:1/1; padding-bottom:7px; min-height:52px; }
+  .lobby-shell .lobby-version, .lobby-shell .lobby-title { display:none; }
+  .lobby-shell .lobby-heading { grid-area:1/1; justify-self:end; align-self:start; z-index:1; }
+  .lobby-shell .lobby-edit-team { font-size:12px; }
+  .lobby-shell .lobby-battle { padding:10px 13px 13px; }
+  .lobby-shell .lobby-roster { margin-bottom:14px; }
+  .lobby-shell #lobby-ai { padding-top:1px; }
+  .lobby-shell .lobby-battle .menu-buttons .btn-primary { min-height:49px; margin-top:10px; }
+  .lobby-shell .lobby-library.menu-buttons { padding:0; gap:4px 0; }
 }

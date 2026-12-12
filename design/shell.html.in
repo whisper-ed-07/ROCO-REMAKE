@@ -46,10 +46,16 @@
   iframe { display:block; height:100%; width:100%; border:0; box-shadow:0 0 0 1px var(--border); }
   iframe[aria-busy="true"] { opacity:0; }
   #notice { position:absolute; color:var(--muted); pointer-events:none; }
-  @media (max-width:1000px) {
+  @media (max-width:1100px) {
     header { justify-content:center; gap:6px; padding:6px 8px; }
     strong { display:none; }
     .tools { gap:5px; }
+  }
+  @media (min-width:731px) and (max-width:940px) {
+    .skin { gap:4px; padding-inline:7px; }
+    .tools { gap:4px; }
+    .tools select { padding-inline:5px; }
+    #width { display:none; }
   }
   @media (max-width:730px) {
     .group { gap:6px; width:100%; }
@@ -67,6 +73,10 @@
     #reset { width:44px; justify-content:center; }
     label { font-size:12px; gap:4px; min-height:36px; }
   }
+  @media (max-width:385px) {
+    [role="group"] .skin { gap:3px; padding-inline:0; }
+    [role="group"] .skin::before { width:6px; height:6px; }
+  }
   @media (pointer:coarse) { button,select,label { min-height:44px; } }
 </style>
 </head>
@@ -79,6 +89,7 @@
       <button class="skin" data-skin="gold" style="--dot:#d9b376" aria-pressed="true">素金</button>
       <button class="skin" data-skin="jade" style="--dot:#54ad9c">青岚</button>
       <button class="skin" data-skin="ink" style="--dot:#8e9de4">墨蓝</button>
+      <button class="skin" data-skin="stars" style="--dot:#e1ccff">星空</button>
     </div>
     <button id="fold" aria-expanded="true" aria-label="收起场景工具" aria-controls="tools"></button>
   </div>
@@ -134,6 +145,7 @@
   const [initialSkin, initialScene, initialTone] = location.hash.slice(1).split('/');
   let skin = buttons.some(b => b.dataset.skin === initialSkin) ? initialSkin : 'gold';
   if ([...scene.options].some(o => o.value === initialScene)) scene.value = initialScene;
+  else if (skin === 'stars') scene.value = 'intro';
   if (['light','dark'].includes(initialTone)) tone.value = initialTone;
   let frame, ready = false;
   function fit() {

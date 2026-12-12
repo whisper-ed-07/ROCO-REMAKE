@@ -1,13 +1,21 @@
-// 仅在主题对照页内、正式的 init() 之前安装。所有示例使用游戏原有的出招与结算。
+// 在预览的 init() 之前安装。所有示例使用游戏原有的出招与结算。
 (() => {
-  const send = (type, values = {}) => parent.postMessage({ rrPreview: type, ...values }, '*');
   const root = document.documentElement;
+  // 双击可断网运行，字体只使用本机及现有的后备字族。
+  for (const font of [...FONT_OPTIONS_CN, ...FONT_OPTIONS_EN]) delete font.url;
+  // 窄屏展开日志时，让玩家直接看到刚刚展开的内容。
+  document.addEventListener('click', event => {
+    if (root.dataset.preview === 'original' || !event.target.closest('#battle-log-toggle')) return;
+    const panel = document.getElementById('battle-log-panel');
+    if (panel?.classList.contains('log-expanded')) panel.scrollIntoView({ block: 'nearest' });
+  });
+
+  // 独立星空入口直接进入游戏自己的启动流程，保留计时和正常配队。
+  if (root.hasAttribute('data-immersive')) return;
+  const send = (type, values = {}) => parent.postMessage({ rrPreview: type, ...values }, '*');
   const nativeTimer = startTurnTimer;
   let timed = false;
   let started = false;
-
-  // 双击可断网运行，字体只使用本机及现有的后备字族。
-  for (const font of [...FONT_OPTIONS_CN, ...FONT_OPTIONS_EN]) delete font.url;
   startTurnTimer = () => {
     if (timed) nativeTimer();
     else stopTurnTimer();
@@ -82,17 +90,10 @@
     }
   }
 
-  // 窄屏展开日志时，让玩家直接看到刚刚展开的内容。
-  document.addEventListener('click', event => {
-    if (root.dataset.preview === 'original' || !event.target.closest('#battle-log-toggle')) return;
-    const panel = document.getElementById('battle-log-panel');
-    if (panel?.classList.contains('log-expanded')) panel.scrollIntoView({ block: 'nearest' });
-  });
-
   addEventListener('message', event => {
     const msg = event.data;
     if (event.source !== parent || msg?.rrPreview !== 'apply') return;
-    if (!['original', 'gold', 'jade', 'ink'].includes(msg.skin) || !['dark', 'light'].includes(msg.tone)) return;
+    if (!['original', 'gold', 'jade', 'ink', 'stars'].includes(msg.skin) || !['dark', 'light'].includes(msg.tone)) return;
     apply(msg);
     if (!started) {
       started = true;
