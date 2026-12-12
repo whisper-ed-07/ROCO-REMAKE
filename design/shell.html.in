@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; frame-src 'self' about:; form-action 'none'; base-uri 'none'">
+<title>ROCO REMAKE · 主题对照</title>
+<style>
+  * { box-sizing: border-box; }
+  :root {
+    color-scheme: dark; --surface:#17191e; --ink:#f1f1f3; --muted:#c1c3cb; --border:#363941;
+    --tint:#30343d; --sub:#101115; --mark:#8fbfff; --edge:#0e0f13;
+  }
+  :root[data-tone="light"] {
+    color-scheme: light; --surface:#fff; --ink:#1e262a; --muted:#46555a; --border:#d9dfe0;
+    --tint:#e9eeee; --sub:#f5f7f7; --mark:#1d609c; --edge:#e4e8e8;
+  }
+  body { display:flex; flex-direction:column; margin:0; height:100vh; height:100dvh; color:var(--ink);
+    background:var(--edge); font:13px/1.4 "Segoe UI","Microsoft YaHei",sans-serif; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:12px;
+    flex-wrap:wrap; padding:9px clamp(12px,2vw,32px); border-bottom:1px solid var(--border);
+    background:var(--surface); }
+  .group, .tools, label, [role="group"] { display:flex; align-items:center; }
+  .group { gap:22px; }
+  .tools { gap:8px; flex-wrap:wrap; }
+  strong { white-space:nowrap; font-size:13px; font-weight:600; letter-spacing:.04em; }
+  [role="group"] { padding:3px; border-radius:10px; gap:2px; background:var(--sub); }
+  label { gap:6px; color:var(--muted); margin:0 4px; cursor:pointer; }
+  input { margin:0; accent-color:var(--ink); }
+  button,select { background:transparent; cursor:pointer; color:var(--muted); font:inherit;
+    border:1px solid var(--border); padding:0 9px; min-height:34px; border-radius:7px; }
+  select { background:var(--surface); max-width:100%; }
+  button:focus-visible,select:focus-visible,input:focus-visible { outline:2px solid var(--mark); outline-offset:2px; }
+  .skin { display:flex; gap:7px; justify-content:center; align-items:center; white-space:nowrap;
+    border-color:transparent; padding:0 13px; }
+  .skin::before { content:""; height:9px; width:9px; flex:none; background:var(--dot); border-radius:50%;
+    box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 14%,transparent); }
+  .skin[aria-pressed="true"], button:hover { background:var(--tint); color:var(--ink); }
+  .skin[aria-pressed="true"] { font-weight:600; border-color:var(--border); }
+  #reset { display:flex; gap:6px; align-items:center; }
+  #fold { display:none; }
+  #fold::after { content:""; width:8px; height:8px; border-bottom:1.5px solid; border-right:1.5px solid; transform:translateY(2px) rotate(225deg); }
+  #fold[aria-expanded="false"]::after { transform:translateY(-2px) rotate(45deg); }
+  #reset svg { width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; }
+  main { min-height:0; flex:1; display:grid; place-items:center; position:relative; }
+  iframe { display:block; height:100%; width:100%; border:0; box-shadow:0 0 0 1px var(--border); }
+  iframe[aria-busy="true"] { opacity:0; }
+  #notice { position:absolute; color:var(--muted); pointer-events:none; }
+  @media (max-width:1000px) {
+    header { justify-content:center; gap:6px; padding:6px 8px; }
+    strong { display:none; }
+    .tools { gap:5px; }
+  }
+  @media (max-width:730px) {
+    .group { gap:6px; width:100%; }
+    [role="group"] { flex:1; }
+    #fold { flex:0 0 44px; display:grid; place-items:center; }
+    header:has(#fold[aria-expanded="false"]) { padding-block:1px; }
+    header:has(#fold[aria-expanded="false"]) #tools { display:none; }
+    .skin { flex:1; padding:0 3px; gap:6px; }
+    .tools { width:100%; display:grid; grid-template-columns:1fr 1fr auto auto; gap:5px; }
+    #width { display:none; }
+    .tools>* { min-width:0; margin:0; }
+    button,select { padding:0 4px; font-size:12px; min-height:36px; }
+    #reset svg { width:13px; }
+    #reset span { display:none; }
+    #reset { width:44px; justify-content:center; }
+    label { font-size:12px; gap:4px; min-height:36px; }
+  }
+  @media (pointer:coarse) { button,select,label { min-height:44px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="group">
+    <strong title="本页使用独立示例，重置后不会保存">主题预览</strong>
+    <div role="group" aria-label="主题">
+      <button class="skin" data-skin="original" style="--dot:#7f94af">原版</button>
+      <button class="skin" data-skin="gold" style="--dot:#d9b376" aria-pressed="true">素金</button>
+      <button class="skin" data-skin="jade" style="--dot:#54ad9c">青岚</button>
+      <button class="skin" data-skin="ink" style="--dot:#8e9de4">墨蓝</button>
+    </div>
+    <button id="fold" aria-expanded="true" aria-label="收起场景工具" aria-controls="tools"></button>
+  </div>
+  <div id="tools" class="tools">
+    <select id="scene" aria-label="载入示例场景，会重置预览进度" title="切换场景会重置本页的试玩数据">
+      <optgroup label="对战">
+        <option value="battle">第 2 回合</option>
+        <option value="opening">开场</option>
+        <option value="skill">技能详情</option>
+        <option value="switch">换宠</option>
+        <option value="developer">开发者日志</option>
+        <option value="result">战斗结果</option>
+      </optgroup>
+      <optgroup label="出战准备">
+        <option value="intro">前置画面</option>
+        <option value="empty">未选队大厅</option>
+        <option value="menu">已选队大厅</option>
+        <option value="team">出战顺序</option>
+        <option value="opponent">选择对手</option>
+      </optgroup>
+      <optgroup label="资料">
+        <option value="pets">宠物管理</option>
+        <option value="skillswap">调整配招</option>
+        <option value="wiki">RRWIKI</option>
+        <option value="settings">设置</option>
+      </optgroup>
+    </select>
+    <select id="tone" aria-label="明暗">
+      <option value="auto">主题推荐</option>
+      <option value="light">亮色</option>
+      <option value="dark">暗色</option>
+    </select>
+    <select id="width" aria-label="画面宽度">
+      <option value="0">自适应</option>
+      <option value="1024">1024 px</option>
+      <option value="768">768 px</option>
+      <option value="390">390 px</option>
+      <option value="320">320 px</option>
+    </select>
+    <label title="开启后按正常规则进行选招倒计时"><input type="checkbox" id="clock">回合计时</label>
+    <button id="reset" title="重置当前场景，不影响正式存档" aria-label="重置当前场景">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2v4h4M2 6a6 6 0 1 1 .2 4"/></svg><span>重置</span>
+    </button>
+  </div>
+</header>
+<main id="stage"><span id="notice" role="status"></span></main>
+<script type="application/json" id="game"><!-- GAME_SOURCE --></script>
+<script>
+  const byId = id => document.getElementById(id);
+  const source = JSON.parse(byId('game').textContent);
+  const buttons = [...document.querySelectorAll('.skin')];
+  const scene = byId('scene'), tone = byId('tone'), width = byId('width'), clock = byId('clock');
+  const [initialSkin, initialScene, initialTone] = location.hash.slice(1).split('/');
+  let skin = buttons.some(b => b.dataset.skin === initialSkin) ? initialSkin : 'gold';
+  if ([...scene.options].some(o => o.value === initialScene)) scene.value = initialScene;
+  if (['light','dark'].includes(initialTone)) tone.value = initialTone;
+  let frame, ready = false;
+  function fit() {
+    frame.style.width = width.value === '0' || matchMedia('(max-width:730px)').matches
+      ? '100%' : 'min(100%,' + width.value + 'px)';
+  }
+  function apply() {
+    const appearance = tone.value === 'auto' ? (skin === 'jade' ? 'light' : 'dark') : tone.value;
+    for (const button of buttons) button.setAttribute('aria-pressed', button.dataset.skin === skin);
+    document.documentElement.dataset.tone = appearance;
+    if (ready) frame.contentWindow.postMessage({
+      rrPreview:'apply', skin, tone:appearance, clock:clock.checked, scene:scene.value
+    }, '*');
+  }
+  function reset() {
+    ready = false;
+    byId('notice').textContent = '正在载入…';
+    frame?.remove();
+    frame = document.createElement('iframe');
+    frame.title = 'ROCO REMAKE · 独立试玩，重置后不保留进度';
+    frame.setAttribute('sandbox','allow-scripts');
+    frame.setAttribute('aria-busy','true');
+    frame.srcdoc = source;
+    byId('stage').appendChild(frame);
+    fit();
+    apply();
+  }
+  addEventListener('message', e => {
+    if (e.source !== frame.contentWindow) return;
+    if (e.data?.rrPreview === 'ready') {
+      ready = true;
+      apply();
+    } else if (e.data?.rrPreview === 'shown') {
+      frame.setAttribute('aria-busy','false');
+      byId('notice').textContent = '';
+    } else if (e.data?.rrPreview === 'tone' && ready && e.data.tone !== document.documentElement.dataset.tone) {
+      document.documentElement.dataset.tone = tone.value = e.data.tone;
+    } else if (e.data?.rrPreview === 'error') {
+      byId('notice').textContent = '场景载入异常，请重置';
+    }
+  });
+  for (const b of buttons) b.onclick = () => { skin = b.dataset.skin; apply(); };
+  tone.onchange = clock.onchange = apply;
+  scene.onchange = byId('reset').onclick = reset;
+  byId('fold').onclick = event => {
+    const button = event.currentTarget;
+    const expand = button.getAttribute('aria-expanded') !== 'true';
+    button.setAttribute('aria-expanded', expand);
+    button.setAttribute('aria-label', expand ? '收起场景工具' : '展开场景工具');
+  };
+  width.onchange = fit;
+  addEventListener('resize',fit);
+  reset();
+</script>
+</body>
+</html>

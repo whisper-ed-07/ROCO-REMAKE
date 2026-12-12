@@ -1,0 +1,111 @@
+/* 青岚 · 资料导航和出战区分列。宽屏把两只宠物排成上下两行。 */
+:root {
+  --bg:#102124; --surface:#172e31; --surface2:#224044; --text:#e5f6f0; --text2:#acccc5;
+  --gold:#94e3cc; --accent:#71ddc2; --action:#70dec2; --action-text:#07342b;
+  --radius:18px; --corner:12px;
+  --wash:color-mix(in srgb,var(--accent) 8%,var(--bg));
+  --backdrop:radial-gradient(ellipse at 8% 8%,var(--wash),transparent 64%),var(--bg);
+}
+:root[data-theme="light"] {
+  --bg:#eff5f3; --surface:#fff; --surface2:#e5f1ed; --text:#142f30; --text2:#405e5b; --hp-red:#a82f35;
+  --gold:#0b685b; --accent:#08715e; --action:#086c5b; --action-text:#fff;
+}
+html .intro-screen { background:var(--backdrop); }
+.lobby-shell .lobby-title, .lobby-shell .menu-brand-mini, .screen .screen-title,
+.screen .pet-info-name, .screen .skill-btn-name { font-family:var(--label); }
+.lobby-shell .menu-brand-mini { letter-spacing:.1em; font-weight:700; color:var(--text); }
+.lobby-shell .lobby-settings { background:transparent; }
+.lobby-shell .lobby-battle { border:1px solid var(--soft-line); box-shadow:var(--shadow); padding:clamp(18px,2.7vw,36px); }
+.lobby-shell .mode-switch { display:flex; padding:4px; border:0; background:var(--bg); margin-bottom:24px; }
+.lobby-shell .mode-switch button { flex:1 0 auto; }
+.lobby-shell .mode-switch button[aria-pressed="true"] { border-color:transparent; background:var(--surface); box-shadow:0 2px 6px #052e2512; }
+.lobby-shell .lobby-pet-emoji { background:var(--surface2); border-radius:15px; width:50px; height:50px; }
+.lobby-shell .lobby-library.menu-buttons { background:none; border:0; padding-inline:0; gap:4px; }
+.lobby-shell .lobby-library h2 { color:var(--text2); font-size:13px; letter-spacing:.08em; font-weight:500; }
+.lobby-shell .lobby-library .btn { border:0; background:none; padding-left:0; }
+.lobby-shell .lobby-library .btn:hover { background:transparent; }
+.lobby-shell .lobby-library .btn:hover .menu-action-arrow { transform:translateX(3px); }
+.lobby-shell .lobby-edit-team { color:var(--accent); border:0; padding:0; font-size:13px; }
+.lobby-shell #lobby-ai { padding-top:9px; border-top:1px solid var(--soft-line); margin-bottom:8px; }
+.screen .pet-workspace-pet, .screen .pet-workspace-detail, .screen .pet-card,
+.screen .settings-preview, .screen .settings-panel, .screen .wiki-article { border-color:var(--soft-line); }
+.screen .pet-workspace-pet[aria-pressed="true"], .screen .pet-card.selected { border-color:var(--accent); }
+.battle-top { border:0; padding-bottom:1px; }
+.battle-top .battle-weather { background:var(--surface); border-radius:40px; gap:0; padding:2px; }
+.battle-top .w-item.w-empty { border:0; border-radius:32px; }
+.battle-top .flee-btn { background:var(--surface); border-color:transparent; }
+.battle-arena .battle-side {
+  background:var(--surface); padding:clamp(10px,1.3vw,20px); border-radius:var(--radius);
+  border:1px solid var(--soft-line); gap:0;
+}
+.battle-arena .battle-side:has(.battle-acting) { border-color:var(--acting-color); }
+.battle-arena .battle-side .pet-info-card, .battle-arena .battle-side .pet-info-card.battle-acting {
+  padding:0; border:none; border-left:0 !important; box-shadow:none; background:none;
+}
+.battle-arena .battle-side .pet-sprite { background:var(--surface2); border-radius:50%; box-shadow:none; }
+.battle-arena .battle-side .pet-sprite::after { display:none; }
+.battle-arena .enemy-side .pet-sprite { background:color-mix(in srgb,var(--hp-red) 9%,transparent); }
+.battle-arena .battle-bloodline-chip { padding:3px 8px; }
+.battle-arena .hp-bar-outer { height:9px; }
+.battle-arena .stage-pill { padding-inline:0; }
+.battle-arena .stage-grid { gap:3px 5px; }
+.battle-actions .skill-card .skill-btn { border-color:var(--soft-line); }
+.battle-actions .skill-slot-label { background:var(--ui-teal-soft); color:var(--accent); border-radius:50%; aspect-ratio:1; height:auto; }
+.battle-actions .skill-info { background:var(--bg); border:none; }
+.battle-actions .skill-btn:enabled:hover { border-color:var(--accent); background:var(--surface); }
+.battle-log { padding:13px; background:var(--surface); border-radius:var(--radius); border:1px solid var(--soft-line); }
+.battle-log .log-tools { border-bottom:1px solid var(--soft-line); padding-bottom:10px; }
+.battle-log .log-tab { border-radius:22px; }
+.battle-workspace .battle-log .battle-messages { padding:0 6px; border:0; border-radius:0; }
+.battle-log .msg { border-bottom:none; }
+.battle-log .msg-side { text-align:center; border-radius:6px; min-width:22px; align-self:flex-start; background:var(--ui-soft); }
+.battle-log .msg-side.player { background:var(--ui-teal-soft); }
+.battle-log .msg-side.ai { background:color-mix(in srgb,var(--hp-red) 9%,transparent); }
+@media (min-width:900px) {
+  .lobby-shell.screen.active {
+    grid-template-columns:minmax(235px, .88fr) minmax(0, 2.3fr);
+    grid-template-areas:"brand heading" "library battle"; gap:24px 6%; max-width:1060px;
+    padding-top:clamp(32px,9vh,104px);
+  }
+  .lobby-shell .menu-topline { grid-area:brand; display:flex; align-items:flex-start; flex-direction:column; gap:5px; padding:0; border:0; }
+  .lobby-shell .lobby-heading { grid-area:heading; }
+  .lobby-shell .lobby-battle { grid-area:battle; }
+  .lobby-shell .lobby-library.menu-buttons { grid-area:library; padding:20px 20px 0 0; border-top:1px solid var(--border); border-radius:0; }
+  .lobby-shell .lobby-title { font-size:30px; letter-spacing:.02em; }
+  .lobby-shell .lobby-version { margin-left:68px; }
+  .lobby-shell .lobby-roster { gap:20px 16px; }
+}
+@media (min-width:1000px) {
+  .battle-workspace { grid-template-columns:minmax(0,1fr) minmax(318px,36%); }
+  .battle-arena .battle-row { grid-template-columns:1fr; gap:12px; }
+  .battle-arena .battle-side { display:grid; grid-template-columns:auto minmax(0,1fr); gap:14px; }
+  .battle-arena .battle-side .pet-sprite { width:57px; height:57px; font-size:33px; align-self:start; margin-top:4px; }
+  .battle-arena .battle-side .pet-info-card {
+    display:grid; grid-template-columns:minmax(0,1fr) minmax(0,.94fr);
+    grid-template-rows:auto auto auto auto auto; gap:0 18px; align-content:center;
+  }
+  .battle-arena .pet-info-card > * { grid-column:1; min-width:0; }
+  .battle-arena .pet-info-card .pet-info-top { grid-row:1; }
+  .battle-arena .pet-info-card .battle-bloodline-slot { grid-row:2; }
+  .battle-arena .pet-info-card .hp-bar-outer { grid-row:3; }
+  .battle-arena .pet-info-card .hp-text { grid-row:4; }
+  .battle-arena .pet-info-card [id$="-status"] { grid-column:2; grid-row:1/3; align-self:start; }
+  .battle-arena .pet-info-card .stages-bar { grid-column:2; grid-row:3/6; align-self:start; }
+  .battle-arena .pet-info-card .marks-display { grid-column:2; grid-row:6; }
+  .battle-arena .pet-info-card .hp-text { margin-top:3px; }
+  .battle-arena .pet-info-element { margin-left:0; }
+}
+@media (max-width:999px) {
+  .battle-arena .battle-side { padding:11px; }
+  .battle-arena .battle-side .pet-sprite { height:52px; width:52px; font-size:31px; margin-bottom:8px; }
+}
+@media (max-width:760px) {
+  .lobby-shell .lobby-battle { padding:14px; }
+  .lobby-shell .lobby-library.menu-buttons { padding:0; }
+  .lobby-shell .lobby-library h2 { margin-bottom:3px; }
+  .lobby-shell .lobby-library .btn { min-height:46px; padding-inline:12px; background:var(--surface); }
+  .lobby-shell .lobby-pet-emoji { width:32px; height:38px; }
+  .battle-arena .battle-side .pet-sprite { height:38px; width:38px; font-size:25px; }
+  .battle-arena .battle-side { padding:8px; }
+  .battle-log { padding:10px; }
+}
