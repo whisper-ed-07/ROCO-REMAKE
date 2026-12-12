@@ -24,11 +24,13 @@
 
 | 场景 | 源码入口 | 单文件入口 |
 | --- | --- | --- |
-| 菜单、设置、选队、战斗 | `node test/settings-menu.js` | `node test/settings-menu.js --standalone` |
+| 菜单、主题切换、设置、选队、战斗 | `node test/settings-menu.js` | `node test/settings-menu.js --standalone` |
 | 本地同路径替换与旧存档 | `node test/settings-menu.js --file-replacement` | `node test/settings-menu.js --file-replacement --standalone` |
 | 百科浏览与编辑 | `node test/wiki-menu.js` | `node test/wiki-menu.js --standalone` |
 
 [菜单测试](settings-menu.js)常规模式启动本机 HTTP 服务。同路径替换从本地 Git 标签 `0.0.1-preview` 提取旧版，使用临时目录验证 `file:` 存档。[百科测试](wiki-menu.js)直接打开本地页面。右列读取已有的 `dist/ROCO REMAKE.html`，发布验收前先从目标提交运行 `node scripts/build.cjs --standalone`。保留最终文件的 SHA-256，上传与复核使用同一份文件。
+
+菜单测试还检查旧档默认使用原版、界面主题和明暗模式独立保存、星图悬停显名，以及战斗中切换主题保留倒计时、PP 和战报。手动复查星空时，关闭减少动效，重新打开游戏，静置约 7 秒观察 RR 融入星空，再移动鼠标并点击进入。触屏先轻点星星查看名称，再点一次进入。
 
 ## 怎样读对局结果
 

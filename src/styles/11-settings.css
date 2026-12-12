@@ -107,6 +107,32 @@
   background: var(--bg);
 }
 .setting-choices button { min-height: 34px; padding: 5px 10px; }
+.setting-choices [data-setting="skin"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.setting-choices [data-setting="skin"]::before {
+  content: "";
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #ffffff38, 0 0 0 1px #0002;
+  background: linear-gradient(135deg, #24364e 50%, #64c9be 51%);
+}
+.setting-choices [data-setting="skin"][data-value="gold"]::before {
+  background: linear-gradient(135deg, #292929 50%, #edca8b 51%);
+}
+.setting-choices [data-setting="skin"][data-value="stars"]::before {
+  background: radial-gradient(circle at 74% 29%, #ffefd0 1px, transparent 1.5px),
+    radial-gradient(circle at 36% 60%, white 1px, #aacaff 1.5px, transparent 3px),
+    linear-gradient(140deg, #090d26, #536397 58%, #111d3f);
+}
+@media (max-width: 380px) {
+  .setting-choices [data-setting="skin"] { padding-inline: 6px; gap: 4px; }
+}
 .setting-label, .font-field label { color: var(--text); font-size: var(--settings-label-size); }
 .font-fields {
   display: grid;

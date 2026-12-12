@@ -200,6 +200,7 @@ function renderBattle(app) {
       messages.scrollTop = preferences.logFollow !== "off" && battleVisual.logWasAtBottom !== false
         ? messages.scrollHeight : (battleVisual.logScrollTop || 0);
       document.querySelector("#log-jump").hidden = messages.scrollHeight - messages.scrollTop - messages.clientHeight < 40;
+      if (preferences.skin !== "original") panel.scrollIntoView({ block: "nearest" });
     }
   });
   const logPlaceholder = document.querySelector("#battle-messages");

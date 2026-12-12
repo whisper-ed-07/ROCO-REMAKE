@@ -34,7 +34,8 @@ store.setItem(api.STORAGE_KEY_PETS, JSON.stringify([{ id: builtinPet.id, name: '
 const initial = captureGameDataStorage(store);
 assert.throws(() => validateGameData({ ...draft, version: 2 }), /版本/);
 assert.throws(() => validateGameData({ ...draft, loadouts: { unknown: {} } }), /宠物装备 ID/);
-assert.throws(() => validateGameData({ ...draft, preferences: { theme: 'other' } }), /主题/);
+assert.throws(() => validateGameData({ ...draft, preferences: { theme: 'other' } }), /明暗模式/);
+assert.throws(() => validateGameData({ ...draft, preferences: { skin: 'other' } }), /界面主题/);
 assert.throws(() => validateGameData({ ...draft, pets: [{ ...draft.pets[0], level: '50' }] }), /等级/);
 assert.throws(() => validateGameData({ ...draft, skills: [{ ...draft.skills[0], element: [builtinSkill.element] }] }), /元素/);
 assert.throws(() => validateGameData({ ...draft, wiki: { [wikiId]: { title: '缺少正文' } } }), /RRWIKI/);
@@ -50,6 +51,7 @@ assert.doesNotThrow(() => validateGameData({
 assert.deepEqual(captureGameDataStorage(store), initial, '预审和拒绝无写入');
 
 const checked = validateGameData(draft);
+assert.equal(checked.preferences.skin, 'original', '未指定界面主题的旧备份仍用原版');
 store.setItem('roco_theme', 'system');
 assert.throws(() => applyGameDataImport(checked, initial), /本地数据已更改/);
 store.removeItem('roco_theme');
@@ -68,6 +70,14 @@ assert.deepEqual(captureGameDataStorage(store), initial, '多次写入后失败�
 const importedPreferences = applyGameDataImport(checked, initial);
 Object.assign(sandbox.preferences, importedPreferences);
 assert.equal(store.getItem('roco_theme'), 'light');
+assert.equal(store.getItem('roco_skin'), 'original');
+assert.equal(sandbox.setPreference('skin', 'stars'), true);
+const exported = collectGameData();
+assert.equal(exported.preferences.skin, 'stars');
+assert.equal(sandbox.setPreference('skin', 'gold'), true);
+Object.assign(sandbox.preferences, applyGameDataImport(exported, captureGameDataStorage(store)));
+assert.equal(store.getItem('roco_skin'), 'stars', '导出后重新导入保留界面主题');
+assert.equal(store.getItem('roco_theme'), 'light', '导出后重新导入保留明暗模式');
 assert.equal(store.getItem('roco_text_size'), 'extra');
 assert.equal(store.getItem('roco_motion'), 'system', '缺少的新偏好读取默认值');
 assert.equal(api.findSkill(skillId).maxPp, 8);

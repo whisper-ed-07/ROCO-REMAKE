@@ -18,7 +18,7 @@ function readGame(htmlPath) {
 
   const scripts = Array.from(html.matchAll(/<script(?:\s+src="([^"]+)")?\s*>([\s\S]*?)<\/script>/gi),
     ([, src, content]) => src ? readAsset(src, 'text/javascript') : { filename: htmlPath, content });
-  for (const [, href] of html.matchAll(/<link\s+rel="stylesheet"\s+href="([^"]+)"\s*\/?>/gi)) {
+  for (const [, href] of html.matchAll(/<link\s+rel="stylesheet"\s+href="([^"]+)"[^>]*>/gi)) {
     readAsset(href, 'text/css');
   }
   return { html, scripts, assets };

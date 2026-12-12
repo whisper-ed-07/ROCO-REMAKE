@@ -1,6 +1,6 @@
 // 复用大厅原有的按钮、标题和事件。切换主题时只装饰或还原这些节点。
-(() => {
-  const root = document.documentElement, app = document.getElementById('app');
+function createConstellation(signal) {
+  const app = document.getElementById('app');
   const wide = {
     'btn-battle':[50,37], 'btn-pets':[21,19], 'btn-wiki':[75,15],
     'btn-swap':[13,53], 'lobby-team-edit':[86,51],
@@ -100,7 +100,9 @@
       '<g mask="url(#sky-mask)">'+paths+'</g></svg>'+points;
     trimLinks();
   }
-  const layout = new ResizeObserver(() => { if (menu?.isConnected) placeStars(); });
+  const redraw = () => { if (menu?.isConnected) placeStars(); };
+  const layout = typeof ResizeObserver === 'function' ? new ResizeObserver(redraw) : null;
+  if (!layout) window.addEventListener('resize', redraw, { signal });
   // 一次只显出一处文字。文字收起后，连线也要填上原来留给文字的空位。
   function reveal(next) {
     if (lit === next) return;
@@ -145,8 +147,8 @@
     e.stopPropagation();
     reveal(target);
   }
-  document.addEventListener('pointerdown',input,true);
-  document.addEventListener('keydown',input,true);
+  document.addEventListener('pointerdown',input,{ capture:true, signal });
+  document.addEventListener('keydown',input,{ capture:true, signal });
   function decorate(lobby) {
     menu = lobby;
     menu.toggleAttribute('data-keys',keyboard);
@@ -187,8 +189,8 @@
       const fraction = (portrait ? narrow : wide)['btn-battle'][1] / 100;
       intro.style.setProperty('--star-rise', (area.top + area.height * fraction - innerHeight / 2) + 'px');
     }
-    layout.observe(map);
-    layout.observe(menu.querySelector('#btn-battle .sky-name'));
+    layout?.observe(map);
+    layout?.observe(menu.querySelector('#btn-battle .sky-name'));
     menu.addEventListener('click',tap,true);
     undo.push(() => menu.removeEventListener('click',tap,true));
     for (const type of ['pointermove','pointerout','focusin','focusout']) {
@@ -198,10 +200,10 @@
     if (keyboard && menu.contains(document.activeElement)) reveal(item(document.activeElement));
   }
   function sync() {
-    const lobby = root.dataset.preview === 'stars' ? app.querySelector('.lobby-shell') : null;
+    const lobby = signal.aborted ? null : app.querySelector('.lobby-shell');
     if (menu === lobby) return;
     if (menu) {
-      layout.disconnect();
+      layout?.disconnect();
       reveal(null);
       for (const revert of undo) revert();
       menu.removeAttribute('data-keys');
@@ -209,7 +211,6 @@
     }
     if (lobby) decorate(lobby);
   }
-  const observer = new MutationObserver(sync);
-  observer.observe(root,{attributes:true,attributeFilter:['data-preview']});
-  observer.observe(app,{childList:true});
-})();
+  signal.addEventListener('abort', sync);
+  return sync;
+}

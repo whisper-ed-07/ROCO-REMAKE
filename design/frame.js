@@ -3,15 +3,12 @@
   const root = document.documentElement;
   // 双击可断网运行，字体只使用本机及现有的后备字族。
   for (const font of [...FONT_OPTIONS_CN, ...FONT_OPTIONS_EN]) delete font.url;
-  // 窄屏展开日志时，让玩家直接看到刚刚展开的内容。
-  document.addEventListener('click', event => {
-    if (root.dataset.preview === 'original' || !event.target.closest('#battle-log-toggle')) return;
-    const panel = document.getElementById('battle-log-panel');
-    if (panel?.classList.contains('log-expanded')) panel.scrollIntoView({ block: 'nearest' });
-  });
-
   // 独立星空入口直接进入游戏自己的启动流程，保留计时和正常配队。
-  if (root.hasAttribute('data-immersive')) return;
+  if (root.hasAttribute('data-immersive')) {
+    preferences.skin = 'stars';
+    return;
+  }
+  Object.assign(settingFields.skin.choices, { jade: '青岚', ink: '墨蓝' });
   const send = (type, values = {}) => parent.postMessage({ rrPreview: type, ...values }, '*');
   const nativeTimer = startTurnTimer;
   let timed = false;
@@ -22,13 +19,11 @@
   };
 
   function apply({ skin, tone, clock }) {
-    const log = document.getElementById('battle-messages');
-    const atEnd = log && log.scrollHeight - log.scrollTop - log.clientHeight < 40;
-    for (const style of document.querySelectorAll('style[data-skin]')) {
-      const enabled = style.dataset.skin === skin || (style.dataset.skin === 'common' && skin !== 'original');
-      style.media = enabled ? 'all' : 'not all';
+    if (preferences.skin !== skin) {
+      const choice = document.querySelector('[data-setting="skin"][data-value="' + skin + '"]');
+      if (choice) choice.click();
+      else setPreference('skin', skin);
     }
-    root.dataset.preview = skin;
     if (root.dataset.theme !== tone) {
       const choice = document.querySelector('[data-setting="theme"][data-value="' + tone + '"]');
       if (choice) choice.click();
@@ -37,9 +32,6 @@
     if (clock !== timed) {
       timed = clock;
       if (gameState.screen === 'battle') startTurnTimer();
-    }
-    if (atEnd && preferences.logFollow === 'on') {
-      requestAnimationFrame(() => { if (log.isConnected) log.scrollTop = log.scrollHeight; });
     }
   }
 
@@ -106,6 +98,8 @@
   });
   new MutationObserver(() => send('tone', { tone: root.dataset.theme }))
     .observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+  new MutationObserver(() => send('skin', { skin: root.dataset.skin }))
+    .observe(root, { attributes: true, attributeFilter: ['data-skin'] });
   addEventListener('load', () => send('ready'), { once: true });
   addEventListener('error', () => send('error'));
 })();

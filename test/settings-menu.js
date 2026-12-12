@@ -281,7 +281,8 @@ async function test(browserConnection, origin) {
     await open('/game?legacy', '#intro-screen');
   }
   await inspect(() => {
-    eq(root('theme'), 'light', '旧主题在启动时生效');
+    eq(root('theme'), 'light', '旧明暗偏好在启动时生效');
+    eq(root('skin'), 'original', '旧存档沿用原版界面');
     click('#intro-screen');
     eq(getComputedStyle(get('.lobby-title')).fontFamily.includes('Ma Shan Zheng'), true, '旧中文字体应用到标题');
     click('#mode-online');
@@ -298,6 +299,17 @@ async function test(browserConnection, origin) {
     click('#settings-btn');
     layout();
     eq(document.querySelectorAll('.settings-tab[role="tab"]').length, 4, '设置分为四组');
+    eq(Array.from(document.querySelectorAll('[data-setting="skin"]'), b => b.textContent).join('/'),
+      '原版/素金/星空', '只提供正式主题');
+    selected('skin', 'original');
+    const background = () => getComputedStyle(document.body).getPropertyValue('--bg');
+    const original = background();
+    click(choice('skin', 'gold'));
+    selected('skin', 'gold');
+    eq(background() !== original, true, '素金样式实际生效');
+    eq(root('theme'), 'light', '主题切换保留亮色偏好');
+    click(choice('skin', 'original'));
+    eq(background(), original, '切回原版还原背景');
     click('#settings-tab-battle');
     eq(get('#settings-panel-battle').hidden, false, '切换显示战斗设置');
     click(choice('battlePace', 'fast'));
@@ -370,12 +382,19 @@ async function test(browserConnection, origin) {
     eq(root('motion'), 'reduce', '减少动态设定立即生效');
     eq(root('log-size'), 'expanded', '日志高度设定立即生效');
     eq(root('log-text'), 'large', '日志字号设定立即生效');
+    click(choice('skin', 'stars'));
+    selected('skin', 'stars');
+    selected('theme', 'system');
+    layout();
     const expected = {
-      roco_theme: 'system', roco_motion: 'reduce', roco_log_size: 'expanded',
+      roco_skin: 'stars', roco_theme: 'system', roco_motion: 'reduce', roco_log_size: 'expanded',
       roco_log_text: 'large', roco_float_numbers: 'off', roco_font_cn: 'notoSans', roco_font_en: 'teko'
     };
     for (const [key, value] of Object.entries(expected)) eq(localStorage.getItem(key), value, key);
     click('#settings-back');
+    eq(document.querySelectorAll('.lobby-shell .sky-map').length, 1, '返回星图大厅');
+    eq(document.querySelectorAll('.lobby-shell button .sky-name').length,
+      document.querySelectorAll('.lobby-shell button').length, '星图覆盖大厅所有按钮');
     click('#mode-online');
     layout();
   });
@@ -385,16 +404,34 @@ async function test(browserConnection, origin) {
   await open('/game?reload', '#intro-screen');
   await inspect(() => {
     eq(root('theme'), 'light', '重载使用当前系统主题');
+    eq(root('skin'), 'stars', '重载保留星空');
+    eq(getComputedStyle(get('.intro-hint')).display, 'none', '星空开场不显示提示文字');
+    eq(document.querySelectorAll('.rr-sky').length, 1, '单层星空背景');
     click('#intro-screen');
     eq(get('#btn-battle').disabled, false, '重载默认单机');
     layout();
+  });
+  await until(() => inspect(() => !document.querySelector('#intro-screen')), '星空开场淡出');
+  const settingsStar = await inspect(() => {
+    const rect = get('#lobby-settings .sky-gem').getBoundingClientRect();
+    eq(getComputedStyle(get('#lobby-settings .sky-name')).opacity, '0', '空闲时收起星图文字');
+    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+  });
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...settingsStar });
+  await until(() => inspect(() => getComputedStyle(get('#lobby-settings .sky-name')).opacity === '1'), '悬停显示设置');
+  await inspect(() => eq(getComputedStyle(get('#btn-battle .sky-name')).opacity, '0', '其他星星不显名'));
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 4, y: 4 });
+  await until(() => inspect(() => getComputedStyle(get('#lobby-settings .sky-name')).opacity === '0'), '移开收起设置');
+  await inspect(() => {
     click('#settings-btn');
     for (const [key, value] of Object.entries({
-      theme: 'system', motion: 'reduce', logSize: 'expanded', logText: 'large', floatNumbers: 'off'
+      skin: 'stars', theme: 'system', motion: 'reduce', logSize: 'expanded', logText: 'large', floatNumbers: 'off'
     })) selected(key, value);
     eq(get('#font-cn').value, 'notoSans', '重载保留中文字体');
     eq(get('#font-en').value, 'teko', '重载保留英文字体');
     click('#settings-reset');
+    selected('skin', 'original');
+    eq(document.querySelector('.rr-sky'), null, '恢复原版移除星空背景');
     for (const [key, value] of Object.entries({
       theme: 'dark', motion: 'system', logSize: 'standard', logText: 'standard', floatNumbers: 'on'
     })) selected(key, value);
@@ -405,7 +442,7 @@ async function test(browserConnection, origin) {
     eq(localStorage.getItem('pbg_custom_skills'), '[  ]', '重置保留旧自定义技能存档');
     eq(localStorage.getItem('test-unrelated'), 'preserved', '重置保留其他本地数据');
     for (const key of [
-      'roco_theme', 'roco_motion', 'roco_log_size', 'roco_log_text',
+      'roco_skin', 'roco_theme', 'roco_motion', 'roco_log_size', 'roco_log_text',
       'roco_float_numbers', 'roco_font_cn', 'roco_font_en'
     ]) localStorage.setItem(key, 'invalid-test-value');
   });
@@ -420,7 +457,9 @@ async function test(browserConnection, origin) {
     })) selected(key, value);
     eq(get('#font-cn').value, 'default', '非法中文字体回退');
     eq(get('#font-en').value, 'cinzel', '非法英文字体回退');
-    eq(root('theme'), 'dark', '非法主题回退');
+    eq(root('theme'), 'dark', '非法明暗模式回退');
+    eq(root('skin'), 'original', '非法界面主题回退');
+    selected('skin', 'original');
   });
 
   await size(1280);
@@ -435,6 +474,16 @@ async function test(browserConnection, origin) {
     eq(get('#battle-messages').tabIndex, 0, '单机日志可用键盘滚动');
     const active = gameState.playerActive;
     click('#battle-settings');
+    const timer = gameState.turnTimer, log = get('#battle-messages');
+    const pp = active.skills.map(skill => skill.pp).join(',');
+    for (const skin of ['gold', 'stars', 'original']) {
+      click(choice('skin', skin));
+      selected('skin', skin);
+      eq(gameState.turnTimer, timer, '切换主题不重启倒计时');
+      eq(get('#battle-messages'), log, '切换主题保留战报节点');
+      eq(active.skills.map(skill => skill.pp).join(','), pp, '切换主题保留 PP');
+      eq(document.querySelectorAll('.rr-sky').length, Number(skin === 'stars'), '星空画布按需启用');
+    }
     click('#settings-tab-battle');
     click(choice('hpDisplay', 'both'));
     eq(get('#player-hp-text').textContent.includes('%'), true, '战斗内设置立即更新精力百分比');
@@ -1003,6 +1052,9 @@ async function test(browserConnection, origin) {
     click(choice('theme', 'light'));
     selected('theme', 'light');
     eq(root('theme'), 'light', '存储拒绝写入时仍能切换主题');
+    click(choice('skin', 'gold'));
+    selected('skin', 'gold');
+    eq(root('skin'), 'gold', '存储拒绝写入时仍能切换界面主题');
     eq(/仅在本次打开期间生效/.test(get('.settings-feedback').textContent), true, '明确告知偏好仅本次有效');
     click('#settings-back');
     eq(get('#btn-battle').disabled, false, '存储受限时仍可进入单机');
@@ -1054,7 +1106,8 @@ async function testFileReplacement(connection, gameFile, game) {
   assert.equal(await evaluate('document.title'), title, '同一路径已加载当前构建');
   await inspect(() => {
     eq(getComputedStyle(get('#intro-screen')).position, 'fixed', '文件替换后加载样式');
-    eq(root('theme'), 'light', '文件替换后读取主题');
+    eq(root('theme'), 'light', '文件替换后读取明暗模式');
+    eq(root('skin'), 'original', '替换前没有主题偏好时使用原版');
     eq(root('log-size'), 'expanded', '文件替换后读取日志设置');
     eq(findSkill('custom_skill_file_test').name, '存档招式', '自定义技能');
     eq(findPet('custom_pet_file_test').skillIds[0], 'custom_skill_file_test', '自定义宠物与技能');

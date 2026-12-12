@@ -30,8 +30,9 @@ function fontChoices(options) {
   return Object.fromEntries(options.map(function(font) { return [font.id, font.name]; }));
 }
 var settingFields = {
-  theme: { label: "主题", key: "roco_theme", initial: "dark", choices: { dark: "暗色", light: "亮色", system: "跟随系统" } },
+  theme: { label: "明暗模式", key: "roco_theme", initial: "dark", choices: { dark: "暗色", light: "亮色", system: "跟随系统" } },
   motion: { label: "动态效果", key: "roco_motion", initial: "system", choices: { system: "跟随系统", reduce: "减少动效" } },
+  skin: { label: "界面主题", key: "roco_skin", initial: "original", choices: { original: "原版", gold: "素金", stars: "星空" } },
   cn: { label: "中文字体", key: "roco_font_cn", initial: "default", choices: fontChoices(FONT_OPTIONS_CN) },
   en: { label: "英文字体", key: "roco_font_en", initial: "cinzel", choices: fontChoices(FONT_OPTIONS_EN) },
   logSize: { label: "日志高度", key: "roco_log_size", initial: "standard", choices: { standard: "标准", expanded: "加高" } },
@@ -63,6 +64,23 @@ function applyTheme() {
 function applyMotion() {
   document.documentElement.setAttribute("data-motion", preferences.motion);
   document.documentElement.setAttribute("data-reduced-motion", String(prefersReducedMotion()));
+  starTheme?.sync();
+}
+function applySkin() {
+  var skin = preferences.skin;
+  var log = gameState.screen === "battle" && document.getElementById("battle-messages");
+  var follow = log && preferences.logFollow === "on" && log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+  document.documentElement.setAttribute("data-skin", skin);
+  // 源码入口用 link，单文件版用 style。只切换样式，不重新创建当前页面或对局。
+  document.querySelectorAll("link[data-skin], style[data-skin]").forEach(function(sheet) {
+    var enabled = sheet.dataset.skin === "common" ? skin !== "original" : sheet.dataset.skin === skin;
+    var media = enabled ? "all" : "not all";
+    if (sheet.media !== media) sheet.media = media;
+  });
+  setStarTheme(skin === "stars");
+  if (follow) requestAnimationFrame(function() {
+    if (log.isConnected) log.scrollTop = log.scrollHeight;
+  });
 }
 function applyFont(lang) {
   var options = lang === "cn" ? FONT_OPTIONS_CN : FONT_OPTIONS_EN;
@@ -83,6 +101,7 @@ function applyFont(lang) {
 function applyPreference(name) {
   switch (name) {
     case "theme": applyTheme(); break;
+    case "skin": applySkin(); break;
     case "motion": applyMotion(); break;
     case "cn": case "en": applyFont(name); break;
     default:
@@ -151,7 +170,7 @@ function renderSettings(app, options) {
   app.innerHTML = '<div class="screen active settings-screen">' + pageHeader("设置", "settings-back", resetButton) +
     '<div class="settings-layout"><div class="settings-scroll"><div class="settings-tabs" role="tablist" aria-label="设置分类">' +
     tabs.join("") + '</div>' +
-    settingPanel("display", choiceRow("theme") + choiceRow("motion") + choiceRow("textSize") +
+    settingPanel("display", choiceRow("skin") + choiceRow("theme") + choiceRow("motion") + choiceRow("textSize") +
       '<div class="font-fields">' + fontField("cn") + fontField("en") + '</div>') +
     settingPanel("battle", choiceRow("battlePace") + choiceRow("hpDisplay") + choiceRow("floatNumbers") +
       '<p class="motion-note">减少动效时自动隐藏飘字</p>' + choiceRow("logWidth") + choiceRow("logSize") +

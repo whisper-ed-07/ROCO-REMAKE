@@ -18,6 +18,16 @@ const styleFiles = [
   'styles/10-pet-workspace.css',
   'styles/11-settings.css',
 ];
+// 两种构建共用同一份样式顺序。可选样式默认停用，原版只应用基础样式。
+const skinStyles = [
+  ['common', 'common.css'],
+  ['gold', 'gold.css'],
+  ['common', 'layout.css'],
+  ['stars', 'stars.css'],
+].map(([skin, name]) => ({
+  file: 'styles/themes/' + name,
+  attrs: ' data-skin="' + skin + '" media="not all"',
+}));
 // 保留现有浏览器全局作用域和初始化顺序。
 const sourceFiles = [
   'runtime.js',
@@ -54,13 +64,16 @@ const sourceFiles = [
   'ui/team-selection.js',
   'ui/battle.js',
   'ui/editors.js',
+  'ui/sky.js',
+  'ui/constellation.js',
   'ui/settings.js',
   'ui/data-transfer.js',
   'main.js',
 ];
 
 function readSource(file) {
-  return fs.readFileSync(path.join(root, 'src', file), 'utf8');
+  // 源码入口由浏览器统一换行，内联版也保持一致。
+  return fs.readFileSync(path.join(root, 'src', file), 'utf8').replaceAll('\r\n', '\n');
 }
 
 function renderPage(styles, scripts) {
@@ -91,6 +104,7 @@ function writeIfChanged(file, contents) {
 
 const template = readSource('index.html');
 const styles = styleFiles.map(readSource);
+const skins = skinStyles.map(({ file, attrs }) => ({ file, attrs, css: readSource(file) }));
 const scripts = sourceFiles.map(readSource);
 // 转义 "<"，让同一份原文也能安全地用于单文件导出。
 const { skillText, bloodlineText, skillHeaders, bloodlineHeaders, petProfiles } = readPetText(root);
@@ -106,7 +120,8 @@ const petText = '// 由 node scripts/build.cjs 根据 pets/*.txt 生成。\n' +
     .join('');
 
 const entry = '<!-- 由 node scripts/build.cjs 生成。 -->\n' + renderPage(
-  styleFiles.map(file => '<link rel="stylesheet" href="src/' + file + '">').join('\n'),
+  styleFiles.map(file => '<link rel="stylesheet" href="src/' + file + '">')
+    .concat(skins.map(({ file, attrs }) => '<link rel="stylesheet" href="src/' + file + '"' + attrs + '>')).join('\n'),
   [petTextFile, ...sourceFiles].map(file => '<script src="src/' + file + '"></script>').join('\n')
 );
 const artifacts = [
@@ -126,7 +141,8 @@ switch (process.argv[2]) {
   }
   case '--standalone':
     writeIfChanged(path.join(root, 'dist', entryName), renderPage(
-      '<style>\n' + styles.join('') + '</style>',
+      ['<style>\n' + styles.join('') + '</style>']
+        .concat(skins.map(({ attrs, css }) => '<style' + attrs + '>\n' + css + '\n</style>')).join('\n'),
       '<script>\n' + petText + scripts.join('\n') + '</script>'
     ));
     break;

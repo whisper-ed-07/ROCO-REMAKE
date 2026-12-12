@@ -1,0 +1,136 @@
+/* 共用尺寸与宽窄屏调整。长文字及大字模式保留自适应高度。 */
+.battle-arena :is(#player-status,#ai-status) .status-badge { margin:0; }
+.battle-arena :is(#player-status,#ai-status) { gap:5px; }
+.battle-arena :is(#player-status,#ai-status):not(:empty) { margin-top:8px; }
+.battle-arena .pet-info-card { min-width:0; }
+.battle-arena .pet-info-card .battle-status-details { min-width:0; }
+.battle-arena .battle-side .stage-grid { justify-content:flex-start; row-gap:4px; }
+.battle-log .msg-side:empty { background:none; border:none; }
+.result-overlay.show { background:color-mix(in srgb,var(--bg) 88%,transparent); }
+.result-overlay .result-emoji { font-size:clamp(62px,10vw,86px); animation:none; }
+#mgmt-list .pet-workspace-pet.mgmt-pet { grid-template-columns:auto minmax(0,1fr); }
+.screen .pet-workspace-pets .pet-workspace-pet .pet-workspace-pet-label { margin-left:0; }
+.screen .pet-workspace-pet-label > span { text-align:left; justify-self:start; }
+.screen .team-lineup:not(:empty) { display:grid; grid-template-columns:repeat(auto-fit,minmax(164px,1fr)); }
+.screen .team-lineup-pet button { margin-left:auto; flex:none; }
+.screen .team-lineup-pet > span:nth-child(2) { overflow-wrap:anywhere; }
+.screen .team-ready-bar { margin-top:12px; }
+body:has(.team-lineup) .settings-btn { position:absolute; top:30px; right:max(24px,calc(50% - 640px)); bottom:auto; }
+body:has(.team-lineup) .screen-header { padding-right:48px; }
+@container pet (max-width:260px) {
+  .battle-arena .pet-info-top { display:grid; grid-template-columns:auto minmax(0,1fr) auto; }
+  .battle-arena .pet-info-top .pet-info-element { grid-column:1/-1; justify-self:start; }
+  .battle-arena .pet-info-top .pet-info-lv { margin:0; }
+  .battle-arena .stage-grid { gap:2px 5px; }
+}
+@container move (min-width:226.01px) and (max-width:302px) {
+  .battle-actions .skill-card .skill-btn { padding-right:51px; }
+  .battle-actions .skill-btn-body { padding-right:0; }
+  .battle-actions .skill-btn-header { gap:5px; }
+  .battle-actions .skill-info { inset:50% 5px auto auto; transform:translateY(-50%); }
+}
+@container move (max-width:168px) {
+  .battle-actions .skill-card .skill-btn { padding-inline:6px; }
+  .battle-actions .skill-btn-header { gap:3px; padding-left:24px; }
+  .battle-actions .skill-card .skill-slot-label { left:6px; width:20px; height:22px; font-size:14px; }
+  .battle-actions .skill-card .skill-btn-name { letter-spacing:0; }
+  .battle-actions .skill-btn-icon { flex-basis:16px; width:16px; height:16px; }
+  .battle-actions .skill-btn-body { gap:4px; }
+  .battle-actions .skill-btn-prio { padding-inline:2px; }
+}
+@media (min-width:761px) and (max-height:765px) {
+  .battle-bg.screen.active { gap:10px; padding:9px 0 10px; }
+  .battle-top { padding-bottom:6px; }
+  .battle-workspace { min-height:calc(100svh - 100px); }
+  .battle-arena { gap:6px 8px; }
+  .battle-actions .skill-card .skill-btn { min-height:80px; }
+  .battle-arena .battle-side .pet-sprite { max-height:64px; font-size:37px; }
+  .battle-arena .battle-side .pet-info-card { padding-block:11px; }
+}
+@media (min-width:761px) and (max-width:1100px) and (max-height:790px) {
+  .battle-arena .battle-side .pet-sprite { margin-block:4px; width:49px; height:49px; font-size:31px; }
+  .battle-arena .battle-row { gap:8px; }
+  .battle-arena .battle-side { gap:6px; }
+  .battle-arena .pet-info-top { gap:3px 5px; }
+  .battle-arena .stage-grid { gap:2px 5px; }
+  .battle-arena .stage-pill { font-size:11px; padding-inline:0; }
+}
+@media (max-width:760px) {
+  .screen .team-lineup:not(:empty) { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+  .team-lineup .team-lineup-pet { gap:5px; padding:5px; font-size:12px; }
+  .team-lineup .team-lineup-slot { flex:none; }
+  .team-lineup .team-lineup-pet button { min-width:32px; }
+  .screen:has(.team-lineup) .screen-title { font-size:clamp(15px,4.6vw,18px); }
+  body:has(.team-lineup) .settings-btn { top:21px; right:10px; }
+  .battle-arena :is(#player-status,#ai-status) { gap:5px; }
+  .battle-arena .battle-side .stage-grid { gap:2px 5px; }
+  .battle-actions .skill-card .skill-btn { min-height:94px; }
+  .battle-actions .skill-btn-body { padding-top:5px; }
+  .battle-arena .battle-side .pet-info-top { gap:4px; }
+  .battle-arena .battle-utility-list .action-btn { min-width:0; }
+}
+@media (max-width:760px) and (max-height:686px), (max-width:359px) and (max-height:753px) {
+  .battle-arena { grid-template-rows:auto auto auto auto; gap:5px 7px; }
+  .battle-arena .battle-action-cue:empty { display:none; }
+  .battle-arena .battle-side { position:relative; }
+  .battle-arena .battle-side .pet-sprite {
+    position:absolute; z-index:1; left:6px; top:9px; width:31px; height:31px;
+    font-size:23px; margin:0; background:none; pointer-events:none;
+  }
+  .battle-arena .battle-side .pet-sprite::before, .battle-arena .battle-side .pet-sprite::after { display:none; }
+  .battle-arena .pet-info-card .pet-info-top { padding-left:32px; min-height:41px; margin-bottom:4px; }
+  .battle-arena .pet-info-card .pet-info-element { padding-inline:1px; }
+  .battle-arena .pet-info-card .hp-bar-outer { margin-top:5px; }
+  .battle-arena :is(#player-status,#ai-status) { gap:4px; }
+  .battle-arena :is(#player-status,#ai-status):not(:empty) { margin-top:4px; }
+  .battle-arena .hp-text { margin-top:2px; }
+  .battle-arena .battle-side .pet-info-card { padding:7px; }
+  .battle-bg.screen.active { padding:6px 0 8px; gap:6px; }
+  .battle-arena .battle-side .pet-info-name { font-size:var(--reading-name,14px); }
+  .battle-actions .skill-card .skill-btn { min-height:88px; padding-block:6px; }
+  .battle-skill-list { gap:6px; }
+  .battle-arena .battle-bloodline-chip { min-height:26px; padding-block:2px; }
+  .battle-top:has(.w-empty + .w-empty) {
+    grid-template-areas:"timer weather exit" "timer round exit";
+    grid-template-columns:minmax(0,1fr) minmax(142px,1.8fr) minmax(0,1fr);
+    gap:1px 4px; padding-bottom:4px;
+  }
+  .battle-top .w-item.w-empty { min-height:26px; font-size:12px; }
+  .battle-top .turn-timer-bar { min-width:13px; }
+  .battle-top .flee-btn { padding:5px; }
+}
+@container pet (max-width:221px) {
+  html:not([data-text-size="standard"]) .battle-arena .pet-info-card .pet-info-top {
+    display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 6px;
+  }
+  html:not([data-text-size="standard"]) .battle-arena .pet-info-name { min-width:2em; }
+}
+@media (max-width:360px) {
+  html:not([data-text-size="standard"]) .battle-arena .battle-toolbar { display:grid; grid-template-columns:minmax(0,1fr); }
+  html:not([data-text-size="standard"]) .battle-arena .battle-utility-list { flex-direction:column; justify-content:flex-end; }
+}
+@media (pointer:coarse) {
+  .battle-actions .skill-card .skill-info { width:44px; height:44px; }
+  .team-lineup .team-lineup-pet button, .screen .swap-move { min-height:44px; min-width:44px; }
+}
+
+/* 宽屏把多余空间分配给实际对阵区，留出一行显示行动提示。 */
+@supports (grid-template-rows:subgrid) {
+@media (min-width:1101px) and (min-height:665px) {
+  .battle-arena { grid-template-rows:minmax(max-content,1fr) minmax(34px,auto) auto auto; }
+  .battle-arena .battle-action-cue { align-self:center; }
+  .battle-actions .skill-card .skill-btn { min-height:clamp(86px,12.4svh,120px); }
+  :root:is([data-skin="gold"],[data-skin="stars"]) .battle-arena .battle-row { grid-template-rows:minmax(96px,1fr) auto; }
+  :root:is([data-skin="gold"],[data-skin="stars"]) .battle-arena .battle-side {
+    grid-row:span 2; display:grid; grid-template-rows:subgrid; grid-template-columns:1fr;
+  }
+  :root:is([data-skin="gold"],[data-skin="stars"]) .battle-arena .battle-side .pet-sprite {
+    place-self:center; margin:0; width:clamp(68px,10svh,116px); height:clamp(68px,10svh,116px);
+    max-height:none; font-size:clamp(40px,6.2svh,68px);
+  }
+  :root:is([data-skin="gold"],[data-skin="stars"]) .battle-arena .battle-side .pet-info-card {
+    display:flex; flex-direction:column; justify-content:center; padding-block:clamp(12px,2svh,24px); gap:2px;
+  }
+}
+}
+@container arena (min-width:690px) { .battle-actions .skill-card .skill-btn { min-height:165px; } }

@@ -115,6 +115,7 @@ function showScreen(id) {
     case "settings": renderSettings(app); break;
     case "wiki": renderWiki(app); break;
   }
+  starTheme?.sync();
   if (changed && id !== "intro" && previous !== "intro") {
     var screen = app.querySelector(".screen"); if (screen && !prefersReducedMotion()) screen.classList.add("page-enter");
     focusScreen(app);

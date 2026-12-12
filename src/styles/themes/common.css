@@ -1,4 +1,4 @@
-/* 只在独立预览选择新主题后启用。布局沿用游戏的节点、事件和字号偏好。 */
+/* 素金与星空共用的界面样式。原版不启用这一层。 */
 :root {
   --ui-soft: color-mix(in srgb,var(--text) 5%,transparent);
   --ui-gold-soft: color-mix(in srgb,var(--gold) 10%,transparent);

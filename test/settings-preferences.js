@@ -8,6 +8,7 @@ assert.equal(settingFields.detailsTrigger.label, '血脉详情打开方式');
 const attrs = new Map();
 document.documentElement.setAttribute = (name, value) => attrs.set(name, value);
 const examples = {
+  skin: ['original', 'stars'],
   textSize: ['standard', 'extra'],
   battlePace: ['standard', 'fast'],
   hpDisplay: ['value', 'both'],
@@ -29,11 +30,18 @@ for (const [name, [initial, option]] of Object.entries(examples)) {
 assert.equal(setPreference('unknown', 'on'), false);
 assert.equal(setPreference('theme', 'light'), true);
 assert.equal(localStorage.getItem('roco_theme'), 'light');
+assert.equal(preferences.skin, 'stars', '明暗模式不重置界面主题');
+assert.equal(setPreference('skin', 'gold'), true);
+assert.equal(attrs.get('data-theme'), 'light', '切换界面主题保留原有明暗模式');
+assert.equal(localStorage.getItem('roco_skin'), 'gold');
+assert.equal(setPreference('skin', 'jade'), false, '不开放仅供评审的主题');
 assert.equal(setPreference('logSize', 'expanded'), true);
 assert.equal(localStorage.getItem('roco_log_size'), 'expanded');
 assert.equal(attrs.get('data-log-size'), 'expanded');
 
 localStorage.setItem = () => { throw new Error('storage denied'); };
+assert.equal(setPreference('skin', 'original'), false);
+assert.equal(attrs.get('data-skin'), 'original');
 assert.equal(setPreference('textSize', 'large'), false);
 assert.equal(preferences.textSize, 'large', '存储被拒绝时保留当次偏好');
 assert.equal(attrs.get('data-text-size'), 'large');

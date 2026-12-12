@@ -183,6 +183,9 @@
       byId('notice').textContent = '';
     } else if (e.data?.rrPreview === 'tone' && ready && e.data.tone !== document.documentElement.dataset.tone) {
       document.documentElement.dataset.tone = tone.value = e.data.tone;
+    } else if (e.data?.rrPreview === 'skin' && ready && buttons.some(b => b.dataset.skin === e.data.skin)) {
+      skin = e.data.skin;
+      for (const b of buttons) b.setAttribute('aria-pressed', b.dataset.skin === skin);
     } else if (e.data?.rrPreview === 'error') {
       byId('notice').textContent = '场景载入异常，请重置';
     }

@@ -1,5 +1,27 @@
-// 星空预览的绘制与时钟独立于战斗。远景云气只采样一次，近景星光随时间流动。
-(() => {
+// 星空只在选用时创建。切走时一并释放画布、动画、输入监听和星图。
+var starTheme = null;
+// 同一页面只计算一次约 3 MiB 的远景像素，切回星空时无需重算噪声。
+let starNebula = null;
+function setStarTheme(enabled) {
+  if (!enabled) {
+    starTheme?.stop();
+    starTheme = null;
+    return;
+  }
+  if (starTheme || typeof AbortController === 'undefined') return;
+  const lifetime = new AbortController();
+  const sky = createStarSky(lifetime.signal);
+  const menu = createConstellation(lifetime.signal);
+  starTheme = {
+    sync() { sky(); menu(); },
+    stop() { lifetime.abort(); }
+  };
+  // 启动时由 showScreen 在开场节点就绪后首次绘制。
+  if (document.querySelector('#intro-screen, #app .screen')) starTheme.sync();
+}
+
+// 背景绘制与战斗时钟独立。远景云气只采样一次，近景星光随时间流动。
+function createStarSky(signal) {
   const root = document.documentElement;
   const app = document.getElementById('app');
   const TAU = 2 * Math.PI;
@@ -49,8 +71,7 @@
 
   function nebula() {
     const rand = random(139270), noise = turbulence(rand);
-    const w = 1056, h = 736, c = canvas(w, h);
-    const ctx = c.getContext('2d'), frame = ctx.createImageData(w,h);
+    const w = 1056, h = 736, frame = new ImageData(w,h);
     const pixels = frame.data;
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
       const x = i / w - .5, y = j / h - .5;
@@ -84,8 +105,7 @@
       pixels[offset+2] = base + edge * (19 + 55*blue + 86*ice + 24*rose + 56*sun + 51*violet);
       pixels[offset+3] = 255;
     }
-    ctx.putImageData(frame, 0, 0);
-    return c;
+    return frame;
   }
 
   // 小型光晕预先绘制，避免每颗星每帧创建渐变。
@@ -149,11 +169,16 @@
     host = document.createElement('div');
     host.className = 'rr-sky';
     host.setAttribute('aria-hidden','true');
-    mist = nebula(); dots = canvas(1,1); lights = canvas(1,1);
-    host.append(mist, dots, lights);
     document.body.insertBefore(host, app);
+    lights = canvas(1,1);
     ctx = lights.getContext('2d');
-    dustMap = mist.getContext('2d').getImageData(0,0,mist.width,mist.height).data;
+    if (!ctx) return; // 无法使用画布时保留夜色底图和可操作的星图。
+    starNebula ??= nebula();
+    mist = canvas(starNebula.width, starNebula.height);
+    mist.getContext('2d').putImageData(starNebula,0,0);
+    dustMap = starNebula.data;
+    dots = canvas(1,1);
+    host.append(mist, dots, lights);
     sprites = [false,true].map(lines => hues.map(color => flare(color,lines)));
   }
   function resize() {
@@ -230,20 +255,14 @@
   }
   function sync() {
     if (frame) cancelAnimationFrame(frame);
-    frame = 0; active = false;
-    if (root.dataset.preview !== 'stars') {
-      root.removeAttribute('data-sky-idle');
-      if (host) host.hidden = true;
-      document.querySelector('#intro-screen .rr-grain')?.remove();
-      return;
-    }
+    frame = 0;
     if (!host) mount();
-    host.hidden = false;
+    host.classList.toggle('sky-dim',gameState.screen !== 'intro' && gameState.screen !== 'menu');
+    if (!ctx) return;
     if (w !== innerWidth || h !== innerHeight) resize();
     active = !document.hidden && root.dataset.reducedMotion !== 'true' &&
       (gameState.screen === 'intro' || gameState.screen === 'menu');
     if (active && gameState.screen === 'intro') dustMark(document.querySelector('#intro-screen .roco-mark'));
-    host.classList.toggle('sky-dim',gameState.screen !== 'intro' && gameState.screen !== 'menu');
     if (!active) aimX=aimY=px=py=0;
     paint();
     wake();
@@ -254,18 +273,23 @@
     wake();
     if (e.pointerType !== 'mouse') return;
     aimX=.5-e.clientX/w; aimY=.5-e.clientY/h;
-  },{ passive:true });
+  },{ passive:true, signal });
   for (const type of ['pointerdown','keydown','wheel']) {
-    window.addEventListener(type, () => { if (active) wake(); }, { passive:true, capture:true });
+    window.addEventListener(type, () => { if (active) wake(); }, { passive:true, capture:true, signal });
   }
   let resizeTask;
   window.addEventListener('resize', () => {
-    if (root.dataset.preview !== 'stars') return;
     clearTimeout(resizeTask);
     resizeTask = setTimeout(sync,100);
+  }, { signal });
+  document.addEventListener('visibilitychange',sync,{ signal });
+  signal.addEventListener('abort', () => {
+    clearTimeout(resizeTask);
+    if (frame) cancelAnimationFrame(frame);
+    host?.remove();
+    root.removeAttribute('data-sky-idle');
+    document.querySelector('#intro-screen .rr-grain')?.remove();
+    document.getElementById('intro-screen')?.style.removeProperty('--star-rise');
   });
-  document.addEventListener('visibilitychange',sync);
-  const observer = new MutationObserver(sync);
-  observer.observe(root,{attributes:true,attributeFilter:['data-preview','data-reduced-motion']});
-  observer.observe(app,{childList:true});
-})();
+  return sync;
+}
