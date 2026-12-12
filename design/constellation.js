@@ -57,7 +57,7 @@
       '</svg></span>';
   }
 
-  let menu, map, portrait, undo = [];
+  let menu, map, portrait, lit, undo = [];
   function trimLinks() {
     const width = map.clientWidth, height = map.clientHeight;
     if (!width || !height) return;
@@ -68,7 +68,8 @@
       cutouts += '<ellipse cx="'+x*10+'" cy="'+y*10+'" rx="'+r*1000/width+'" ry="'+r*1000/height+'"/>';
       const text = button.lastElementChild;
       const top = y*10 + (text.offsetTop-size/2-2)*1000/height;
-      cutouts += '<rect x="'+(x*10-(text.offsetWidth/2+4)*1000/width)+'" y="'+top+
+      cutouts += '<rect data-caption="'+id+'" opacity="'+(lit===button ? 1 : 0)+
+        '" x="'+(x*10-(text.offsetWidth/2+4)*1000/width)+'" y="'+top+
         '" width="'+(text.offsetWidth+8)*1000/width+'" height="'+(text.offsetHeight+5)*1000/height+'"/>';
     }
     map.querySelector('mask g').innerHTML = cutouts;
@@ -100,19 +101,49 @@
     trimLinks();
   }
   const layout = new ResizeObserver(() => { if (menu?.isConnected) placeStars(); });
-  function light(e) {
-    if (e.type === 'focusin' && !menu.hasAttribute('data-keys')) return;
-    const id = e.target.closest('button')?.id;
-    if (e.relatedTarget?.closest?.('button')?.id === id) return;
-    const show = e.type === 'pointerover' || e.type === 'focusin';
+  // 一次只显出一处文字。文字收起后，连线也要填上原来留给文字的空位。
+  function reveal(next) {
+    if (lit === next) return;
+    lit?.removeAttribute('data-sky-lit');
+    lit = next;
+    lit?.setAttribute('data-sky-lit','');
     for (const edge of map.querySelectorAll('.sky-link')) {
-      edge.classList.toggle('lit',show && edge.dataset.ends.split(' ').includes(id));
+      edge.classList.toggle('lit',edge.dataset.ends.split(' ').includes(lit?.id));
+    }
+    for (const gap of map.querySelectorAll('[data-caption]')) {
+      gap.setAttribute('opacity',gap.dataset.caption === lit?.id ? '1' : '0');
     }
   }
-  let keyboard = false;
+  const item = el => el?.closest?.('button,.opponent-ai-field,.menu-topline');
+  let keyboard = false, touch = false;
   function input(e) {
     keyboard = e.type === 'keydown';
-    if (menu) menu.toggleAttribute('data-keys',keyboard);
+    touch = e.pointerType === 'touch';
+    if (!menu) return;
+    menu.toggleAttribute('data-keys',keyboard);
+    if (keyboard && e.key === 'Escape') reveal(null);
+    if (e.type === 'pointerdown' && !item(e.target)) reveal(null);
+  }
+  function light(e) {
+    if (e.pointerType === 'touch') return;
+    const target = item(e.target);
+    if (e.type === 'pointermove') {
+      if (keyboard) input(e);
+      reveal(target);
+    } else if (e.type === 'pointerout') {
+      if (!keyboard && target === lit && item(e.relatedTarget) !== target) reveal(null);
+    } else if (keyboard) {
+      reveal(e.type === 'focusin' ? target : null);
+    }
+  }
+  // 触屏先点亮名称，再点同一颗星才进入。键盘或辅助工具直接激活原按钮。
+  function tap(e) {
+    if (!touch || !e.detail) return;
+    const target = item(e.target);
+    if (!target || target === lit) return;
+    e.preventDefault();
+    e.stopPropagation();
+    reveal(target);
   }
   document.addEventListener('pointerdown',input,true);
   document.addEventListener('keydown',input,true);
@@ -139,9 +170,15 @@
         star.style.removeProperty('--y');
       });
     }
-    const ai = menu.querySelector('#lobby-ai label');
+    const brand = menu.querySelector('.lobby-brand .roco-mark');
+    brand.setAttribute('tabindex','0');
+    undo.push(() => brand.removeAttribute('tabindex'));
+    const ai = menu.querySelector('#lobby-ai label'), aiText = document.createElement('span');
+    aiText.className = 'sky-ai-name';
+    aiText.append(...ai.childNodes);
+    ai.append(aiText);
     ai.insertAdjacentHTML('afterbegin',gem(false,true));
-    undo.push(() => ai.firstElementChild.remove());
+    undo.push(() => ai.replaceChildren(...aiText.childNodes));
     portrait = null; placeStars();
     // 开场标志收拢到主星。横屏、竖屏和有无队伍时，主星在视口内的高度不同。
     const intro = document.querySelector('#intro-screen.leaving');
@@ -151,16 +188,21 @@
       intro.style.setProperty('--star-rise', (area.top + area.height * fraction - innerHeight / 2) + 'px');
     }
     layout.observe(map);
-    for (const type of ['pointerover','pointerout','focusin','focusout']) {
+    layout.observe(menu.querySelector('#btn-battle .sky-name'));
+    menu.addEventListener('click',tap,true);
+    undo.push(() => menu.removeEventListener('click',tap,true));
+    for (const type of ['pointermove','pointerout','focusin','focusout']) {
       menu.addEventListener(type,light);
       undo.push(() => menu.removeEventListener(type,light));
     }
+    if (keyboard && menu.contains(document.activeElement)) reveal(item(document.activeElement));
   }
   function sync() {
     const lobby = root.dataset.preview === 'stars' ? app.querySelector('.lobby-shell') : null;
     if (menu === lobby) return;
     if (menu) {
       layout.disconnect();
+      reveal(null);
       for (const revert of undo) revert();
       menu.removeAttribute('data-keys');
       undo = []; map.remove(); map = menu = null;

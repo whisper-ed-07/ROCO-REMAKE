@@ -113,6 +113,38 @@
   let host, mist, dots, lights, ctx, sprites, dustMap;
   let w, h, stars, frame = 0, last = 0, t = 0, active = false, portrait = false;
   let aimX = 0, aimY = 0, px = 0, py = 0;
+  // 借用天空已有的绘制时钟，静置时只切换一次标记。待机不会切换页面。
+  const idleDelay = 3000;
+  let idleAt = Infinity;
+  function wake() {
+    idleAt = performance.now() + idleDelay;
+    root.removeAttribute('data-sky-idle');
+  }
+  // 沿原来的两条 R 笔画取样。每档亮度只画一条点状路径，待机时不用逐帧计算。
+  function dustMark(mark) {
+    if (!mark || mark.querySelector('.rr-grain')) return;
+    const rand = random(68132);
+    const grain = document.createElementNS(mark.namespaceURI,'g');
+    grain.classList.add('rr-grain');
+    grain.setAttribute('aria-hidden','true');
+    for (const line of mark.querySelectorAll('.r-front path,.r-back path')) {
+      const length = line.getTotalLength();
+      const group = document.createElementNS(mark.namespaceURI,'g');
+      group.setAttribute('transform',line.parentNode.getAttribute('transform'));
+      for (const [count, width, alpha] of [[320,.53,.54],[70,.94,.82],[9,1.36,1]]) {
+        let points = '';
+        for (let i=0;i<count;i++) {
+          const point = line.getPointAtLength(rand()*length);
+          const r = rand()*9, angle = rand()*TAU;
+          const x = point.x + r*Math.cos(angle), y = point.y + r*Math.sin(angle);
+          points += 'M'+x.toFixed(2)+' '+y.toFixed(2)+'h.01';
+        }
+        group.insertAdjacentHTML('beforeend','<path opacity="'+alpha+'" stroke-width="'+width+'" d="'+points+'"/>');
+      }
+      grain.append(group);
+    }
+    mark.append(grain);
+  }
   function mount() {
     host = document.createElement('div');
     host.className = 'rr-sky';
@@ -187,6 +219,10 @@
   }
   function tick(now) {
     if (now-last >= 31) {
+      if (now >= idleAt) {
+        idleAt = Infinity;
+        root.setAttribute('data-sky-idle','');
+      }
       t += Math.min(.08,(now-last)/1000); last=now;
       paint();
     }
@@ -196,7 +232,9 @@
     if (frame) cancelAnimationFrame(frame);
     frame = 0; active = false;
     if (root.dataset.preview !== 'stars') {
+      root.removeAttribute('data-sky-idle');
       if (host) host.hidden = true;
+      document.querySelector('#intro-screen .rr-grain')?.remove();
       return;
     }
     if (!host) mount();
@@ -204,15 +242,22 @@
     if (w !== innerWidth || h !== innerHeight) resize();
     active = !document.hidden && root.dataset.reducedMotion !== 'true' &&
       (gameState.screen === 'intro' || gameState.screen === 'menu');
+    if (active && gameState.screen === 'intro') dustMark(document.querySelector('#intro-screen .roco-mark'));
     host.classList.toggle('sky-dim',gameState.screen !== 'intro' && gameState.screen !== 'menu');
     if (!active) aimX=aimY=px=py=0;
     paint();
+    wake();
     if (active) { last=performance.now(); frame=requestAnimationFrame(tick); }
   }
   window.addEventListener('pointermove', e=>{
-    if (!active || e.pointerType !== 'mouse') return;
+    if (!active) return;
+    wake();
+    if (e.pointerType !== 'mouse') return;
     aimX=.5-e.clientX/w; aimY=.5-e.clientY/h;
   },{ passive:true });
+  for (const type of ['pointerdown','keydown','wheel']) {
+    window.addEventListener(type, () => { if (active) wake(); }, { passive:true, capture:true });
+  }
   let resizeTask;
   window.addEventListener('resize', () => {
     if (root.dataset.preview !== 'stars') return;
