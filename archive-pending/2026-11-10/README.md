@@ -42,4 +42,4 @@
 
 2026-10-28 的四条清羽裁定要求四回合内触发永久削弱、残念扣费后封存并经完整形态循环解封、沉脉持续 `1 + 本招耗掉的 PP` 回合、期满一次性回复。当时削弱窗口起点、累计算法、部分 PP 回复的分配及完整回溯范围待后续裁定。现行规则见[清羽机制](../../pets/清羽.md)、[神钟机制](../../pets/创世神钟.md)与[未决问题](../../OPEN-QUESTIONS.md)。
 
-运行 `node reviews/2026-11-10/run-probes.js`，可传入历史项目根目录作为参数，结果写入独立的 `runs/<HTML 哈希前 12 位>/`。部分断言以重现错误为成功标准。补充诊断 `node reviews/2026-11-10/probes/parallel-specs.js` 需要与归档相符的快照，可传入历史项目根目录及快照文件两个参数。 [基线执行摘要](evidence/verification-summary.json) · [并行执行摘要](parallel-evidence/verification-summary.json)
+运行 `node archive-pending/2026-11-10/run-probes.js`，可传入历史项目根目录作为参数，结果写入独立的 `runs/<HTML 哈希前 12 位>/`。部分断言以重现错误为成功标准。补充诊断 `node archive-pending/2026-11-10/probes/parallel-specs.js` 需要与归档相符的快照，可传入历史项目根目录及快照文件两个参数。 [基线执行摘要](evidence/verification-summary.json) · [并行执行摘要](parallel-evidence/verification-summary.json)

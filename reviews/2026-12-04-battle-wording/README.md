@@ -104,11 +104,11 @@
 | [test/regression-extras.js](../../test/regression-extras.js) | 3 | 2 |
 | [test/settings-menu.js](../../test/settings-menu.js) | 3 | 0 |
 | [test/solo-ai.js](../../test/solo-ai.js) | 3 | 0 |
-| [FIX-REPORT.md](../../FIX-REPORT.md) | 1 | 0 |
-| [reviews/2026-11-10-fix/README.md](../../reviews/2026-11-10-fix/README.md) | 2 | 1 |
-| [reviews/2026-11-10-recheck/README.md](../../reviews/2026-11-10-recheck/README.md) | 3 | 0 |
-| [reviews/2026-11-10/README.md](../../reviews/2026-11-10/README.md) | 1 | 1 |
-| [reviews/2026-11-11-motion-plan/README.md](../../reviews/2026-11-11-motion-plan/README.md) | 0 | 1 |
+| [FIX-REPORT.md](../../archive-pending/FIX-REPORT.md) | 1 | 0 |
+| [reviews/2026-11-10-fix/README.md](../../archive-pending/2026-11-10-fix/README.md) | 2 | 1 |
+| [reviews/2026-11-10-recheck/README.md](../../archive-pending/2026-11-10-recheck/README.md) | 3 | 0 |
+| [reviews/2026-11-10/README.md](../../archive-pending/2026-11-10/README.md) | 1 | 1 |
+| [reviews/2026-11-11-motion-plan/README.md](../../archive-pending/2026-11-11-motion-plan/README.md) | 0 | 1 |
 | [reviews/2026-11-24-pet-mechanics/README.md](../../reviews/2026-11-24-pet-mechanics/README.md) | 2 | 1 |
 | [reviews/2026-11-24-pet-mechanics/待办与裁定.md](../../reviews/2026-11-24-pet-mechanics/%E5%BE%85%E5%8A%9E%E4%B8%8E%E8%A3%81%E5%AE%9A.md) | 2 | 1 |
 | [reviews/2026-11-24-pet-mechanics/玩家答复-2026-11-25.txt](../../reviews/2026-11-24-pet-mechanics/%E7%8E%A9%E5%AE%B6%E7%AD%94%E5%A4%8D-2026-11-25.txt) | 2 | 0 |
