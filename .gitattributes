@@ -1,3 +1,4 @@
 "/ROCO REMAKE.html" text eol=lf
 /src/** text eol=lf
+/src/fonts/*.woff2 binary
 /scripts/*.cjs text eol=lf

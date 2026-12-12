@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { readGame } = require('../test/lib/game-assets');
+const { fontSheet, fontStyles } = require('../scripts/fonts.cjs');
 
 const root = path.dirname(__dirname);
 // 浏览器解析 HTML 时会将 CRLF 变为 LF。嵌入 JSON 前统一换行，保证不同工作副本生成相同的预览。
@@ -14,6 +15,7 @@ execFileSync(process.execPath, [path.join(root, 'scripts/build.cjs'), '--check']
 
 const { html, assets } = readGame(path.join(root, 'ROCO REMAKE.html'));
 const inline = (file, attrs = '') => {
+  if (file === 'src/' + fontSheet) return '<style>\n' + fontStyles(true) + '</style>';
   const { content, contentType } = assets.get(file);
   const tag = contentType === 'text/css' ? 'style' : 'script';
   if (content.toLowerCase().includes('</' + tag)) throw Error('资源含结束标签，无法安全内联 ' + file);

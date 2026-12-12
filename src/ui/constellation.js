@@ -190,7 +190,8 @@ function createConstellation(signal) {
       intro.style.setProperty('--star-rise', (area.top + area.height * fraction - innerHeight / 2) + 'px');
     }
     layout?.observe(map);
-    layout?.observe(menu.querySelector('#btn-battle .sky-name'));
+    // 中英文字体分别加载。任意名称宽度改变时，按实际字宽重算连线留白。
+    for (const name of menu.querySelectorAll('.sky-name')) layout?.observe(name);
     menu.addEventListener('click',tap,true);
     undo.push(() => menu.removeEventListener('click',tap,true));
     for (const type of ['pointermove','pointerout','focusin','focusout']) {

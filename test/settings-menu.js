@@ -8,6 +8,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { setTimeout: delay } = require('node:timers/promises');
 const { readGame } = require('./lib/game-assets');
+const { checkFontFiles, checkStarFonts } = require('./lib/font-checks');
 
 const root = path.join(__dirname, '..');
 const filename = 'ROCO REMAKE.html';
@@ -216,7 +217,7 @@ async function test(browserConnection, origin) {
     if (error) throw new Error(error.exception?.description || error.text);
     return response.result.value;
   };
-  const inspect = callback => evaluate('(' + callback.toString() + ')()');
+  const inspect = (callback, ...args) => evaluate('(' + callback.toString() + ')(...' + JSON.stringify(args) + ')');
   const media = (color, motion = 'no-preference') => send('Emulation.setEmulatedMedia', {
     features: [
       { name: 'prefers-color-scheme', value: color },
@@ -247,6 +248,7 @@ async function test(browserConnection, origin) {
     localStorage.setItem('test-unrelated', 'preserved');
   });
   await open('/game?legacy', '#intro-screen');
+  await checkFontFiles(send);
   if (process.env.ROCO_SCREENSHOTS) {
     const save = async name => {
       await delay(600);
@@ -393,6 +395,12 @@ async function test(browserConnection, origin) {
     for (const [key, value] of Object.entries(expected)) eq(localStorage.getItem(key), value, key);
     click('#settings-back');
     eq(document.querySelectorAll('.lobby-shell .sky-map').length, 1, '返回星图大厅');
+    for (const selector of ['#btn-battle .menu-action-title', '#lobby-settings .sky-name', '.lobby-pet strong']) {
+      eq(getComputedStyle(get(selector)).fontFamily.split(',')[0].replace(/["']/g, ''), 'Noto Sans SC', selector + ' 优先使用所选中文字体');
+    }
+    for (const selector of ['.menu-brand-mini', '#btn-wiki .menu-action-title', '.lobby-version', '#opponent-ai-select']) {
+      eq(getComputedStyle(get(selector)).fontFamily.split(',')[0].replace(/["']/g, ''), 'Teko', selector + ' 优先使用所选英文字体');
+    }
     eq(document.querySelectorAll('.lobby-shell button .sky-name').length,
       document.querySelectorAll('.lobby-shell button').length, '星图覆盖大厅所有按钮');
     click('#mode-online');
@@ -409,6 +417,8 @@ async function test(browserConnection, origin) {
     eq(document.querySelectorAll('.rr-sky').length, 1, '单层星空背景');
     click('#intro-screen');
     eq(get('#btn-battle').disabled, false, '重载默认单机');
+    eq(getComputedStyle(get('#btn-battle .menu-action-title')).fontFamily.includes('Noto Sans SC'), true, '重载后星图保留中文字体');
+    eq(getComputedStyle(get('#btn-wiki .menu-action-title')).fontFamily.includes('Teko'), true, '重载后星图保留英文字体');
     layout();
   });
   await until(() => inspect(() => !document.querySelector('#intro-screen')), '星空开场淡出');
@@ -429,6 +439,9 @@ async function test(browserConnection, origin) {
     })) selected(key, value);
     eq(get('#font-cn').value, 'notoSans', '重载保留中文字体');
     eq(get('#font-en').value, 'teko', '重载保留英文字体');
+  });
+  await checkStarFonts(send, inspect, size);
+  await inspect(() => {
     click('#settings-reset');
     selected('skin', 'original');
     eq(document.querySelector('.rr-sky'), null, '恢复原版移除星空背景');
@@ -1104,6 +1117,7 @@ async function testFileReplacement(connection, gameFile, game) {
   await open();
   const title = game.html.match(/<title>([^<]+)<\/title>/)[1];
   assert.equal(await evaluate('document.title'), title, '同一路径已加载当前构建');
+  await checkFontFiles(send);
   await inspect(() => {
     eq(getComputedStyle(get('#intro-screen')).position, 'fixed', '文件替换后加载样式');
     eq(root('theme'), 'light', '文件替换后读取明暗模式');
@@ -1148,8 +1162,8 @@ async function main() {
     const asset = game.assets.get(route.slice(1));
     const content = asset?.content ?? (route === '/game' ? game.html : '<!doctype html><title>ROCO 测试</title><body></body>');
     response.setHeader('Content-Type', (asset?.contentType ?? 'text/html') + '; charset=utf-8');
-    // 保持测试只访问本机。字体仍可验证实际 CSS 字体链。
-    response.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'");
+    // 禁止从外部获取字体。源码版用同源 WOFF2，单文件版用内联字体。
+    response.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data:; font-src 'self' data:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'");
     response.end(content);
   });
   let processHandle;

@@ -4,7 +4,9 @@
   --text:#f3f4ff; --text2:#bfccdf; --gold:#f7d59a; --accent:#9edbff;
   --action:#f6d8a6; --action-text:#25213a; --corner:9px; --radius:14px;
   --sky-amber:#ffdb98; --sky-ice:#c4e3ff;
-  --star-type:"STSong","Songti SC","Noto Serif SC","SimSun",var(--title-font-cn),serif;
+  --star-type:var(--title-font-cn);
+  --star-latin:var(--title-font-en),Georgia,serif;
+  --label:var(--font-game-cn);
   --motion-intro:540ms;
 }
 :root[data-theme="light"] {
@@ -125,9 +127,9 @@ body:has(#intro-screen) #app, body:has(.lobby-shell) #app {
 #app .lobby-shell .lobby-brand { gap:11px; }
 #app .lobby-shell .lobby-brand .roco-mark { width:60px; height:auto; overflow:visible; pointer-events:auto; }
 #app .lobby-shell .menu-brand-mini {
-  font:500 14px/1.5 Georgia,"Times New Roman",serif; color:#f8e7c2; letter-spacing:.24em;
+  font:500 14px/1.5 var(--star-latin); color:#f8e7c2; letter-spacing:.24em;
 }
-#app .lobby-shell .lobby-version { font:12px/1.5 Georgia,serif; color:#adbbd2; letter-spacing:.04em; }
+#app .lobby-shell .lobby-version { font:12px/1.5 var(--star-latin); color:#adbbd2; letter-spacing:.04em; }
 #app .lobby-shell :is(.lobby-heading,.lobby-battle,.mode-switch,.menu-buttons) {
   display:contents; background:none; border:none;
 }
@@ -179,7 +181,7 @@ body:has(#intro-screen) #app, body:has(.lobby-shell) #app {
 }
 #app .lobby-shell #btn-battle:disabled { color:#ced7e8; --shine:#aab7d0; cursor:default; opacity:1; }
 #app .lobby-shell #btn-battle:disabled .sky-gem { filter:saturate(0); opacity:.55; }
-#app .lobby-shell #btn-wiki { --shine:#dfceff; --wait:.34s; font-family:Georgia,serif; font-size:clamp(15px,1.15vw,20px); }
+#app .lobby-shell #btn-wiki { --shine:#dfceff; --wait:.34s; font-family:var(--star-latin); font-size:clamp(15px,1.15vw,20px); }
 #app .lobby-shell #btn-swap { --shine:#a9ebf5; --wait:.42s; }
 #app .lobby-shell #lobby-team-edit { --shine:#bdcaff; --wait:.48s; }
 #app .lobby-shell .mode-switch button {
@@ -291,7 +293,7 @@ body:has(#intro-screen) #app, body:has(.lobby-shell) #app {
 #app .lobby-shell .opponent-ai-field[data-sky-lit] select { pointer-events:auto; }
 #app .lobby-shell .opponent-ai-field select {
   border:0; background:transparent; color:#e2edff; padding:var(--d) 20px 0 52px;
-  font:400 13px/18px var(--label); width:auto; height:calc(var(--d) + 18px); min-height:44px;
+  font:400 13px/18px var(--star-latin); width:auto; height:calc(var(--d) + 18px); min-height:44px;
   cursor:pointer; appearance:none;
 }
 #app .lobby-shell .opponent-ai-field option { color:#e9edff; background:#101932; }
@@ -331,6 +333,10 @@ body:has(#intro-screen) #app, body:has(.lobby-shell) #app {
   #app .lobby-shell #lobby-ai { padding:2px 0 max(5px,env(safe-area-inset-bottom)); justify-self:center; }
   #app .lobby-shell .opponent-ai-field { --d:30px; }
   #app .lobby-shell .opponent-ai-field select { font-size:12px; }
+}
+/* 像素字体的每个拉丁字母都占一整格，给下拉箭头和中文标签留出位置。 */
+@media (max-width:359px) {
+  :root[data-font-en="pressStart"] #app .lobby-shell .opponent-ai-field select { font-size:min(11px,3.15vw); }
 }
 @media (max-height:559px) and (max-width:549px) {
   #app .lobby-shell.screen.active { --floor:330px; }

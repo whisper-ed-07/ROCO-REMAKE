@@ -16,6 +16,8 @@
 
 星空开场点击任意位置进入。大厅右上角的星星是设置，中央金色主星进入对战。悬停或用 Tab 聚焦可查看名称，触屏轻点一次查看、再点一次进入。开启「减少动效」后星空静止，RR 保持金色。
 
+同页可分别切换中文和英文字体。每种语言内置 10 款[离线字体](src/fonts/README.md)，也可选择系统字体。自定义名称里的生僻字若不在字库中，由设备字体补齐。
+
 **「开发者·测试模式」** 可查看和复制完整战报，逐格追踪 PP 的变化、来源和拦截原因。设置可调整字号、战斗节奏、精力百分比、日志宽度和跟随方式，也可启用 1–4 选招快捷键。
 
 自定义宠物、技能、配招和设置**保存在浏览器中**。继续游玩请使用同一浏览器配置和同一文件路径。更换设备或移动文件前，先在「数据管理」导出 JSON。导入前可查看覆盖范围并备份当前数据。
@@ -35,12 +37,12 @@
 
 ### 构建
 
-在仓库根目录使用 Node.js 22 或更新版本。日常改动写在 `src/` 或相应构建输入中。修改入口模板、[加载清单](scripts/build.cjs)、[原文提取](scripts/pet-text.cjs)或玩家 TXT 后，重新生成入口和原文数据。
+在仓库根目录使用 Node.js 22 或更新版本。日常改动写在 `src/` 或相应构建输入中。修改入口模板、[加载清单](scripts/build.cjs)、[原文提取](scripts/pet-text.cjs)、玩家 TXT 或[字体清单](src/fonts/sources.json)后重新构建。
 
 ```powershell
-# 生成根目录 HTML 和 src/data/pet-text.generated.js
+# 生成根目录 HTML、宠物原文数据和本地字体样式表
 node scripts/build.cjs
-# 只核对上面两个文件
+# 核对上述生成物和字体文件
 node scripts/build.cjs --check
 # 导出可独立打开的 dist/ROCO REMAKE.html
 node scripts/build.cjs --standalone

@@ -1,29 +1,29 @@
 // ---------- INIT ----------
 // ---------- 偏好设置 ----------
 var FONT_OPTIONS_CN = [
-  { id: 'default', name: '思源宋体', fam: 'Noto Serif SC', url: "family=Noto+Serif+SC:wght@700;900" },
-  { id: 'kuaiLe', name: '黄油体', fam: 'ZCOOL QingKe HuangYou', url: "family=ZCOOL+QingKe+HuangYou" },
-  { id: 'maShan', name: '毛笔体', fam: 'Ma Shan Zheng', url: "family=Ma+Shan+Zheng" },
-  { id: 'wenKai', name: '文楷体', fam: 'LXGW WenKai TC', url: "family=LXGW+WenKai+TC:wght@700" },
-  { id: 'longCang', name: '瘦金体', fam: 'Long Cang', url: "family=Long+Cang" },
-  { id: 'zcoolKuaiLe', name: '快乐体', fam: 'ZCOOL KuaiLe', url: "family=ZCOOL+KuaiLe" },
-  { id: 'zhiMang', name: '行书体', fam: 'Zhi Mang Xing', url: "family=Zhi+Mang+Xing" },
-  { id: 'liuJian', name: '狂草体', fam: 'Liu Jian Mao Cao', url: "family=Liu+Jian+Mao+Cao" },
-  { id: 'xiaoWei', name: '小薇体', fam: 'ZCOOL XiaoWei', url: "family=ZCOOL+XiaoWei" },
-  { id: 'notoSans', name: '黑体', fam: 'Noto Sans SC', url: "family=Noto+Sans+SC:wght@900" },
+  { id: 'default', name: '思源宋体', fam: 'Noto Serif SC' },
+  { id: 'kuaiLe', name: '黄油体', fam: 'ZCOOL QingKe HuangYou' },
+  { id: 'maShan', name: '毛笔体', fam: 'Ma Shan Zheng' },
+  { id: 'wenKai', name: '文楷体', fam: 'LXGW WenKai TC' },
+  { id: 'longCang', name: '瘦金体', fam: 'Long Cang' },
+  { id: 'zcoolKuaiLe', name: '快乐体', fam: 'ZCOOL KuaiLe' },
+  { id: 'zhiMang', name: '行书体', fam: 'Zhi Mang Xing' },
+  { id: 'liuJian', name: '狂草体', fam: 'Liu Jian Mao Cao' },
+  { id: 'xiaoWei', name: '小薇体', fam: 'ZCOOL XiaoWei' },
+  { id: 'notoSans', name: '黑体', fam: 'Noto Sans SC' },
   { id: 'system', name: '系统字体', fam: 'Microsoft YaHei' }
 ];
 var FONT_OPTIONS_EN = [
-  { id: 'cinzel', name: 'Cinzel', fam: 'Cinzel', url: "family=Cinzel:wght@700;900" },
-  { id: 'orbitron', name: 'Orbitron', fam: 'Orbitron', url: "family=Orbitron:wght@700;900" },
-  { id: 'pressStart', name: 'Press Start 2P', fam: 'Press Start 2P', url: "family=Press+Start+2P" },
-  { id: 'bebas', name: 'Bebas Neue', fam: 'Bebas Neue', url: "family=Bebas+Neue" },
-  { id: 'oswald', name: 'Oswald', fam: 'Oswald', url: "family=Oswald:wght@600;700" },
-  { id: 'marcellus', name: 'Marcellus', fam: 'Marcellus', url: "family=Marcellus" },
-  { id: 'spectral', name: 'Spectral', fam: 'Spectral', url: "family=Spectral:wght@700;800" },
-  { id: 'teko', name: 'Teko', fam: 'Teko', url: "family=Teko:wght@600;700" },
-  { id: 'audiowide', name: 'Audiowide', fam: 'Audiowide', url: "family=Audiowide" },
-  { id: 'unifraktur', name: 'UnifrakturCook', fam: 'UnifrakturCook', url: "family=UnifrakturCook:wght@700" },
+  { id: 'cinzel', name: 'Cinzel', fam: 'Cinzel' },
+  { id: 'orbitron', name: 'Orbitron', fam: 'Orbitron' },
+  { id: 'pressStart', name: 'Press Start 2P', fam: 'Press Start 2P' },
+  { id: 'bebas', name: 'Bebas Neue', fam: 'Bebas Neue' },
+  { id: 'oswald', name: 'Oswald', fam: 'Oswald' },
+  { id: 'marcellus', name: 'Marcellus', fam: 'Marcellus' },
+  { id: 'spectral', name: 'Spectral', fam: 'Spectral' },
+  { id: 'teko', name: 'Teko', fam: 'Teko' },
+  { id: 'audiowide', name: 'Audiowide', fam: 'Audiowide' },
+  { id: 'unifraktur', name: 'UnifrakturCook', fam: 'UnifrakturCook' },
   { id: 'system', name: '系统字体', fam: 'Arial' }
 ];
 function fontChoices(options) {
@@ -85,16 +85,10 @@ function applySkin() {
 function applyFont(lang) {
   var options = lang === "cn" ? FONT_OPTIONS_CN : FONT_OPTIONS_EN;
   var font = options.find(function(item) { return item.id === preferences[lang]; });
-  var cssId = "font-" + lang + "-" + font.id;
-  if (font.url && !document.getElementById(cssId)) {
-    var link = document.createElement("link");
-    link.id = cssId; link.rel = "stylesheet";
-    link.href = "https://fonts.googleapis.com/css2?" + font.url + "&display=swap";
-    document.head.appendChild(link);
-  }
   var family = "'" + font.fam + "'";
   if (lang === "cn") family += font.id === "system" ? ", 'PingFang SC', sans-serif" : ", 'Microsoft YaHei', serif";
   var style = document.documentElement.style;
+  document.documentElement.setAttribute("data-font-" + lang, font.id);
   style.setProperty("--font-game-" + lang, family);
   style.setProperty("--title-font-" + lang, family);
 }

@@ -6,7 +6,7 @@
 
 | 改动 | 优先检查 | 要观察的结果 |
 | --- | --- | --- |
-| 构建、数据注册 | `node scripts/build.cjs --check`、[static-checks.js](static-checks.js) | 入口和宠物原文数据同步，技能、宠物、属性及引用有效。单文件需另行导出 |
+| 构建、数据注册 | `node scripts/build.cjs --check`、[static-checks.js](static-checks.js) | 入口、宠物原文和字体样式同步，字体文件校验通过，技能、宠物、属性及引用有效。单文件需另行导出 |
 | 回合、清羽、连续技能 | [core-regressions.js](core-regressions.js)、[regression-extras.js](regression-extras.js) | 选招消耗、控制阻断、实际发动、续段、打断、到期结算及平局 |
 | 清灵、迪莫、神钟 | [qingling-rulings.js](qingling-rulings.js)、[dimo-rulings.js](dimo-rulings.js)、[clock-rulings.js](clock-rulings.js) | 按本次宠物选择，对照各自原文和最新裁定 |
 | 换宠、驱逐、替补 | [switch-turn-regressions.js](switch-turn-regressions.js) | 先手顺序、取消、追踪目标及连锁阵亡。涉及控制再跑防控测试 |
@@ -31,6 +31,8 @@
 [菜单测试](settings-menu.js)常规模式启动本机 HTTP 服务。同路径替换从本地 Git 标签 `0.0.1-preview` 提取旧版，使用临时目录验证 `file:` 存档。[百科测试](wiki-menu.js)直接打开本地页面。右列读取已有的 `dist/ROCO REMAKE.html`，发布验收前先从目标提交运行 `node scripts/build.cjs --standalone`。保留最终文件的 SHA-256，上传与复核使用同一份文件。
 
 菜单测试还检查旧档默认使用原版、界面主题和明暗模式独立保存、星图悬停显名，以及战斗中切换主题保留倒计时、PP 和战报。手动复查星空时，关闭减少动效，重新打开游戏，静置约 7 秒观察 RR 融入星空，再移动鼠标并点击进入。触屏先轻点星星查看名称，再点一次进入。
+
+[字体检查](lib/font-checks.js)由菜单测试调用。常规模式禁止外部字体，逐项切换 20 款内置字体，核对星图按钮实际渲染的字形与 320 像素宽布局。常规模式和同路径替换都验证全部 WOFF2 文件能够加载。
 
 ## 怎样读对局结果
 

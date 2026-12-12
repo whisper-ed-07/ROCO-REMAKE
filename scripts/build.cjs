@@ -1,11 +1,13 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { readPetText } = require('./pet-text.cjs');
+const { fontSheet, fontStyles } = require('./fonts.cjs');
 
 const root = path.join(__dirname, '..');
 const entryName = 'ROCO REMAKE.html';
 const petTextFile = 'data/pet-text.generated.js';
 const styleFiles = [
+  fontSheet,
   'styles/01-foundation-menu-team.css',
   'styles/02-battle.css',
   'styles/03-management-dialogs.css',
@@ -103,7 +105,8 @@ function writeIfChanged(file, contents) {
 }
 
 const template = readSource('index.html');
-const styles = styleFiles.map(readSource);
+const fontCss = fontStyles(process.argv[2] === '--standalone');
+const styles = styleFiles.map(file => file === fontSheet ? fontCss : readSource(file));
 const skins = skinStyles.map(({ file, attrs }) => ({ file, attrs, css: readSource(file) }));
 const scripts = sourceFiles.map(readSource);
 // 转义 "<"，让同一份原文也能安全地用于单文件导出。
@@ -126,6 +129,7 @@ const entry = '<!-- 由 node scripts/build.cjs 生成。 -->\n' + renderPage(
 );
 const artifacts = [
   [path.join(root, 'src', petTextFile), petText],
+  [path.join(root, 'src', fontSheet), fontCss],
   [path.join(root, entryName), entry],
 ];
 

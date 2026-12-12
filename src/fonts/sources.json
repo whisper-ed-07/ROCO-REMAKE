@@ -1,0 +1,210 @@
+[
+  {
+    "file": "notoserifsc-700.woff2",
+    "family": "Noto Serif SC",
+    "weight": 700,
+    "source": "https://fonts.gstatic.com/s/notoserifsc/v36/H4cyBXePl9DZ0Xe7gG9cyOj7uK2-n-D2rd4FY7RlrCWv.ttf",
+    "sourceSha256": "478964fe127eb4503248b057f675bbb26c67b2adf6a78643ff52549d28e0a3e9",
+    "sha256": "6eab463d6c45525dd28a4308bf3dfefa6f9b79bca5016803f4f82711124fac42"
+  },
+  {
+    "file": "notoserifsc-900.woff2",
+    "family": "Noto Serif SC",
+    "weight": 900,
+    "source": "https://fonts.gstatic.com/s/notoserifsc/v36/H4cyBXePl9DZ0Xe7gG9cyOj7uK2-n-D2rd4FY7QrrCWv.ttf",
+    "sourceSha256": "0229a09de5a93334b425f4a1933d7fb8532a34a61546b478bf13b06615449b4d",
+    "sha256": "dad870c7c8f719196c01cdb264287f7af98975119608e36a9a3fda3a0f551e2a"
+  },
+  {
+    "file": "zcoolqingkehuangyou-400.woff2",
+    "family": "ZCOOL QingKe HuangYou",
+    "weight": 400,
+    "source": "https://fonts.gstatic.com/s/zcoolqingkehuangyou/v16/2Eb5L_R5IXJEWhD3AOhSvFC554MOOahI4mRIiw.ttf",
+    "sourceSha256": "61f2f52909b2f03fe9c69581ff8f21d56974b24e1d258fda182b6b09128bc03a",
+    "sha256": "2407a38810b3fad0cdb882a5913d72146e2fb3cc552e0ae8fd46a9d13e2b696b"
+  },
+  {
+    "file": "mashanzheng-400.woff2",
+    "family": "Ma Shan Zheng",
+    "weight": 400,
+    "source": "https://fonts.gstatic.com/s/mashanzheng/v18/NaPecZTRCLxvwo41b4gvzkXaRMQ.ttf",
+    "sourceSha256": "7aeadc89ef360fd53085a83a08c0062b08dae43d0b70c367c4170bf1f1f53696",
+    "sha256": "79c283d9b5ce77bd09ccb913cc0cbda76b39a4826c7229036339d1972b21c26b"
+  },
+  {
+    "file": "lxgwwenkaitc-700.woff2",
+    "family": "LXGW WenKai TC",
+    "weight": 700,
+    "source": "https://fonts.gstatic.com/s/lxgwwenkaitc/v11/w8gAH20td8wNsI3f40DmtXZb4_M2Avkp.ttf",
+    "sourceSha256": "92a4378a954f8f0dcda665415a2be35026ca51e613ea012ee11bed439dbb2038",
+    "sha256": "0301349a09ebd1dfbc059688f270e4ea8a28d55de864fc8d25fbba383638dfe8"
+  },
+  {
+    "file": "longcang-400.woff2",
+    "family": "Long Cang",
+    "weight": 400,
+    "source": "https://fonts.gstatic.com/s/longcang/v21/LYjAdGP8kkgoTec8zkRgrQ.ttf",
+    "sourceSha256": "ad407b7857f81eeaa0deca4088a8862511fe92ba02c23c54ddbf8bce8b7d1a19",
+    "sha256": "6fb68a9cc2a8768a252da729b6e15a58af94d635e6c0b30cb7533437c31f91fa"
+  },
+  {
+    "file": "zcoolkuaile-400.woff2",
+    "family": "ZCOOL KuaiLe",
+    "weight": 400,
+    "source": "https://fonts.gstatic.com/s/zcoolkuaile/v22/tssqApdaRQokwFjFJjvM6h2Wpg.ttf",
+    "sourceSha256": "b3ed6f358cb69f9232eb7e794267767e51d8aeeeeeb612a81a24efb52f0b6bae",
+    "sha256": "3f98d61dc373e6c6ce0f5b0db87d49e7b02590cfd20312aef1f66caf23cb1f0e"
+  },
+  {
+    "file": "zhimangxing-400.woff2",
+    "family": "Zhi Mang Xing",
+    "weight": 400,
+    "source": "https://fonts.gstatic.com/s/zhimangxing/v19/f0Xw0ey79sErYFtWQ9a2rq-g0ac.ttf",
+    "sourceSha256": "037cef59372066936b6a176e020e6e17a02fc5aa04b98363dc3aa3f72fbfe8ef",
+    "sha256": "81afe8abca9b11ef97821d0751fd496a4682cad505d6930c3a74813a6d6deb67"
+  },
+  {
+    "file": "liujianmaocao-400.woff2",
+    "family": "Liu Jian Mao Cao",
+    "weight": 400,
+    "source": "https://fonts.gstatic.com/s/liujianmaocao/v24/845DNN84HJrccNonurqXILGpvCOofeo.ttf",
+    "sourceSha256": "a023b0fab066b378b85fe726865cdd47e782cfd280d319c6e09a700ed05e16f6",
+    "sha256": "4ea9d3a25d195da0baf338cb68413d2676222cecc8b2e2432a132eb9a3c231ce"
+  },
+  {
+    "file": "zcoolxiaowei-400.woff2",
+    "family": "ZCOOL XiaoWei",
+    "weight": 400,
+    "source": "https://fonts.gstatic.com/s/zcoolxiaowei/v15/i7dMIFFrTRywPpUVX9_RJyM1YFI.ttf",
+    "sourceSha256": "5788a8dc317e9bdfa8c005a449c9cc33f52904621b63dd4751dcd7ba0ae0dddb",
+    "sha256": "0313d2e7cf7f97e71a1ca88d5ec7888e7fdf96bbb33951d6dc18e7d5b1c7fde1"
+  },
+  {
+    "file": "notosanssc-900.woff2",
+    "family": "Noto Sans SC",
+    "weight": 900,
+    "source": "https://fonts.gstatic.com/s/notosanssc/v41/k3kCo84MPvpLmixcA63oeAL7Iqp5IZJF9bmaG3bCnYw.ttf",
+    "sourceSha256": "f6a468a9a7270bbf913530a726f6762ba641bbad28183804568be92a4b6736e2",
+    "sha256": "7a73d618ffdfaf87e5ac5034072dd1ab0eba88e6992a5d1ad0975637c6ef7db5"
+  },
+  {
+    "file": "cinzel-700.woff2",
+    "family": "Cinzel",
+    "weight": 700,
+    "source": "https://fonts.gstatic.com/s/cinzel/v26/8vIU7ww63mVu7gtR-kwKxNvkNOjw-jHgTYo.ttf",
+    "sourceSha256": "2c6b1ff0d368efb73636700b69dbef707fa5602a06d085a4e91e5125082651f0",
+    "sha256": "812153468eceaf50267fcd8f2a48295a30ea094d16b675fe582ffefd765fb151"
+  },
+  {
+    "file": "cinzel-900.woff2",
+    "family": "Cinzel",
+    "weight": 900,
+    "source": "https://fonts.gstatic.com/s/cinzel/v26/8vIU7ww63mVu7gtR-kwKxNvkNOjw-n_gTYo.ttf",
+    "sourceSha256": "f8da910da13890cb751df9a8ac0e2edfc30b01252fb6a3b3bb067ddeeb3d5990",
+    "sha256": "dddfdd7255b596abb1fcf9b1a8ba16321c1fbc50d0632bbfd07e58d0069a9ced"
+  },
+  {
+    "file": "orbitron-700.woff2",
+    "family": "Orbitron",
+    "weight": 700,
+    "source": "https://fonts.gstatic.com/s/orbitron/v35/yMJMMIlzdpvBhQQL_SC3X9yhF25-T1ny_Cmxpg.ttf",
+    "sourceSha256": "a24fe8031eefd8451d40e31882868d768ce6bed7c3659293281b3c5c7732a952",
+    "sha256": "93ba2303775a7d06fe866df877d6ed95ca871e0ab7414159a940ad086221a700"
+  },
+  {
+    "file": "orbitron-900.woff2",
+    "family": "Orbitron",
+    "weight": 900,
+    "source": "https://fonts.gstatic.com/s/orbitron/v35/yMJMMIlzdpvBhQQL_SC3X9yhF25-T1nysimxpg.ttf",
+    "sourceSha256": "27cd313045d12280384256b4fba922366a4883e32ffb866b9acd62c5a859de61",
+    "sha256": "6471812c489f9d02b619de0ed517722a21e67c493d4bb86a5f018f6b97aa5a71"
+  },
+  {
+    "file": "pressstart2p-400.woff2",
+    "family": "Press Start 2P",
+    "weight": 400,
+    "source": "https://fonts.gstatic.com/s/pressstart2p/v16/e3t4euO8T-267oIAQAu6jDQyK0nS.ttf",
+    "sourceSha256": "7b939b816f8ce185dd8c2c59e85fb05d3dcd5cde0c0b0de4a1651cb5af9c2c2b",
+    "sha256": "aa2c351994058b64aa553ef87a1a4f99b130b4977c73d540bcb49ee8dd7046b9"
+  },
+  {
+    "file": "bebasneue-400.woff2",
+    "family": "Bebas Neue",
+    "weight": 400,
+    "source": "https://fonts.gstatic.com/s/bebasneue/v16/JTUSjIg69CK48gW7PXooxW4.ttf",
+    "sourceSha256": "939fea723dad24504f40faadc34eeffadfbbee558754f70c3c736e13786b0ab6",
+    "sha256": "0310db38c409a9419016059b7f42074f98c9d5304b58ea732d829aab86579803"
+  },
+  {
+    "file": "oswald-600.woff2",
+    "family": "Oswald",
+    "weight": 600,
+    "source": "https://fonts.gstatic.com/s/oswald/v57/TK3_WkUHHAIjg75cFRf3bXL8LICs1y9ogUE.ttf",
+    "sourceSha256": "20987dd8fd1d3e9ab087a55cb90e98081c873c729c113043e0bfb1ef0f9e0bd7",
+    "sha256": "340b407c60df2ad80a69ad5cf2a62006e5e3fe5825962051475d114238bcd7ce"
+  },
+  {
+    "file": "oswald-700.woff2",
+    "family": "Oswald",
+    "weight": 700,
+    "source": "https://fonts.gstatic.com/s/oswald/v57/TK3_WkUHHAIjg75cFRf3bXL8LICs1xZogUE.ttf",
+    "sourceSha256": "a6ee8b91ec269a6f48631ba4ba1a3ab7e5039e5482dda8dc9672ee4620d7bd68",
+    "sha256": "0843750c03bc8b788a93663ea29334b7e4e64abd94717a6e58fd6acbe7a7de6f"
+  },
+  {
+    "file": "marcellus-400.woff2",
+    "family": "Marcellus",
+    "weight": 400,
+    "source": "https://fonts.gstatic.com/s/marcellus/v14/wEO_EBrOk8hQLDvIAF8FUQ.ttf",
+    "sourceSha256": "2f6fa616f76102d81c4a935c3a8cd547a8db9de679ad9fda9cfd42f16e7f0743",
+    "sha256": "e63265b324f89e7621a2c4daecf04a98b39d6103676fafb1c642cad9d6ff4dd6"
+  },
+  {
+    "file": "spectral-700.woff2",
+    "family": "Spectral",
+    "weight": 700,
+    "source": "https://fonts.gstatic.com/s/spectral/v15/rnCs-xNNww_2s0amA9uCt13G.ttf",
+    "sourceSha256": "d14a1cd0f6bda798a6ca32a2c771a78bc1a9a2419be82d844c82516bf38171d1",
+    "sha256": "577b209849b300d16366188f7e9ec1d93c608a4999fbfaeab188646b5c941906"
+  },
+  {
+    "file": "spectral-800.woff2",
+    "family": "Spectral",
+    "weight": 800,
+    "source": "https://fonts.gstatic.com/s/spectral/v15/rnCs-xNNww_2s0amA9uetF3G.ttf",
+    "sourceSha256": "cf9a00e36a4dfad1eae2db3a0b5f7c37a13a14648c3bc3df3fb2d912d5ae5fef",
+    "sha256": "056d6fbf85fb5d2ec328a34db1f4a689b6cec7d0dab0687289707c86b6ea9238"
+  },
+  {
+    "file": "teko-600.woff2",
+    "family": "Teko",
+    "weight": 600,
+    "source": "https://fonts.gstatic.com/s/teko/v23/LYjYdG7kmE0gV69VVPPdFl06VN_JHLSy.ttf",
+    "sourceSha256": "1f66286005b67cf71ca0c2d1ab7bc72e4a43831731e8e5eb5481ba3d253a42f8",
+    "sha256": "4cb89ae8119210936aabe13ff31e9cecc02e4d979a52358d6c3f28d100f9ea98"
+  },
+  {
+    "file": "teko-700.woff2",
+    "family": "Teko",
+    "weight": 700,
+    "source": "https://fonts.gstatic.com/s/teko/v23/LYjYdG7kmE0gV69VVPPdFl06VN_wHLSy.ttf",
+    "sourceSha256": "b5adcbd9aa2acef7da4b764015927b3360af786498766dd639452ad322241212",
+    "sha256": "f87bed1a40391dfd80cc7bac9ac61d96fdfe9867922c0157f400be42ea007a40"
+  },
+  {
+    "file": "audiowide-400.woff2",
+    "family": "Audiowide",
+    "weight": 400,
+    "source": "https://fonts.gstatic.com/s/audiowide/v22/l7gdbjpo0cum0ckerWCtkQ.ttf",
+    "sourceSha256": "c42a74135f7f527e69a16826220cece45ec376776cfacdfd6cfd750053215146",
+    "sha256": "c5ee513895355719a7eaccc3afb09c2f40d971a7fe2f46dbedda43d83cfb86ac"
+  },
+  {
+    "file": "unifrakturcook-700.woff2",
+    "family": "UnifrakturCook",
+    "weight": 700,
+    "source": "https://fonts.gstatic.com/s/unifrakturcook/v25/IurA6Yli8YOdcoky-0PTTdkm56n05Uw1.ttf",
+    "sourceSha256": "7cf8d0655fdcf5c99c74987dab43adb5dd295a878571941829f8d9f2e077cceb",
+    "sha256": "970e2e8cb80db54567fe1360631799896679878663ebd5e908abe889a7395f12"
+  }
+]

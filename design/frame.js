@@ -1,8 +1,6 @@
 // 在预览的 init() 之前安装。所有示例使用游戏原有的出招与结算。
 (() => {
   const root = document.documentElement;
-  // 双击可断网运行，字体只使用本机及现有的后备字族。
-  for (const font of [...FONT_OPTIONS_CN, ...FONT_OPTIONS_EN]) delete font.url;
   // 独立星空入口直接进入游戏自己的启动流程，保留计时和正常配队。
   if (root.hasAttribute('data-immersive')) {
     preferences.skin = 'stars';

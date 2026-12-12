@@ -11,7 +11,7 @@ function readGame(htmlPath) {
       throw new Error('无效的游戏资源路径：' + relativePath);
     }
     const filename = path.join(path.dirname(htmlPath), relativePath);
-    const content = fs.readFileSync(filename, 'utf8');
+    const content = fs.readFileSync(filename, contentType === 'font/woff2' ? null : 'utf8');
     assets.set(relativePath, { content, contentType });
     return { filename, content };
   }
@@ -19,7 +19,10 @@ function readGame(htmlPath) {
   const scripts = Array.from(html.matchAll(/<script(?:\s+src="([^"]+)")?\s*>([\s\S]*?)<\/script>/gi),
     ([, src, content]) => src ? readAsset(src, 'text/javascript') : { filename: htmlPath, content });
   for (const [, href] of html.matchAll(/<link\s+rel="stylesheet"\s+href="([^"]+)"[^>]*>/gi)) {
-    readAsset(href, 'text/css');
+    const style = readAsset(href, 'text/css');
+    for (const [, font] of style.content.matchAll(/url\("\.\/([\w-]+\.woff2)"\)/g)) {
+      readAsset(path.posix.join(path.posix.dirname(href), font), 'font/woff2');
+    }
   }
   return { html, scripts, assets };
 }
