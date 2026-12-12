@@ -65,6 +65,11 @@ html .intro-screen { background:var(--backdrop); }
 .battle-log .log-tab.active { border-radius:0; background:none; box-shadow:inset 0 -2px var(--gold); }
 .battle-workspace .battle-log .battle-messages { border:0; }
 .battle-log .msg.turn { line-height:2; }
+@media (min-width:980px) {
+  .battle-workspace { grid-template-columns:minmax(0,1fr) minmax(290px,34%); }
+  .battle-workspace .battle-log .battle-messages { line-height:1.6; padding:8px 11px; }
+  .battle-log .msg { padding:3px 0; }
+}
 @media (min-width:900px) {
   .lobby-shell.screen.active { grid-template-columns:minmax(0,1.9fr) minmax(255px,1fr); gap:24px 6%; }
   .lobby-shell .lobby-battle { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; }
