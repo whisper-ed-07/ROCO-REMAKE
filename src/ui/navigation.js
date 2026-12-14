@@ -249,7 +249,7 @@ function renderBattleLobby(app) {
     var heading = app.querySelector('.lobby-heading');
     var back = document.createElement('button');
     back.type = 'button'; back.id = 'dome-hall-back'; back.className = 'back-btn dome-hall-back';
-    back.setAttribute('aria-label', '返回星穹'); back.textContent = '←';
+    back.setAttribute('aria-label', '返回观星台'); back.textContent = '←';
     heading.insertBefore(back, heading.firstChild);
     back.addEventListener('click', function() { showScreen('menu'); });
   }

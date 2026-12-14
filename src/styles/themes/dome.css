@@ -1,7 +1,7 @@
 /* ============================================================
-   星穹 · Celestial Vault
-   一座悬在深空里的观星穹顶：穹顶弧光、同心星轨、黄道刻度与极光。
-   与「星空」的分别：星空是自然的银河与星座；星穹是建造出来的浑天星仪。
+   观星台 · Celestial Vault
+   一座悬在深空里的观星台：弧光、同心星轨、黄道刻度与极光。
+   与「星空」的分别：星空是自然的银河与星座；观星台是建造出来的浑天星仪。
    ============================================================ */
 
 html[data-skin="dome"] {
@@ -293,7 +293,7 @@ html[data-skin="dome"] .battle-log .msg.heal .msg-text { color:var(--green); }
   html[data-skin="dome"] .menu-topline { padding-bottom:10px; }
 }
 
-/* ---------- 穹顶刻度与拱弧：星穹的签名 ---------- */
+/* ---------- 穹顶刻度与拱弧：观星台的签名 ---------- */
 html[data-skin="dome"] .lobby-shell.screen.active { position:relative; }
 html[data-skin="dome"] .lobby-shell.screen.active::before {
   content:""; position:absolute; left:0; right:0; top:60px; height:12px; pointer-events:none;
@@ -323,7 +323,7 @@ html[data-skin="dome"] .lobby-heading .lobby-title::before {
 }
 
 /* ============================================================
-   星穹版式：不照搬默认界面，另起一套「观星台」
+   观星台版式：不照搬默认界面，另起一套「观星台」
    · 大厅：居中星盘标题、单列指挥台、四格星位、三座星门
    · 对战：观测记录在左、技能改为星轨横排、回合罗盘
    ============================================================ */
@@ -391,7 +391,7 @@ html[data-skin="dome"] .lobby-heading .lobby-title::before {
 html[data-skin="dome"][data-reduced-motion="true"] .lobby-heading::before { animation:none; }
 @media (prefers-reduced-motion: reduce) { html[data-skin="dome"] .lobby-heading::before { animation:none; } }
 
-/* ---------- 星穹版式 · 对战：观测记录在左，技能改为星轨横排 ---------- */
+/* ---------- 观星台版式 · 对战：观测记录在左，技能改为星轨横排 ---------- */
 @media (min-width: 761px) {
   html[data-skin="dome"] .battle-workspace { grid-template-columns:minmax(270px,30%) minmax(0,1fr); }
   html[data-skin="dome"] [data-log-width="wide"] .battle-workspace { grid-template-columns:minmax(300px,38%) minmax(0,1fr); }
@@ -440,7 +440,7 @@ html[data-skin="dome"][data-reduced-motion="true"] .lobby-heading::before { anim
   html[data-skin="dome"] .battle-actions .skill-info { inset:50% 8px auto auto; transform:translateY(-50%); }
 }
 
-/* ---------- 星穹版式 · 设置：四枚刻度盘页签 ---------- */
+/* ---------- 观星台版式 · 设置：四枚刻度盘页签 ---------- */
 @media (min-width: 761px) {
   html[data-skin="dome"] .settings-screen .settings-tabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; counter-reset:domeTab; }
   html[data-skin="dome"] .settings-screen .settings-tab {
@@ -458,7 +458,7 @@ html[data-skin="dome"][data-reduced-motion="true"] .lobby-heading::before { anim
   }
 }
 
-/* ---------- 星穹版式 · 开场：地平线 -------- */
+/* ---------- 观星台版式 · 开场：地平线 -------- */
 html[data-skin="dome"] #intro-screen { overflow:hidden; }
 html[data-skin="dome"] #intro-screen::after {
   content:""; position:absolute; left:50%; bottom:-62vmin; width:150vmin; height:150vmin; transform:translateX(-50%);
@@ -469,7 +469,7 @@ html[data-skin="dome"] #intro-screen::after {
 }
 html[data-skin="dome"] #intro-screen > * { position:relative; z-index:1; }
 
-/* ---------- 星穹版式 · 选队：圆形「星位」 ---------- */
+/* ---------- 观星台版式 · 选队：圆形「星位」 ---------- */
 @media (min-width: 761px) {
   html[data-skin="dome"] .screen .pet-grid .pet-card {
     aspect-ratio:1; border-radius:50%; padding:16px; min-height:0; justify-content:center;
@@ -496,7 +496,7 @@ html[data-skin="dome"] .lobby-library .menu-action-title::before {
 }
 
 /* ============================================================
-   星穹 · 星图入口（待机进入后的主界面）
+   观星台 · 星图入口（待机进入后的主界面）
    ============================================================ */
 html[data-skin="dome"] .dome-hub {
   display:flex; flex-direction:column; width:100%; max-width:1180px; margin:0 auto;
@@ -582,7 +582,7 @@ html[data-skin="dome"][data-reduced-motion="true"] .dome-star-glow::before { ani
 }
 
 /* ============================================================
-   星穹 · 星图 RRWIKI
+   观星台 · 星图 RRWIKI
    ============================================================ */
 html[data-skin="dome"] .dome-wiki-screen,
 html[data-skin="dome"] .dome-wiki-article-screen {
@@ -651,7 +651,7 @@ html[data-skin="dome"] .dome-wiki-article-head .screen-title { font-size:20px; }
 html[data-skin="dome"] .dome-wiki-back-map { align-self:flex-start; margin-top:20px; }
 
 /* ============================================================
-   星穹 · 待机 RR：超过 2 秒后转成青紫流光渐变
+   观星台 · 待机 RR：超过 2 秒后转成青紫流光渐变
    ============================================================ */
 html[data-skin="dome"] #intro-screen .roco-mark stop { transition:stop-color 1.8s ease; }
 html[data-skin="dome"] #intro-screen.dome-idle .roco-mark [id^="rocoGoldA"] stop:nth-child(1) { stop-color:#aef4ff; }
@@ -667,11 +667,11 @@ html[data-skin="dome"] #intro-screen.dome-idle .roco-mark { /* 减少动效：�
 html[data-skin="dome"][data-reduced-motion="true"] #intro-screen.dome-idle .roco-mark { animation:none; }
 @media (prefers-reduced-motion: reduce) { html[data-skin="dome"] #intro-screen.dome-idle .roco-mark { animation:none; } }
 
-/* ---------- 星穹 · 对战大厅返回与其它 ---------- */
+/* ---------- 观星台 · 对战大厅返回与其它 ---------- */
 html[data-skin="dome"] .dome-hall-back { position:absolute; left:0; top:50%; transform:translateY(-50%); width:40px; height:40px; border-radius:50%; border:1px solid var(--dome-hair); background:var(--dome-glass); color:var(--accent); font-size:18px; cursor:pointer; }
 html[data-skin="dome"] .dome-hall-back:hover { border-color:var(--accent); color:var(--gold); }
 
-/* ---------- 星穹 · 手机：星图入口改为纵向卡片 ---------- */
+/* ---------- 观星台 · 手机：星图入口改为纵向卡片 ---------- */
 @media (max-width: 760px) {
   html[data-skin="dome"] .dome-hub { padding:16px 0 24px; }
   html[data-skin="dome"] .dome-hub-stage { padding-top:24px; min-height:0; }

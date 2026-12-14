@@ -1,4 +1,4 @@
-// 星穹主题专属界面：星图入口、星图 RRWIKI 与开场的渐变待机。
+// 观星台主题专属界面：星图入口、星图 RRWIKI 与开场的渐变待机。
 // 这些函数只在 preferences.skin === "dome" 时由 navigation.js / wiki.js 调用。
 
 var domeIntroTimer = 0;
@@ -18,7 +18,7 @@ function scheduleDomeIntroIdle(el) {
   }, 2000);
 }
 
-// ---------- 星穹主界面：几颗漂浮的星，悬停才显名 ----------
+// ---------- 观星台主界面：几颗漂浮的星，悬停才显名 ----------
 function renderDomeHub(app) {
   app.innerHTML = '<main class="screen active dome-hub">' +
     '<header class="dome-hub-top">' +
@@ -26,9 +26,9 @@ function renderDomeHub(app) {
       '<div class="dome-hub-meta"><span class="lobby-version">V0.0.1-Beta</span>' +
         '<button class="lobby-settings" id="lobby-settings" type="button">设置</button></div>' +
     '</header>' +
-    '<section class="dome-hub-stage" aria-label="星穹入口">' +
+    '<section class="dome-hub-stage" aria-label="观星台入口">' +
       '<div class="dome-hub-dial" aria-hidden="true"></div>' +
-      '<h1 class="dome-hub-title screen-title">星穹</h1>' +
+      '<h1 class="dome-hub-title screen-title">观星台</h1>' +
       '<p class="dome-hub-hint">把光停在一颗星上</p>' +
       '<div class="dome-hub-stars">' +
         '<button type="button" class="dome-star dome-star-battle" id="dome-star-battle" style="--x:50%;--y:49%;--i:0" aria-label="对战大厅：配置对战模式与对手，进入对战">' +
@@ -142,7 +142,7 @@ function renderDomeWikiMap(app) {
 
   app.innerHTML = '<main class="screen active dome-wiki-screen">' +
     '<header class="dome-wiki-head">' +
-      '<button class="back-btn" id="wiki-back" type="button" aria-label="返回星穹">←</button>' +
+      '<button class="back-btn" id="wiki-back" type="button" aria-label="返回观星台">←</button>' +
       '<div class="dome-wiki-heading"><span class="dome-wiki-kicker">RRWIKI · 星图</span><h1 class="screen-title">星图百科</h1></div>' +
       '<p class="dome-wiki-tip">悬停星光读出词条 · 点亮它进入正文</p>' +
     '</header>' +

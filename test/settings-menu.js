@@ -312,7 +312,7 @@ async function test(browserConnection, origin) {
     layout();
     eq(document.querySelectorAll('.settings-tab[role="tab"]').length, 4, '设置分为四组');
     eq(Array.from(document.querySelectorAll('[data-setting="skin"]'), b => b.textContent).join('/'),
-      '原版/素金/星空/星穹', '只提供正式主题');
+      '原版/素金/星空/观星台', '只提供正式主题');
     selected('skin', 'original');
     const background = () => getComputedStyle(document.body).getPropertyValue('--bg');
     const original = background();
@@ -324,10 +324,10 @@ async function test(browserConnection, origin) {
     eq(background(), original, '切回原版还原背景');
     click(choice('skin', 'dome'));
     selected('skin', 'dome');
-    eq(root('skin'), 'dome', '星穹主题写入 data-skin');
-    eq(background() !== original, true, '星穹样式实际生效');
-    eq(document.querySelectorAll('.rr-sky').length, 0, '星穹不启用星空画布');
-    eq(getComputedStyle(get('.screen-title')).backgroundImage.includes('gradient'), true, '星穹标题使用渐变');
+    eq(root('skin'), 'dome', '观星台主题写入 data-skin');
+    eq(background() !== original, true, '观星台样式实际生效');
+    eq(document.querySelectorAll('.rr-sky').length, 0, '观星台不启用星空画布');
+    eq(getComputedStyle(get('.screen-title')).backgroundImage.includes('gradient'), true, '观星台标题使用渐变');
     layout();
     click(choice('skin', 'original'));
     click('#settings-tab-battle');
@@ -556,12 +556,12 @@ async function test(browserConnection, origin) {
         click(choice('theme', 'dark'));
         checkStarScene(true);
       } else if (skin === 'dome') {
-        eq(getComputedStyle(get('.settings-tab'), '::before').maskImage, 'none', '星穹页签不使用星图遮罩');
+        eq(getComputedStyle(get('.settings-tab'), '::before').maskImage, 'none', '观星台页签不使用星图遮罩');
         const domeArena = get('.battle-arena').getBoundingClientRect();
         const domeLog = get('#battle-log-panel').getBoundingClientRect();
-        eq(domeLog.left < domeArena.left, true, '星穹把观测记录放在左侧');
+        eq(domeLog.left < domeArena.left, true, '观星台把观测记录放在左侧');
         const domeSkills = Array.from(document.querySelectorAll('.skill-card'));
-        eq(domeSkills[1].getBoundingClientRect().top >= domeSkills[0].getBoundingClientRect().bottom, true, '星穹技能改为星轨横排');
+        eq(domeSkills[1].getBoundingClientRect().top >= domeSkills[0].getBoundingClientRect().bottom, true, '观星台技能改为星轨横排');
       } else {
         eq(getComputedStyle(get('.settings-tab'), '::before').maskImage, 'none', '退出星空时清除星图装饰');
       }
@@ -1142,14 +1142,14 @@ async function test(browserConnection, origin) {
     eq(get('#btn-battle').disabled, false, '存储受限时仍可进入单机');
   });
 
-  // ---- 星穹：星图入口、星图百科与待机渐变 ----
+  // ---- 观星台：星图入口、星图百科与待机渐变 ----
   await size(1280, 800);
   await inspect(() => {
     setPreference('skin', 'dome');
     showScreen('menu');
-    eq(gameState.screen, 'menu', '星穹主界面');
-    eq(document.querySelectorAll('.dome-star').length, 3, '星穹主界面只有三颗入口星');
-    eq(document.querySelector('#btn-battle'), null, '星穹主界面不直接摊开大厅内容');
+    eq(gameState.screen, 'menu', '观星台主界面');
+    eq(document.querySelectorAll('.dome-star').length, 3, '观星台主界面只有三颗入口星');
+    eq(document.querySelector('#btn-battle'), null, '观星台主界面不直接摊开大厅内容');
   });
   await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 2, y: 2 });
   await delay(80);
@@ -1165,11 +1165,11 @@ async function test(browserConnection, origin) {
   await inspect(() => {
     eq(getComputedStyle(get('#dome-star-battle .dome-star-label')).opacity, '1', '悬停星点才显示入口文字');
     click('#dome-star-battle');
-    eq(gameState.screen, 'dome-hall', '星穹进入对战大厅子页面');
+    eq(gameState.screen, 'dome-hall', '观星台进入对战大厅子页面');
     eq(document.querySelector('.mode-switch') !== null, true, '对战大厅可配置模式');
     eq(document.querySelector('#opponent-ai-select') !== null, true, '对战大厅可配置对手 AI');
     click('#dome-hall-back');
-    eq(gameState.screen, 'menu', '返回星穹入口');
+    eq(gameState.screen, 'menu', '返回观星台入口');
   });
   await inspect(() => click('#dome-star-pets'));
   await inspect(() => {
@@ -1192,7 +1192,7 @@ async function test(browserConnection, origin) {
     click('#wiki-back');
   });
   await inspect(() => {
-    eq(gameState.screen, 'menu', '从星图返回星穹入口');
+    eq(gameState.screen, 'menu', '从星图返回观星台入口');
     showScreen('intro');
     eq(document.querySelector('#intro-screen').classList.contains('dome-idle'), false, '待机 2 秒前 RR 仍是金色');
   });

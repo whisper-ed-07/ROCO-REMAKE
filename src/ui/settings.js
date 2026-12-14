@@ -32,7 +32,7 @@ function fontChoices(options) {
 var settingFields = {
   theme: { label: "明暗模式", key: "roco_theme", initial: "dark", choices: { dark: "暗色", light: "亮色", system: "跟随系统" } },
   motion: { label: "动态效果", key: "roco_motion", initial: "system", choices: { system: "跟随系统", reduce: "减少动效" } },
-  skin: { label: "界面主题", key: "roco_skin", initial: "original", choices: { original: "原版", gold: "素金", stars: "星空", dome: "星穹" } },
+  skin: { label: "界面主题", key: "roco_skin", initial: "original", choices: { original: "原版", gold: "素金", stars: "星空", dome: "观星台" } },
   cn: { label: "中文字体", key: "roco_font_cn", initial: "default", choices: fontChoices(FONT_OPTIONS_CN) },
   en: { label: "英文字体", key: "roco_font_en", initial: "cinzel", choices: fontChoices(FONT_OPTIONS_EN) },
   logSize: { label: "日志高度", key: "roco_log_size", initial: "standard", choices: { standard: "标准", expanded: "加高" } },
