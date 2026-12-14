@@ -1,0 +1,77 @@
+/* 宠物管理、配招和百科共享阅读面板与目录。 */
+.pet-workspace-screen, .wiki-screen { max-width:1160px; margin-inline:auto; }
+.screen .pet-workspace-detail, html .screen .wiki-article, .screen .wiki-contents {
+  background:var(--sky-panel); border:1px solid var(--sky-rim); box-shadow:var(--sky-depth);
+}
+.screen .pet-workspace-detail, html .screen .wiki-article { padding:clamp(14px,2.3vw,32px); }
+.pet-workspace-heading h2, .screen .wiki-article h2 { letter-spacing:.06em; }
+.pet-workspace-heading, .wiki-article .wiki-article-header { border-bottom:1px solid var(--sky-cut); padding-bottom:14px; }
+.screen .pet-workspace-tools .mgmt-tab, .pet-workspace-screen .add-btn {
+  background:var(--sky-window); color:var(--sky-ink); border:1px solid var(--sky-thread);
+}
+.pet-workspace-screen .add-btn { border-style:dashed; }
+.screen .pet-workspace-tools .mgmt-tab[aria-pressed="true"] {
+  color:var(--sky-amber); border-color:var(--sky-amber);
+}
+.screen .pet-workspace-pets .pet-workspace-pet.mgmt-pet {
+  border-color:var(--sky-rim); background:var(--sky-panel); padding:14px;
+}
+.screen .pet-workspace-pets .pet-workspace-pet[aria-pressed="true"] {
+  border-color:var(--gold); box-shadow:inset 3px 0 var(--gold);
+}
+.screen .pet-workspace-tabs .mgmt-tab {
+  background:transparent; border:0; border-bottom:2px solid var(--sky-cut);
+  border-radius:0; color:var(--text2);
+}
+.screen .pet-workspace-tabs .mgmt-tab[aria-pressed="true"] {
+  background:linear-gradient(transparent,var(--ui-gold-soft)); color:var(--gold);
+  border-color:var(--gold);
+}
+.screen #pet-workspace-panel .skill-swap-item {
+  background:transparent; border-width:0 0 1px; border-radius:0; border-color:var(--sky-cut);
+}
+.screen .skill-swap-item.equipped .skill-order {
+  background:var(--sky-foil); color:#22263b; border-radius:50%; box-shadow:0 0 0 3px var(--ui-gold-soft);
+}
+.screen .wiki-article h2::before, .screen .wiki-contents-title::before, .screen .pet-workspace-tabs button[aria-pressed="true"]::before {
+  content:""; display:inline-block; margin-right:.5em; width:.82em; height:.82em;
+  background:var(--gold);clip-path:var(--sky-star);
+}
+.screen .wiki-contents button[aria-current="true"] {
+  border-color:var(--gold); background:var(--ui-gold-soft); color:var(--gold);
+}
+.screen .wiki-contents ul ul { border-color:var(--sky-cut); }
+@media (min-width:961px) {
+  .pet-workspace { grid-template-columns:minmax(240px,27%) minmax(0,1fr); gap:24px; }
+  .wiki-layout { grid-template-columns:minmax(250px,27%) minmax(0,1fr); gap:24px; }
+  .screen .wiki-article { min-height:490px; }
+  .screen .pet-workspace-tabs { margin-block:18px; }
+}
+
+/* 资料页的设置入口固定在标题一侧，避开滚动中的编辑和详情按钮。 */
+body:has(.wiki-screen,.pet-workspace-screen) .settings-btn {
+  position:absolute; top:30px; right:max(24px,calc(50% - 580px)); bottom:auto;
+}
+.screen:is(.wiki-screen,.pet-workspace-screen) .screen-header { padding-right:50px; }
+.pet-workspace-screen > .mgmt-list {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,435px),1fr));
+  gap:12px; overflow:visible; align-content:start;
+}
+.pet-workspace-screen > .mgmt-list .mgmt-item {
+  min-width:0; display:grid; grid-template-columns:34px minmax(0,1fr) auto;
+  gap:12px; background:var(--sky-panel); border-color:var(--sky-rim);
+  border-radius:12px; box-shadow:var(--sky-depth); padding:14px;
+}
+.pet-workspace-screen > .mgmt-list .mgmt-item:focus-within { border-color:var(--gold); }
+.pet-workspace-screen .mgmt-item-emoji { min-width:0; font-size:26px; }
+.pet-workspace-screen .mgmt-item-info { min-width:0; overflow-wrap:anywhere; }
+.pet-workspace-screen .mgmt-item-actions { flex-wrap:wrap; }
+@media (max-width:960px) {
+  .pet-workspace-screen > .mgmt-list .mgmt-item { grid-template-columns:26px minmax(0,1fr); }
+  .pet-workspace-screen > .mgmt-list .mgmt-item-actions { grid-column:2; }
+}
+@media (max-width:760px) {
+  body:has(.wiki-screen,.pet-workspace-screen) .settings-btn { top:21px; right:12px; }
+  .screen .pet-workspace-pets .pet-workspace-pet.mgmt-pet { padding:11px 8px; }
+  .screen .pet-workspace-tabs .mgmt-tab { padding:8px 2px; }
+}

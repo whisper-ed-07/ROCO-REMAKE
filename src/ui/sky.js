@@ -258,9 +258,9 @@ function createStarSky(signal) {
     frame = 0;
     if (!host) mount();
     const lobby = gameState.screen === 'intro' || gameState.screen === 'menu';
-    const quiet = ['team','opponent','battle','settings'].includes(gameState.screen);
+    const quiet = ['team','opponent','battle','settings','pets','skillswap','wiki'].includes(gameState.screen);
     const motion = !document.hidden && root.dataset.reducedMotion !== 'true';
-    // 选队、对战与设置复用原画布，只缓移已绘制的星层，不开启逐帧重绘。
+    // 内页复用原画布，只缓移已绘制的星层，不开启逐帧重绘。
     host.classList.toggle('sky-dim', !lobby && !quiet);
     host.classList.toggle('sky-quiet', quiet);
     host.classList.toggle('sky-drift', quiet && motion);

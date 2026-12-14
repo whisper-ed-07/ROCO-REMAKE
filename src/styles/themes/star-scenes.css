@@ -1,5 +1,7 @@
 /* 大厅之外的星空界面。夜空和星图使用固定颜色，阅读面板跟随明暗偏好。 */
 :root {
+  --sky-foil:linear-gradient(105deg,#ffe9bf,#e5b771);
+  --sky-rail:linear-gradient(180deg,#112447e8,#081426de);
   --sky-ink:#edf4ff;
   --sky-muted:#bfd0e9;
   --sky-thread:#acc9ff4f;
@@ -9,7 +11,6 @@
   --sky-cut:#a2c8ff2e;
   --sky-deep:#040e22ab;
   --sky-depth:inset 0 1px #e5f5ff08,0 9px 26px #01091d29;
-  --sky-picked:linear-gradient(120deg,#533f2eab,#69503252);
   --sky-star:polygon(50% 0,56% 34%,83% 17%,66% 44%,100% 50%,66% 56%,83% 83%,56% 66%,50% 100%,44% 66%,17% 83%,34% 56%,0 50%,34% 44%,17% 17%,44% 34%);
   --sky-lines:url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 380 132' fill='none'%3E%3Cg stroke='%2396c3ff' stroke-width='.8' opacity='.48'%3E%3Cpath d='M-8 93 26 71 49 82 84 41 67 19 26 71M84 41 111 47M279 87 316 62 337 81 362 43 401 34M316 62 298 26 362 43'/%3E%3Cellipse cx='194' cy='70' rx='156' ry='47' transform='rotate(-14 194 70)' stroke-dasharray='58 10 1 4'/%3E%3C/g%3E%3Cg fill='%23e1efff'%3E%3Ccircle cx='26' cy='71' r='2.2'/%3E%3Ccircle cx='49' cy='82' r='1.4'/%3E%3Ccircle cx='67' cy='19' r='1.6'/%3E%3Ccircle cx='111' cy='47' r='1.1'/%3E%3Ccircle cx='279' cy='87' r='1.4'/%3E%3Ccircle cx='316' cy='62' r='2'/%3E%3Ccircle cx='337' cy='81' r='1.6'/%3E%3Ccircle cx='298' cy='26' r='1.5'/%3E%3Ccircle cx='362' cy='43' r='2.5'/%3E%3Cpath d='m84 31 1.4 8.6L94 41l-8.6 1.4L84 51l-1.4-8.6L74 41l8.6-1.4Z'/%3E%3C/g%3E%3C/svg%3E");
 }
@@ -18,7 +19,6 @@
   --sky-rim:#d5e5ffcc;
   --sky-cut:#3c528a35;
   --sky-deep:#dae6faab;
-  --sky-picked:linear-gradient(120deg,#ffe4ac,#fff2d7);
   --sky-depth:inset 0 1px #ffffffbd,0 8px 26px #030b2821;
 }
 html body:has(.rr-sky.sky-quiet) { background:#060c1c; }
@@ -34,271 +34,40 @@ html body:has(.rr-sky.sky-quiet) { background:#060c1c; }
 }
 
 /* 一级页面标题与夜色上的操作。 */
-.screen:not(.lobby-shell) .screen-title { color:var(--gold); letter-spacing:.09em; }
-.screen .pet-workspace-detail, .screen .wiki-article { background:color-mix(in srgb,var(--surface) 88%,transparent); }
 .screen:not(.lobby-shell) .btn-primary:enabled {
   background:linear-gradient(112deg,var(--action),color-mix(in srgb,var(--action) 86%,#fffbeb)),var(--action);
 }
-:is(.settings-screen,.screen:has(.team-lineup)) .screen-header {
-  border-color:var(--sky-thread); position:relative;
+.screen:not(.lobby-shell) .screen-header {
+  position:relative; border:0; gap:15px; padding-bottom:18px; margin-bottom:22px;
+  background:linear-gradient(90deg,#e7bf8066,var(--sky-thread) 65%,transparent) 0 100% / 100% 1px no-repeat;
 }
-html :is(.settings-screen,.screen:has(.team-lineup)) .screen-title {
-  color:var(--sky-amber); text-shadow:0 1px 8px #060a22;
+html .screen:not(.lobby-shell) .screen-title {
+  letter-spacing:.09em; color:var(--sky-amber); text-shadow:0 1px 8px #060a22;
 }
-:is(.settings-screen,.screen:has(.team-lineup)) .screen-header .back-btn,
-.settings-screen .settings-reset, body:has(.team-lineup) .settings-btn,
+.screen:not(.lobby-shell) .screen-header .back-btn,
+.settings-screen .settings-reset, body:has(.sky-quiet) .settings-btn,
 .battle-arena .action-btn, .battle-top .flee-btn, .battle-log .log-copy {
   background:var(--sky-window); color:var(--sky-ink); border:1px solid var(--sky-thread);
   box-shadow:inset 0 0 12px #82abff0a; border-radius:30px;
 }
-:is(.settings-screen,.screen:has(.team-lineup)) .screen-header .back-btn { border-radius:50%; }
+.screen:not(.lobby-shell) .screen-header .back-btn { flex:none; width:40px; height:40px; border-radius:50%; }
 .settings-screen .settings-reset { padding-inline:15px; }
-:is(.settings-screen,.screen:has(.team-lineup)) .screen-header button:enabled:hover,
-body:has(.team-lineup) .settings-btn:hover, .battle-arena .action-btn:enabled:hover, .battle-log .log-copy:enabled:hover {
+.screen:not(.lobby-shell) .screen-header button:enabled:hover,
+body:has(.sky-quiet) .settings-btn:hover, .battle-arena .action-btn:enabled:hover, .battle-log .log-copy:enabled:hover {
   color:var(--sky-amber); border-color:var(--sky-amber); background:#222f4d;
 }
 
-/* 大厅设置和对战设置共用星图导航。 */
-.battle-settings-dialog {
-  background:var(--sky-lines) right -45px top -30px / 540px auto no-repeat,
-    radial-gradient(ellipse at 80% 0%,#263566b3,transparent 58%),#050c20ed;
-  border-color:var(--sky-thread); box-shadow:0 20px 76px #00091a7d, inset 0 0 34px #589bff13;
-}
-.battle-settings-dialog::backdrop { background:#01061885; backdrop-filter:blur(6px); }
-.settings-screen .settings-tabs {
-  display:grid; grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr);
-  align-items:stretch; gap:0; padding:0; margin-bottom:14px; border:0; background:none;
-}
-.settings-screen .settings-tab {
-  position:relative; display:flex; flex-direction:column; align-items:center; justify-content:flex-start;
-  gap:4px; padding:3px 0 4px; color:var(--sky-muted); border:0; background:none;
-  letter-spacing:.07em; text-shadow:0 1px 3px #020817,0 0 9px #020817;
-}
-.settings-tab::before {
-  content:""; display:block; width:32px; height:32px; flex:none; background:currentColor;
-  mask:url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='-21 -21 42 42'%3E%3Cg stroke='white' fill='none'%3E%3Ccircle r='17.5' opacity='.7' stroke-dasharray='22 3 1 2'/%3E%3Ccircle r='14.5' opacity='.5' stroke-dasharray='1 3'/%3E%3C/g%3E%3Cpath fill='white' d='M0-20 2-5 8-8 5-2 20 0 5 2 8 8 2 5 0 20-2 5-8 8-5 2-20 0-5-2-8-8-2-5Z'/%3E%3C/svg%3E") center/contain no-repeat;
-  transition:scale .25s ease;
-}
-.settings-tab:not(:last-child)::after {
-  content:""; position:absolute; pointer-events:none; left:calc(50% + 20px); width:calc(100% - 40px); height:5px; top:16.5px;
-  background:radial-gradient(circle at center,#d8e6ff 1px,transparent 2px),
-    linear-gradient(90deg,#9ccfff2a,#b4d5ff9c,#9ccfff2a) center/100% 1px no-repeat;
-}
-.settings-screen .settings-tab:is([aria-selected="true"],:hover,:focus-visible) {
-  color:var(--sky-amber); background:radial-gradient(ellipse closest-side,#f4bf6021,transparent);
-}
-.settings-tab:is([aria-selected="true"],:hover,:focus-visible)::before {
-  scale:1.15; background:radial-gradient(circle,#fffce7 8%,var(--sky-amber) 40%);
-}
-.settings-screen :is(.settings-group,.settings-preview) {
-  background:var(--sky-panel); border-color:var(--sky-rim); box-shadow:var(--sky-depth);
-}
-.settings-screen :is(.setting-row,.font-fields) { border-color:var(--sky-cut); }
-.settings-screen :is(.setting-choices,.font-field select,.settings-preview-log) {
-  background:var(--sky-deep); border-color:var(--sky-cut);
-}
-.settings-screen .font-field option { background:var(--surface); color:var(--text); }
-.settings-screen .setting-choices button[aria-pressed="true"] {
-  background:var(--sky-picked); color:var(--gold);
-  border-color:color-mix(in srgb,var(--gold) 48%,transparent);
-}
-.settings-preview h2 {
-  display:flex; align-items:center; gap:8px; letter-spacing:.09em;
-}
-.settings-preview h2::before { content:""; width:17px; height:17px; clip-path:var(--sky-star); background:currentColor; }
-.settings-preview h2::after { content:""; flex:1; height:1px; background:linear-gradient(90deg,var(--sky-cut),transparent); }
-.settings-screen .font-preview {
-  color:var(--sky-ink); border:1px solid var(--sky-thread); min-height:104px;
-  background:var(--sky-lines) center/cover no-repeat,
-    radial-gradient(ellipse at 80% 95%,#4a559b75,transparent 55%),
-    radial-gradient(ellipse at 14% 18%,#2e578da6,transparent 54%),#07142e;
-  text-shadow:0 1px 8px #000a23;
-}
-.settings-screen .font-preview span { color:var(--sky-amber); letter-spacing:.09em; }
-.settings-screen .settings-feedback { color:var(--sky-ink); }
-@media (max-width:480px) {
-  .settings-screen .settings-reset { padding-inline:10px; }
-  .settings-screen .settings-tab { font-size:min(14px,var(--settings-control-size)); letter-spacing:0; }
-  .settings-screen .settings-tabs:has(:nth-child(4)) {
-    grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-flow:row; row-gap:6px;
-  }
-  .settings-tabs:has(:nth-child(4)) .settings-tab:nth-child(2)::after { display:none; }
-}
-
-/* 选队和选择对手。首发与已选状态沿用同一抹金色。 */
-.screen:has(.team-lineup) .opponent-ai-field label {
-  color:var(--sky-ink); text-shadow:0 1px 6px #01081e;
-}
-.screen .team-lineup .team-lineup-pet,
-.screen .pet-grid .pet-card {
-  background:var(--sky-panel); border-color:var(--sky-rim); box-shadow:var(--sky-depth);
-}
-.screen .pet-grid .pet-card.selected {
-  border-color:var(--gold); box-shadow:inset 0 0 25px #f7cf7915,0 0 15px #ffda851c;
-}
-.screen .pet-grid .pet-card:is(:hover,:focus-visible) { border-color:var(--sky-amber); }
-.screen .pet-grid .pet-card .pet-card-emoji {
-  position:relative; isolation:isolate; width:max-content; margin-inline:auto;
-}
-.pet-grid .pet-card-emoji::before, .pet-grid .pet-card-emoji::after {
-  content:""; position:absolute; inset:0; margin:auto; z-index:-1; pointer-events:none;
-  width:1.64em; height:1.64em; border-radius:50%;
-  color:var(--accent); border:1px solid color-mix(in srgb,currentColor 35%,transparent);
-  background:radial-gradient(circle,color-mix(in srgb,currentColor 24%,transparent),transparent 70%);
-}
-.pet-grid .pet-card-emoji::after {
-  rotate:-23deg; scale:1.4 .34; border-left-color:transparent; background:none;
-}
-.pet-grid .pet-card.selected .pet-card-emoji::before,
-.pet-grid .pet-card.selected .pet-card-emoji::after { color:var(--gold); }
-.screen .team-lineup .team-lineup-slot, .skill-swap-item.equipped .skill-swap-name { color:var(--gold); }
-.screen .team-ready-bar .selected-count { color:var(--sky-ink); text-shadow:0 1px 6px #02081a; }
-.screen .team-ready-bar .selected-count strong { color:var(--sky-amber); }
-.screen .team-ready-bar .btn-primary { border-radius:32px; padding-inline:26px; }
-.screen .team-ready-bar .btn-primary:enabled { background:linear-gradient(110deg,#ffd997,#fff3ca); color:#27203a; }
 .screen .team-ready-bar .btn-primary:enabled::before,
-.battle-arena #battle-settings::before, .battle-log .log-tab::before {
+.battle-arena #battle-settings::before, .battle-log .log-tab.active::before {
   content:""; display:inline-block; width:1em; height:1em; clip-path:var(--sky-star);
   background:currentColor; vertical-align:-.13em; margin-inline-end:.4em;
 }
-.battle-log .log-tab:not(.active)::before { visibility:hidden; }
-
-/* 战斗上沿。保留天气的两格和回合中线。 */
-.battle-top {
-  border-bottom-color:transparent;
-  background:linear-gradient(90deg,transparent,#8fb8e36b 21%,#fdd58a80 50%,#8fb8e36b 79%,transparent) center bottom/100% 1px no-repeat;
+.screen:not(.lobby-shell) .screen-header::after {
+  content:"";position:absolute;bottom:-3px;left:17px;width:7px;height:7px;
+  rotate:45deg;background:var(--sky-amber);box-shadow:0 0 9px #fcc66a8a;pointer-events:none;
 }
-.battle-top .turn-indicator {
-  display:flex; align-items:center; gap:10px; letter-spacing:.08em;
-  color:var(--sky-amber); text-shadow:0 1px 6px #010714;
-}
-.battle-top .turn-indicator::before, .battle-top .turn-indicator::after {
-  content:""; height:15px; width:15px; background:currentColor; clip-path:var(--sky-star);
-}
-.battle-top .w-item { border-radius:99px; background:var(--sky-panel); }
-.battle-top .w-item.w-empty {
-  background:var(--sky-window); border-color:var(--sky-thread); color:var(--sky-ink);
-}
-.battle-top .turn-timer { background:var(--sky-panel); border-color:var(--sky-rim); border-radius:24px; }
-.battle-top .flee-btn { color:#ffb6ae; }
-.battle-top .flee-btn:enabled:hover { background:#3a2234; border-color:#ff9d97; }
-
-/* 两颗主星之间的连接线与精灵共用第一行。短屏精灵收进状态卡时一并收起。 */
-.battle-arena .player-side { --aura:#84ccff; }
-.battle-arena .enemy-side { --aura:#f3a3b2; }
-.battle-arena .battle-side .pet-sprite { isolation:isolate; background:none; }
-@media (min-width:761px), (min-width:360px) and (min-height:687px), (min-height:754px) {
-  @supports (grid-template-rows:subgrid) {
-    .battle-arena .battle-row { grid-template-rows:auto auto; }
-    /* 行高由两侧共享，尺寸查询下放到信息卡，避免容器隔离截断子网格。 */
-    :root[data-skin="stars"] .battle-arena .battle-row .battle-side {
-      display:grid; grid-row:1 / 3; grid-template-rows:subgrid; grid-template-columns:minmax(0,1fr);
-      container:none;
-    }
-    .battle-arena .pet-info-card { container:pet / inline-size; }
-    @media (max-width:480px) {
-      .battle-arena .battle-side .pet-info-card { padding:9px 8px; }
-    }
-    .battle-row .player-side { grid-column:1; }
-    .battle-row .enemy-side { grid-column:2; }
-    .battle-row .battle-side .pet-sprite { justify-self:center; }
-    .battle-arena .battle-row::before, .battle-arena .battle-row::after {
-      content:""; grid-row:1 / 2; grid-column:1 / -1;
-      pointer-events:none; place-self:center;
-    }
-    .battle-arena .battle-row::before {
-      width:min(330px,calc(50% - clamp(82px,10vw,150px))); height:clamp(32px,5vw,60px);
-      background:url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 330 60' fill='none'%3E%3Cg stroke='%23d0e2ff' stroke-width='.85' opacity='.65'%3E%3Cpath d='M0 30 44 12 95 34 127 26 140 30M190 30 214 33 252 22 284 45 330 30'/%3E%3Ccircle cx='165' cy='30' r='24' stroke-dasharray='27 2 1 8'/%3E%3Ccircle cx='165' cy='30' r='20' stroke-dasharray='1 3'/%3E%3C/g%3E%3Cg fill='%23e6f4ff'%3E%3Ccircle cx='44' cy='12' r='2.3'/%3E%3Ccircle cx='95' cy='34' r='1.5'/%3E%3Ccircle cx='127' cy='26' r='1.6'/%3E%3Ccircle cx='214' cy='33' r='1.8'/%3E%3Ccircle cx='252' cy='22' r='2.5'/%3E%3Ccircle cx='284' cy='45' r='1.7'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat,
-        radial-gradient(circle closest-side,#ffd9855e,transparent);
-    }
-    .battle-arena .battle-row::after {
-      width:clamp(14px,2.1vw,32px); aspect-ratio:1; clip-path:var(--sky-star);
-      background:radial-gradient(circle,#fff 5%,#ffdc94 36%,#daa563 75%);
-    }
-  }
-  .battle-arena .battle-side .pet-sprite::before, .battle-arena .battle-side .pet-sprite::after {
-    content:""; position:absolute; pointer-events:none; z-index:-1; inset:0; aspect-ratio:1;
-    margin:auto; width:98%; height:auto; border-radius:50%;
-    color:var(--aura); border:1px solid color-mix(in srgb,currentColor 60%,transparent);
-    background:radial-gradient(closest-side,color-mix(in srgb,currentColor 46%,transparent),transparent);
-    box-shadow:0 0 0 4px #0c193c8c, 0 0 0 5px color-mix(in srgb,currentColor 28%,transparent),
-      0 0 26px color-mix(in srgb,currentColor 24%,transparent);
-    filter:none; animation:none; transform:none;
-  }
-  .battle-arena .battle-side .pet-sprite::after {
-    rotate:-25deg; scale:1.58 .4; border-left-color:transparent;
-    background:radial-gradient(ellipse 2px 5px at 87% 16%,#fff,transparent),
-      radial-gradient(ellipse 2px 6px at 25% 93%,#fff,transparent);
-    box-shadow:none;
-  }
-  .battle-arena .enemy-side .pet-sprite::after { rotate:25deg; }
-}
-.battle-arena .battle-side .pet-info-card {
-  background:linear-gradient(112deg,color-mix(in srgb,var(--aura) 11%,transparent),transparent 50%),var(--sky-panel);
-  border-color:var(--sky-rim); border-top-color:var(--aura); box-shadow:var(--sky-depth);
-  backdrop-filter:none;
-}
-.battle-arena .battle-side .pet-info-card.battle-acting {
-  box-shadow:0 0 0 2px var(--aura),0 0 24px color-mix(in srgb,var(--aura) 30%,transparent);
-}
-.battle-arena .pet-info-card .battle-bloodline-chip { background:var(--ui-gold-soft); }
-.battle-arena .battle-action-cue:not(:empty) {
-  background:linear-gradient(90deg,#07152bfd,#263765f5,#07152bfd);
-  border-color:#f1d49e91; color:#ffedc2; box-shadow:0 2px 14px #030c27a6;
-}
-.battle-arena .battle-control-reason {
-  color:var(--sky-ink); background:var(--sky-window); border:1px solid var(--sky-thread);
-  padding:12px; border-radius:var(--radius);
-}
-.battle-actions .skill-card .skill-btn {
-  background:linear-gradient(105deg,#6277ba18,transparent 48%),var(--sky-panel);
-  border-color:var(--sky-rim); box-shadow:var(--sky-depth);
-}
-.battle-actions .skill-card .skill-btn:enabled:is(:focus-visible,:hover) {
-  border-color:var(--gold); box-shadow:inset 0 0 20px #f1c88115,0 0 14px #f7d38f22;
-}
-.battle-actions .skill-card .skill-slot-label {
-  isolation:isolate; overflow:visible; background:none; box-shadow:none; border:none; color:var(--action-text);
-}
-.battle-actions .skill-slot-label::before, .battle-actions .skill-slot-label::after {
-  content:""; position:absolute; z-index:-1; inset:0; margin:auto; width:92%; aspect-ratio:1; border-radius:50%;
-  background:var(--action); box-shadow:0 0 9px color-mix(in srgb,var(--action) 32%,transparent);
-}
-.battle-actions .skill-slot-label::after {
-  width:126%; left:50%; right:auto; translate:-50% 0;
-  background:radial-gradient(circle at 50% 0,var(--action) 2px,transparent 2.6px),
-    radial-gradient(circle at 50% 100%,var(--action) 2px,transparent 2.6px);
-  border:1px solid color-mix(in srgb,var(--action) 56%,transparent); box-shadow:none;
-}
-.battle-actions .skill-pp-info { color:var(--gold); }
-.battle-arena .battle-utility-list .action-btn:enabled { color:var(--sky-ice); border-color:var(--sky-thread); }
-.battle-arena #battle-settings::before { color:var(--sky-amber); }
-.battle-log .log-tools { color:var(--sky-ink); }
-.battle-log .log-tab, .battle-log .developer-log-count { color:var(--sky-ink); text-shadow:0 1px 3px #020718,0 0 8px #020718; }
-.battle-log .log-tab:is(:hover,:focus-visible), .battle-log .log-copy {
-  background:var(--sky-window); color:var(--sky-ink); border-color:var(--sky-thread);
-}
-.battle-log .log-tab.active { background:#302839de; border-color:#efcc8c70; color:var(--sky-amber); }
-.battle-workspace .battle-log .battle-messages {
-  padding:9px 12px; line-height:1.6; background:var(--sky-panel);
-  border:1px solid var(--sky-rim); box-shadow:var(--sky-depth);
-}
-.battle-log .msg { padding:3px 0; }
-.battle-bg .switch-panel, body:has(.rr-sky.sky-quiet) .modal-overlay .modal {
-  border-color:var(--sky-rim); background:var(--sky-panel); box-shadow:var(--sky-depth);
-}
-@media (min-width:980px) {
-  .battle-workspace { grid-template-columns:minmax(0,1fr) minmax(290px,34%); }
-}
-@media (max-width:760px) {
-  .battle-arena #battle-settings::before { display:none; }
-  .battle-top .turn-timer { gap:4px; }
-  .battle-top .turn-timer #turn-timer-text { min-width:2em; }
-  .battle-top .w-item:not(.w-empty) { font-size:clamp(13px,3.5vw,16px); gap:3px; }
-  .battle-top .w-turns { padding-inline:4px; font-size:12px; }
-}
-@media (max-width:359px) {
-  .battle-top .turn-timer > span:first-child { display:none; }
-  .battle-top .w-item .w-icon { display:none; }
-  .battle-top .turn-indicator { gap:5px; }
+.screen:not(.lobby-shell) .screen-header .back-btn:focus-visible,
+.settings-tab:focus-visible,.battle-log .log-tab:focus-visible { outline-color:var(--sky-ice); }
+@media (max-width:680px) {
+  .screen:not(.lobby-shell) .screen-header { padding-bottom:12px; margin-bottom:14px; gap:9px; }
 }

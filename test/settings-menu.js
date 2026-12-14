@@ -312,7 +312,7 @@ async function test(browserConnection, origin) {
     layout();
     eq(document.querySelectorAll('.settings-tab[role="tab"]').length, 4, '设置分为四组');
     eq(Array.from(document.querySelectorAll('[data-setting="skin"]'), b => b.textContent).join('/'),
-      '原版/素金/星空', '只提供正式主题');
+      '原版/素金/星空/星穹', '只提供正式主题');
     selected('skin', 'original');
     const background = () => getComputedStyle(document.body).getPropertyValue('--bg');
     const original = background();
@@ -322,6 +322,13 @@ async function test(browserConnection, origin) {
     eq(root('theme'), 'light', '主题切换保留亮色偏好');
     click(choice('skin', 'original'));
     eq(background(), original, '切回原版还原背景');
+    click(choice('skin', 'dome'));
+    selected('skin', 'dome');
+    eq(root('skin'), 'dome', '星穹主题写入 data-skin');
+    eq(background() !== original, true, '星穹样式实际生效');
+    eq(document.querySelectorAll('.rr-sky').length, 0, '星穹不启用星空画布');
+    eq(getComputedStyle(get('.screen-title')).backgroundImage.includes('gradient'), true, '星穹标题使用渐变');
+    click(choice('skin', 'original'));
     click('#settings-tab-battle');
     eq(get('#settings-panel-battle').hidden, false, '切换显示战斗设置');
     click(choice('battlePace', 'fast'));
@@ -496,6 +503,14 @@ async function test(browserConnection, origin) {
 
   await size(1280);
   const standard = await inspect(() => {
+    click(choice('skin', 'stars'));
+    const tabs = get('.settings-tabs');
+    eq(getComputedStyle(tabs).flexDirection, 'column', '星空宽屏设置沿左侧排列');
+    get('#settings-tab-display').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    eq(get('#settings-panel-battle').hidden, false, '星空竖排分类支持上下键');
+    get('#settings-tab-battle').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+    eq(get('#settings-panel-display').hidden, false, '回到显示设置');
+    click(choice('skin', 'original'));
     click('#settings-back');
     enterBattle();
     checkBattleHeader();
@@ -508,7 +523,7 @@ async function test(browserConnection, origin) {
     click('#battle-settings');
     const timer = gameState.turnTimer, log = get('#battle-messages');
     const pp = active.skills.map(skill => skill.pp).join(',');
-    for (const skin of ['gold', 'stars', 'original']) {
+    for (const skin of ['gold', 'dome', 'stars', 'original']) {
       click(choice('skin', skin));
       selected('skin', skin);
       eq(gameState.turnTimer, timer, '切换主题不重启倒计时');
@@ -519,6 +534,16 @@ async function test(browserConnection, origin) {
         checkStarScene(true);
         eq(getComputedStyle(get('.battle-settings-dialog')).backgroundImage.includes('image/svg+xml'), true, '局内设置显示星图');
         eq(getComputedStyle(get('.skill-slot-label'), '::before').content !== 'none', true, '技能序号随主题切换');
+        const slots = Array.from(document.querySelectorAll('.skill-card'));
+        const top = slots[0].getBoundingClientRect().top;
+        for (const card of slots) {
+          const box = card.getBoundingClientRect(), n = card.querySelector('.skill-slot-label').getBoundingClientRect();
+          eq(Math.abs(box.top - top) < 1, true, '空间足够时星空四招同排');
+          eq(n.left >= box.left && n.right <= box.right && n.top >= box.top && n.bottom <= box.bottom, true, '序号留在所属技能内');
+        }
+        click(choice('logWidth', 'wide'));
+        eq(slots[2].getBoundingClientRect().top > top, true, '战报加宽后星空技能回到两列');
+        click(choice('logWidth', 'standard'));
         if (CSS.supports('grid-template-rows', 'subgrid')) {
           eq(getComputedStyle(get('.player-side')).gridTemplateRows.startsWith('subgrid'), true, '星座连线和双方宠物共用第一行');
         }

@@ -130,6 +130,10 @@
     radial-gradient(circle at 36% 60%, white 1px, #aacaff 1.5px, transparent 3px),
     linear-gradient(140deg, #090d26, #536397 58%, #111d3f);
 }
+.setting-choices [data-setting="skin"][data-value="dome"]::before {
+  background: radial-gradient(circle at 72% 26%, #fff7d6 1px, transparent 1.6px),
+    conic-gradient(from 210deg at 50% 118%, #8fe8ff, #a897ff 46%, #f2d391 74%, #8fe8ff);
+}
 @media (max-width: 380px) {
   .setting-choices [data-setting="skin"] { padding-inline: 6px; gap: 4px; }
 }

@@ -1,0 +1,221 @@
+/* 战斗上沿。保留天气的两格和回合中线。 */
+.battle-top {
+  border-bottom-color:transparent;
+  background:linear-gradient(90deg,transparent,#8fb8e36b 21%,#fdd58a80 50%,#8fb8e36b 79%,transparent) center bottom/100% 1px no-repeat;
+}
+.battle-top .turn-indicator {
+  display:flex; align-items:center; gap:10px; letter-spacing:.08em;
+  color:var(--sky-amber); text-shadow:0 1px 6px #010714;
+}
+.battle-top .turn-indicator::before, .battle-top .turn-indicator::after {
+  content:""; height:15px; width:15px; background:currentColor; clip-path:var(--sky-star);
+}
+.battle-top .w-item { border-radius:99px; background:var(--sky-panel); }
+.battle-top .w-item.w-empty {
+  background:var(--sky-window); border-color:var(--sky-thread); color:var(--sky-ink);
+}
+.battle-top .turn-timer { background:var(--sky-panel); border-color:var(--sky-rim); border-radius:24px; }
+.battle-top .flee-btn { color:#ffb6ae; }
+.battle-top .flee-btn:enabled:hover { background:#3a2234; border-color:#ff9d97; }
+
+/* 两颗主星之间的连接线与精灵共用第一行。短屏精灵收进状态卡时一并收起。 */
+.battle-arena .player-side { --aura:#84ccff; }
+.battle-arena .enemy-side { --aura:#f3a3b2; }
+.battle-arena .battle-side .pet-sprite { isolation:isolate; background:none; }
+@media (min-width:761px), (min-width:360px) and (min-height:687px), (min-height:754px) {
+  @supports (grid-template-rows:subgrid) {
+    .battle-arena .battle-row { grid-template-rows:auto auto; }
+    /* 行高由两侧共享，尺寸查询下放到信息卡，避免容器隔离截断子网格。 */
+    :root[data-skin="stars"] .battle-arena .battle-row .battle-side {
+      display:grid; grid-row:1 / 3; grid-template-rows:subgrid; grid-template-columns:minmax(0,1fr);
+      container:none;
+    }
+    .battle-arena .pet-info-card { container:pet / inline-size; }
+    @media (max-width:480px) {
+      .battle-arena .battle-side .pet-info-card { padding:9px 8px; }
+    }
+    .battle-row .player-side { grid-column:1; }
+    .battle-row .enemy-side { grid-column:2; }
+    .battle-row .battle-side .pet-sprite { justify-self:center; }
+    .battle-arena .battle-row::before, .battle-arena .battle-row::after {
+      content:""; grid-row:1 / 2; grid-column:1 / -1;
+      pointer-events:none; place-self:center;
+    }
+    .battle-arena .battle-row::before {
+      width:min(330px,calc(50% - clamp(82px,10vw,150px))); height:clamp(32px,5vw,60px);
+      background:url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 330 60' fill='none'%3E%3Cg stroke='%23d0e2ff' stroke-width='.85' opacity='.65'%3E%3Cpath d='M0 30 44 12 95 34 127 26 140 30M190 30 214 33 252 22 284 45 330 30'/%3E%3Ccircle cx='165' cy='30' r='24' stroke-dasharray='27 2 1 8'/%3E%3Ccircle cx='165' cy='30' r='20' stroke-dasharray='1 3'/%3E%3C/g%3E%3Cg fill='%23e6f4ff'%3E%3Ccircle cx='44' cy='12' r='2.3'/%3E%3Ccircle cx='95' cy='34' r='1.5'/%3E%3Ccircle cx='127' cy='26' r='1.6'/%3E%3Ccircle cx='214' cy='33' r='1.8'/%3E%3Ccircle cx='252' cy='22' r='2.5'/%3E%3Ccircle cx='284' cy='45' r='1.7'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat,
+        radial-gradient(circle closest-side,#ffd9855e,transparent);
+    }
+    .battle-arena .battle-row::after {
+      width:clamp(14px,2.1vw,32px); aspect-ratio:1; clip-path:var(--sky-star);
+      background:radial-gradient(circle,#fff 5%,#ffdc94 36%,#daa563 75%);
+    }
+  }
+  .battle-arena .battle-side .pet-sprite::before, .battle-arena .battle-side .pet-sprite::after {
+    content:""; position:absolute; pointer-events:none; z-index:-1; inset:0; aspect-ratio:1;
+    margin:auto; width:98%; height:auto; border-radius:50%;
+    color:var(--aura); border:1px solid color-mix(in srgb,currentColor 60%,transparent);
+    background:radial-gradient(closest-side,color-mix(in srgb,currentColor 46%,transparent),transparent);
+    box-shadow:0 0 0 4px #0c193c8c, 0 0 0 5px color-mix(in srgb,currentColor 28%,transparent),
+      0 0 26px color-mix(in srgb,currentColor 24%,transparent);
+    filter:none; animation:none; transform:none;
+  }
+  .battle-arena .battle-side .pet-sprite::after {
+    rotate:-25deg; scale:1.58 .4; border-left-color:transparent;
+    background:radial-gradient(ellipse 2px 5px at 87% 16%,#fff,transparent),
+      radial-gradient(ellipse 2px 6px at 25% 93%,#fff,transparent);
+    box-shadow:none;
+  }
+  .battle-arena .enemy-side .pet-sprite::after { rotate:25deg; }
+}
+.battle-arena .battle-side .pet-info-card {
+  background:linear-gradient(112deg,color-mix(in srgb,var(--aura) 11%,transparent),transparent 50%),var(--sky-panel);
+  border-color:var(--sky-rim); border-top-color:var(--aura); box-shadow:var(--sky-depth);
+  backdrop-filter:none; border-radius:13px;
+}
+.battle-arena .battle-side .pet-info-card.battle-acting {
+  box-shadow:0 0 0 2px var(--aura),0 0 24px color-mix(in srgb,var(--aura) 30%,transparent);
+}
+.battle-arena .pet-info-card .battle-bloodline-chip { background:var(--ui-gold-soft); }
+.battle-arena .battle-control-reason {
+  color:var(--sky-ink); background:var(--sky-window); border:1px solid var(--sky-thread);
+  padding:12px; border-radius:var(--radius);
+}
+.battle-actions .skill-card .skill-btn {
+  background:linear-gradient(105deg,#6277ba18,transparent 48%),var(--sky-panel);
+  border-color:var(--sky-rim); box-shadow:var(--sky-depth);
+}
+.battle-actions .skill-card .skill-btn:enabled:is(:focus-visible,:hover) {
+  border-color:var(--gold); box-shadow:inset 0 0 20px #f1c88115,0 0 14px #f7d38f22;
+}
+.battle-actions .skill-card .skill-slot-label {
+  isolation:isolate; overflow:visible; background:none; box-shadow:none; border:none; color:var(--action-text);
+}
+.battle-actions .skill-slot-label::before, .battle-actions .skill-slot-label::after {
+  content:""; position:absolute; z-index:-1; inset:0; margin:auto; width:92%; aspect-ratio:1; border-radius:50%;
+  background:var(--action); box-shadow:0 0 9px color-mix(in srgb,var(--action) 32%,transparent);
+}
+.battle-actions .skill-slot-label::after {
+  width:126%; left:50%; right:auto; translate:-50% 0;
+  background:radial-gradient(circle at 50% 0,var(--action) 2px,transparent 2.6px),
+    radial-gradient(circle at 50% 100%,var(--action) 2px,transparent 2.6px);
+  border:1px solid color-mix(in srgb,var(--action) 56%,transparent); box-shadow:none;
+}
+.battle-actions .skill-pp-info { color:var(--gold); }
+.battle-arena .battle-utility-list .action-btn:enabled { color:var(--sky-ice); border-color:var(--sky-thread); }
+.battle-arena #battle-settings::before { color:var(--sky-amber); }
+.battle-log .log-tools { color:var(--sky-ink); }
+.battle-log .log-tab, .battle-log .developer-log-count { color:var(--sky-ink); text-shadow:0 1px 3px #020718,0 0 8px #020718; }
+.battle-log .log-tab:is(:hover,:focus-visible), .battle-log .log-copy {
+  background:var(--sky-window); color:var(--sky-ink); border-color:var(--sky-thread);
+}
+.battle-bg .switch-panel, body:has(.rr-sky.sky-quiet) .modal-overlay .modal {
+  border-color:var(--sky-rim); background:var(--sky-panel); box-shadow:var(--sky-depth);
+}
+@media (min-width:980px) {
+  .battle-workspace { grid-template-columns:minmax(0,1fr) minmax(290px,34%); }
+}
+@media (max-width:760px) {
+  .battle-arena #battle-settings::before { display:none; }
+  .battle-top .turn-timer { gap:4px; }
+  .battle-top .turn-timer #turn-timer-text { min-width:2em; }
+  .battle-top .w-item:not(.w-empty) { font-size:clamp(13px,3.5vw,16px); gap:3px; }
+  .battle-top .w-turns { padding-inline:4px; font-size:12px; }
+}
+@media (max-width:359px) {
+  .battle-top .turn-timer > span:first-child { display:none; }
+  .battle-top .w-item .w-icon { display:none; }
+  .battle-top .turn-indicator { gap:5px; }
+}
+
+/* 战斗区按自身的宽度排招，展开宽战报后也能自动退回两列。 */
+.battle-workspace .battle-arena { container:star-actions / inline-size; }
+.battle-workspace .battle-log {
+  background:var(--sky-panel); border:1px solid var(--sky-rim);
+  border-radius:15px; padding:0; box-shadow:var(--sky-depth);
+}
+.battle-workspace .battle-log .log-tools {
+  margin:0; padding:9px 12px; border-radius:14px 14px 0 0; gap:5px;
+  background:var(--sky-rail); border-bottom:1px solid var(--sky-thread);
+}
+.battle-workspace .battle-log .battle-messages {
+  background:transparent; border:0; box-shadow:none; border-radius:0 0 14px 14px;
+  padding:10px 13px 14px; line-height:1.66;
+}
+.battle-log .battle-messages .msg { padding-block:5px; border-color:var(--sky-cut); }
+.battle-log .battle-messages .msg:last-child { background:var(--ui-teal-soft); }
+.battle-log .battle-messages .msg-side { min-width:1.4em; }
+.battle-log .log-tab { border-radius:30px; }
+.battle-log .log-tab.active { border-color:transparent; color:#17243d; background:var(--sky-foil); text-shadow:none; }
+.battle-arena .pet-info-name { letter-spacing:.06em; }
+.battle-arena .pet-info-card .battle-bloodline-chip { border-radius:16px; }
+.battle-arena .pet-info-card .hp-bar-outer { box-shadow:0 0 10px #83d8da15; }
+.battle-arena .battle-action-cue:not(:empty) {
+  border-color:#f1d49e91 transparent; border-radius:0; color:#ffedc2; box-shadow:0 2px 14px #030c27a6;
+  background:linear-gradient(90deg,#060c1dba,#24375cf7,#060c1dba);
+}
+.battle-arena .skill-btn:enabled { cursor:pointer; }
+.battle-arena .skill-card:focus-within .skill-btn:enabled,
+.battle-arena .skill-btn:enabled:hover { border-color:var(--gold); }
+@container star-actions (min-width:744px) {
+  .battle-actions .battle-skill-list {
+    grid-template-columns:repeat(4,minmax(0,1fr)); gap:clamp(10px,1.5cqi,17px);
+  }
+  .battle-actions .skill-card .skill-btn {
+    position:relative; display:grid; grid-template-columns:30px minmax(0,1fr) auto;
+    grid-template-rows:32px minmax(32px,auto) 1fr; align-items:center;
+    min-height:158px; padding:13px 14px 10px; gap:6px;
+    background:radial-gradient(ellipse at 16% 0%,color-mix(in srgb,var(--el) 21%,transparent),transparent 64%),var(--sky-panel);
+    border-top-color:color-mix(in srgb,var(--el) 75%,var(--sky-rim));
+  }
+  .battle-actions .skill-card .skill-btn-header { display:contents; }
+  .battle-actions .skill-card .skill-slot-label {
+    position:absolute; inset:15px auto auto 16px; transform:none; width:27px; height:27px;
+    font:700 17px/1 Georgia,serif;
+  }
+  .battle-actions .skill-card .skill-btn-prio {
+    grid-area:1 / 3; padding:3px 7px; font-size:14px; border-radius:7px;
+  }
+  .battle-actions .skill-card .skill-btn-icon { grid-area:2 / 1;justify-self:center;width:24px;height:24px; }
+  .battle-actions .skill-card .skill-btn-name {
+    grid-area:2 / 2 / 3 / -1; font-size:17px; letter-spacing:.06em;
+  }
+  .battle-actions .skill-card .skill-btn-body {
+    grid-area:3 / 1 / 4 / -1; align-self:stretch; align-content:flex-start; padding:7px 0 33px;
+    border-top:1px solid var(--sky-cut); gap:3px 6px;
+  }
+  .battle-actions .skill-card .skill-pp-info {
+    position:absolute; inset:auto auto 12px 16px; width:auto; font-size:14px; letter-spacing:.03em;
+  }
+  .battle-actions .skill-card .skill-info {
+    position:absolute; inset:auto 7px 4px auto; width:35px; height:35px; transform:none;
+  }
+}
+@media (min-width:1101px) and (min-height:665px) {
+  :root[data-skin="stars"] .battle-arena .battle-side .pet-sprite {
+    width:clamp(76px,12.8svh,128px);height:clamp(76px,12.8svh,128px);
+    font-size:clamp(44px,7.2svh,74px);
+  }
+  .battle-arena .battle-row .pet-sprite::before {
+    background:radial-gradient(closest-side,color-mix(in srgb,currentColor 50%,transparent),transparent);
+    outline:1px dashed color-mix(in srgb,currentColor 44%,transparent); outline-offset:7px;
+    box-shadow:0 0 0 4px #0c193c8c,0 0 0 5px color-mix(in srgb,currentColor 27%,transparent),
+      0 0 36px color-mix(in srgb,currentColor 31%,transparent);
+  }
+  .battle-arena .battle-row .pet-sprite::after {
+    background:radial-gradient(ellipse 2px 7px at 15% 16%,white 20%,transparent),
+      radial-gradient(ellipse 3px 9px at 95% 69%,currentColor,transparent);
+    scale:1.64 .41;
+  }
+  .battle-arena .pet-info-top .pet-info-name { font-size:20px; }
+}
+@media (max-width:760px) {
+  .battle-workspace .battle-log .log-tools { padding:6px; gap:2px; }
+  .battle-workspace .battle-log .battle-messages { padding:8px; }
+  .battle-workspace .battle-log .log-tab { padding-inline:7px; }
+  .battle-workspace .battle-log .log-tab.active::before { display:none; }
+  .battle-arena .battle-action-cue:empty { min-height:6px; }
+}
+@media (pointer:coarse) {
+  .battle-arena .battle-actions .skill-card .skill-info { width:44px; height:44px; }
+}

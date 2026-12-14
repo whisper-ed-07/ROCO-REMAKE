@@ -1,0 +1,128 @@
+/* 大厅设置和对战设置共用星图导航。 */
+.battle-settings-dialog {
+  background:var(--sky-lines) right -45px top -30px / 540px auto no-repeat,
+    radial-gradient(ellipse at 80% 0%,#263566b3,transparent 58%),#050c20ed;
+  border-color:var(--sky-thread); box-shadow:0 20px 76px #00091a7d, inset 0 0 34px #589bff13;
+}
+.battle-settings-dialog::backdrop { background:#01061885; backdrop-filter:blur(6px); }
+.settings-screen .settings-tabs {
+  display:grid; grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr);
+  align-items:stretch; gap:0; padding:0; margin-bottom:14px; border:0; background:none;
+}
+.settings-screen .settings-tab {
+  position:relative; display:flex; flex-direction:column; align-items:center; justify-content:flex-start;
+  gap:4px; padding:3px 0 4px; color:var(--sky-muted); border:0; background:none;
+  letter-spacing:.07em; text-shadow:0 1px 3px #020817,0 0 9px #020817;
+}
+.settings-tab::before {
+  content:""; display:block; width:32px; height:32px; flex:none; background:currentColor;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='-21 -21 42 42'%3E%3Cg stroke='white' fill='none'%3E%3Ccircle r='17.5' opacity='.7' stroke-dasharray='22 3 1 2'/%3E%3Ccircle r='14.5' opacity='.5' stroke-dasharray='1 3'/%3E%3C/g%3E%3Cpath fill='white' d='M0-20 2-5 8-8 5-2 20 0 5 2 8 8 2 5 0 20-2 5-8 8-5 2-20 0-5-2-8-8-2-5Z'/%3E%3C/svg%3E") center/contain no-repeat;
+  transition:scale .25s ease;
+}
+.settings-tab:not(:last-child)::after {
+  content:""; position:absolute; pointer-events:none; left:calc(50% + 20px); width:calc(100% - 40px); height:5px; top:16.5px;
+  background:radial-gradient(circle at center,#d8e6ff 1px,transparent 2px),
+    linear-gradient(90deg,#9ccfff2a,#b4d5ff9c,#9ccfff2a) center/100% 1px no-repeat;
+}
+.settings-screen .settings-tab:is([aria-selected="true"],:hover,:focus-visible) {
+  color:var(--sky-amber); background:radial-gradient(ellipse closest-side,#f4bf6021,transparent);
+}
+.settings-tab:is([aria-selected="true"],:hover,:focus-visible)::before {
+  scale:1.15; background:radial-gradient(circle,#fffce7 8%,var(--sky-amber) 40%);
+}
+.settings-screen :is(.settings-group,.settings-preview) {
+  background:var(--sky-panel); border-color:var(--sky-rim); box-shadow:var(--sky-depth); border-radius:14px;
+}
+.settings-screen :is(.setting-row,.font-fields) { border-color:var(--sky-cut); }
+.settings-screen :is(.setting-choices,.font-field select,.settings-preview-log) {
+  background:var(--sky-deep); border-color:var(--sky-cut);
+}
+.settings-screen .font-field option { background:var(--surface); color:var(--text); }
+.settings-preview h2 {
+  display:flex; align-items:center; gap:8px; letter-spacing:.09em;
+}
+.settings-preview h2::before { content:""; width:17px; height:17px; clip-path:var(--sky-star); background:currentColor; }
+.settings-preview h2::after { content:""; flex:1; height:1px; background:linear-gradient(90deg,var(--sky-cut),transparent); }
+.settings-screen .font-preview {
+  color:var(--sky-ink); border:1px solid var(--sky-thread); min-height:104px;
+  background:var(--sky-lines) center/cover no-repeat,
+    radial-gradient(ellipse at 80% 95%,#4a559b75,transparent 55%),
+    radial-gradient(ellipse at 14% 18%,#2e578da6,transparent 54%),#07142e;
+  text-shadow:0 1px 8px #000a23;
+}
+.settings-screen .font-preview span { color:var(--sky-amber); letter-spacing:.09em; }
+.settings-screen .settings-feedback { color:var(--sky-ink); }
+@media (max-width:480px) {
+  .settings-screen .settings-reset { padding-inline:10px; }
+  .settings-screen .settings-tab { font-size:min(14px,var(--settings-control-size)); letter-spacing:0; }
+  .settings-screen .settings-tabs:has(:nth-child(4)) {
+    grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-flow:row; row-gap:6px;
+  }
+  .settings-tabs:has(:nth-child(4)) .settings-tab:nth-child(2)::after { display:none; }
+}
+
+/* 宽屏按类别、参数、预览分列。弹窗和独立页面用同一个宽度判断。 */
+.settings-screen {
+  max-width:1160px; container:settings / inline-size;
+}
+.settings-screen .settings-group { padding:clamp(14px,2vw,26px); }
+.settings-screen .setting-choices { border:0; padding:4px; border-radius:20px; }
+.settings-screen .setting-choices button { border-radius:18px; }
+.settings-screen .setting-choices button[aria-pressed="true"] {
+  color:#202039; background:var(--sky-foil); border-color:transparent;
+}
+.settings-screen .font-field select { padding-inline:12px; border-radius:7px; }
+.settings-screen .settings-preview {
+  background:linear-gradient(175deg,#34508630,transparent 55%),var(--sky-panel);
+}
+.settings-screen .settings-preview-log { max-width:100%; }
+.settings-screen .settings-preview-bar { border-radius:10px; overflow:hidden; }
+.settings-screen .settings-preview-bar::-webkit-progress-bar { background:var(--sky-deep); }
+.settings-screen .settings-preview-bar::-webkit-progress-value { background:var(--green); }
+@container settings (min-width:880px) {
+  .settings-layout {
+    grid-template-columns:clamp(162px,17cqi,202px) minmax(0,1fr) minmax(232px,27%);
+    grid-template-rows:auto auto; column-gap:clamp(16px,2cqi,26px); row-gap:6px;
+    grid-template-areas:"categories controls preview" ". feedback .";
+  }
+  .settings-scroll { display:contents; }
+  .settings-screen .settings-tabs {
+    grid-area:categories; display:flex; flex-direction:column; align-self:start;
+    padding:10px 0; gap:0; margin:0;
+  }
+  .settings-screen .settings-tab {
+    flex:none; flex-direction:row; justify-content:flex-start; align-items:center;
+    padding:0 7px; min-height:74px; gap:13px; color:var(--sky-ink);
+    text-align:left; border-radius:0;
+  }
+  .settings-screen .settings-tab::before { width:36px; height:36px; }
+  .settings-screen .settings-tab:not(:last-child)::after {
+    left:23px;top:calc(50% + 22px);width:4px;height:calc(100% - 44px);
+    background:radial-gradient(circle at center,#f1e2c1 1px,transparent 2px),
+      linear-gradient(#84acde52,#d3e5ffcb,#84acde52) center/1px 100% no-repeat;
+  }
+  .settings-screen .settings-tab[aria-selected="true"] {
+    color:var(--sky-amber);
+    background:radial-gradient(ellipse at 25px 50%,#ffd58926,transparent 66%);
+  }
+  .settings-group { grid-area:controls; }
+  .settings-layout-data .settings-group { grid-column:controls / -1; }
+  .settings-feedback { grid-area:feedback; }
+  .settings-preview { grid-area:preview; }
+  .settings-screen .setting-row { padding-block:14px; }
+  .settings-screen .setting-row:first-child { padding-top:0; }
+  .settings-screen .font-fields { padding-top:20px; }
+  .settings-screen .font-preview { min-height:125px; }
+}
+@container settings (max-width:420px) {
+  .settings-screen .settings-group { padding:12px; }
+  .settings-screen .settings-tabs { row-gap:3px; }
+  .settings-screen .settings-tab { min-height:43px; gap:3px; }
+  .settings-screen .settings-tab::before { width:28px; height:28px; }
+  .settings-screen .settings-tab:not(:last-child)::after { top:14.5px; }
+  .settings-screen .setting-row { gap:7px; }
+  .settings-screen .setting-choices { flex:1 1 100%; flex-wrap:nowrap; }
+  .settings-screen .setting-choices button { flex:1 1 0; padding-inline:3px; }
+  .settings-screen .setting-choices [data-setting="skin"] { gap:4px; }
+  .settings-screen .setting-choices [data-setting="skin"]::before { width:14px;height:14px;flex:none; }
+}

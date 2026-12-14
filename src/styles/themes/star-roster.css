@@ -1,0 +1,90 @@
+/* 选队和选择对手。首发与已选状态沿用同一抹金色。 */
+.screen:has(.team-lineup) .opponent-ai-field label {
+  color:var(--sky-ink); text-shadow:0 1px 6px #01081e;
+}
+.screen .team-lineup .team-lineup-pet {
+  background:var(--sky-panel); border-color:var(--sky-rim); box-shadow:var(--sky-depth);
+}
+.screen .pet-grid .pet-card.selected {
+  border-color:var(--gold); box-shadow:inset 0 0 25px #f7cf7915,0 0 15px #ffda851c;
+}
+.screen .pet-grid .pet-card:is(:hover,:focus-visible) { border-color:var(--sky-amber); }
+.screen .pet-grid .pet-card .pet-card-emoji {
+  position:relative; isolation:isolate; width:max-content; margin-inline:auto;
+}
+.pet-grid .pet-card-emoji::before, .pet-grid .pet-card-emoji::after {
+  content:""; position:absolute; inset:0; margin:auto; z-index:-1; pointer-events:none;
+  width:1.64em; height:1.64em; border-radius:50%;
+  color:var(--accent); border:1px solid color-mix(in srgb,currentColor 35%,transparent);
+  background:radial-gradient(circle,color-mix(in srgb,currentColor 24%,transparent),transparent 70%);
+}
+.pet-grid .pet-card-emoji::after {
+  rotate:-23deg; scale:1.4 .34; border-left-color:transparent; background:none;
+}
+.pet-grid .pet-card.selected .pet-card-emoji::before,
+.pet-grid .pet-card.selected .pet-card-emoji::after { color:var(--gold); }
+.screen .team-lineup .team-lineup-slot, .skill-swap-item.equipped .skill-swap-name { color:var(--gold); }
+.screen .team-ready-bar .selected-count { color:var(--sky-ink); text-shadow:0 1px 6px #02081a; }
+.screen .team-ready-bar .selected-count strong { color:var(--sky-amber); }
+.screen .team-ready-bar .btn-primary { border-radius:32px; padding-inline:26px; }
+.screen .team-ready-bar .btn-primary:enabled { background:linear-gradient(110deg,#ffd997,#fff3ca); color:#27203a; }
+
+/* 选队时，宠物和出战顺序各占一列。选中、撤回和调序不会移动列表。 */
+.screen:has(> .team-lineup) { max-width:1160px; margin-inline:auto; }
+.screen .pet-grid .pet-card {
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:8px; border-color:var(--sky-rim); box-shadow:var(--sky-depth); min-height:188px; padding:22px 10px; border-radius:15px;
+  background:radial-gradient(ellipse at 50% 0%,#85acff27,transparent 70%),var(--sky-panel);
+}
+.screen .pet-grid .pet-card.selected {
+  background:radial-gradient(ellipse at 50% 0%,#e6b57638,transparent 70%),var(--sky-panel);
+}
+.screen .pet-grid .pet-card .pet-card-emoji {
+  margin-block:10px 13px; line-height:1.2; font-size:46px;
+}
+.screen .pet-grid .pet-card-name { letter-spacing:.1em; font-size:18px; }
+.screen .pet-grid .pet-card-element { opacity:1; }
+.screen .team-lineup:not(:empty) { gap:8px; }
+.screen .team-lineup .team-lineup-pet { gap:11px; border-radius:9px; }
+.screen .team-lineup .team-lineup-pet:first-child {
+  border-color:color-mix(in srgb,var(--gold) 70%,transparent);
+}
+.screen .team-lineup .team-lineup-slot {
+  display:grid;place-items:center;min-width:32px;min-height:32px;border-radius:50%;
+  border:1px solid var(--sky-cut);font-weight:700;
+}
+.screen .team-lineup .team-lineup-pet:first-child .team-lineup-slot {
+  background:var(--sky-foil); color:#21243b; font-size:12px;
+}
+.screen .team-ready-bar .btn-primary:disabled {
+  color:var(--sky-muted); background:var(--sky-window); border:1px solid var(--sky-thread);
+}
+@media (min-width:920px) {
+  .screen.active:has(> .team-lineup) {
+    display:grid; align-content:start; align-items:start; grid-template-columns:minmax(0,1fr) minmax(268px,30%);
+    grid-template-areas:"heading heading" "ai ai" "pets lineup" "pets ready" "pets .";
+    grid-template-rows:auto auto auto auto 1fr; column-gap:clamp(22px,4vw,62px);
+  }
+  body:has(.team-lineup) .settings-btn { right:max(24px,calc(50% - 580px)); }
+  .screen:has(> .team-lineup) .screen-header { grid-area:heading; }
+  .screen:has(> .team-lineup) .opponent-ai-field { grid-area:ai; }
+  .screen .pet-grid { grid-area:pets; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); }
+  .screen .pet-grid:has(> :nth-child(4):last-child) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .screen .pet-grid .pet-card { min-height:clamp(185px,28vh,248px); }
+  .screen .team-lineup { grid-area:lineup; margin-bottom:0; }
+  .screen .team-lineup:not(:empty) { grid-template-columns:minmax(0,1fr); }
+  .screen .team-lineup:empty {
+    display:block; min-height:150px; background:var(--sky-lines) center/contain no-repeat;
+  }
+  .screen .team-lineup-pet button { rotate:90deg; }
+  .screen .team-ready-bar { grid-area:ready; border-top:1px solid var(--sky-thread); padding-top:18px; }
+  .screen .team-ready-bar .btn-primary { width:100%; }
+}
+@media (max-width:540px) {
+  .screen .pet-grid { gap:10px; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .screen .pet-grid .pet-card { min-height:152px; padding:12px 5px; gap:5px; }
+  .screen .pet-grid .pet-card .pet-card-emoji { font-size:34px; }
+  .screen .pet-grid .pet-card-name { font-size:15px; }
+  .screen .team-lineup .team-lineup-pet { gap:4px; }
+  .screen .team-lineup .team-lineup-slot { min-width:25px; min-height:25px; }
+}

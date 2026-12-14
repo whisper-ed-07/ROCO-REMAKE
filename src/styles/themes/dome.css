@@ -1,0 +1,323 @@
+/* ============================================================
+   星穹 · Celestial Vault
+   一座悬在深空里的观星穹顶：穹顶弧光、同心星轨、黄道刻度与极光。
+   与「星空」的分别：星空是自然的银河与星座；星穹是建造出来的浑天星仪。
+   ============================================================ */
+
+html[data-skin="dome"] {
+  --bg:#050a19; --surface:#0d1730; --surface2:#152445;
+  --text:#eef5ff; --text2:#9fb3d6;
+  --accent:#82e6ff; --accent2:#b49cff; --gold:#f2d391;
+  --green:#7ce8c2; --hp-green:#5fd9b5; --hp-yellow:#f2d391; --hp-red:#ff8f9c;
+  --shield-color:#8cc8ff;
+  --border:rgba(140,200,255,.22);
+  --radius:18px; --corner:12px;
+  --action:#a5e9ff; --action-text:#061022;
+  --dome-cyan:#82e6ff; --dome-violet:#b49cff; --dome-gold:#f2d391; --dome-mint:#7ce8c2;
+  --dome-hair:rgba(130,230,255,.20);
+  --dome-panel:linear-gradient(158deg,rgba(18,32,66,.82),rgba(7,12,30,.92));
+  --dome-card:linear-gradient(160deg,rgba(18,32,66,.82),rgba(7,12,30,.92));
+  --dome-card-hover:linear-gradient(160deg,rgba(26,46,88,.92),rgba(12,20,44,.94));
+  --dome-glass:rgba(12,22,46,.66);
+  --dome-glass-soft:rgba(5,10,22,.55);
+  --dome-glass-hover:rgba(22,42,78,.8);
+  --dome-ink:#eef5ff;
+  --dome-title:linear-gradient(100deg,#f4fbff,#9fe8ff 42%,#c0aeff 74%,#f4d598);
+  --dome-glow:0 0 0 1px rgba(130,230,255,.10),0 26px 70px rgba(0,0,0,.5);
+  --dome-ring:repeating-radial-gradient(circle at 50% 128%,transparent 0 118px,rgba(130,230,255,.08) 118px 119px,transparent 119px 238px);
+}
+html[data-skin="dome"][data-theme="light"] {
+  --bg:#eef4ff; --surface:#fdfeff; --surface2:#e3ecfd;
+  --text:#0e1a38; --text2:#4a5f86;
+  --accent:#1f6b94; --accent2:#5a47b8; --gold:#8a6420;
+  --border:rgba(28,70,120,.20);
+  --dome-hair:rgba(28,70,120,.22);
+  --dome-panel:linear-gradient(158deg,rgba(255,255,255,.94),rgba(233,241,255,.9));
+  --dome-card:linear-gradient(160deg,rgba(255,255,255,.97),rgba(232,241,255,.93));
+  --dome-card-hover:linear-gradient(160deg,rgba(245,250,255,.99),rgba(226,238,255,.96));
+  --dome-glass:rgba(255,255,255,.72);
+  --dome-glass-soft:rgba(255,255,255,.62);
+  --dome-glass-hover:rgba(228,240,255,.95);
+  --dome-ink:#0e1a38;
+  --dome-title:linear-gradient(100deg,#0e1a38,#1f6b94 45%,#5a47b8 78%,#8a6420);
+  --dome-glow:0 0 0 1px rgba(28,70,120,.10),0 22px 54px rgba(30,60,110,.14);
+  --dome-ring:repeating-radial-gradient(circle at 50% 128%,transparent 0 118px,rgba(40,96,150,.075) 118px 119px,transparent 119px 238px);
+}
+
+/* ---------- 穹顶天空：从地平线升起的弧光与星轨 ---------- */
+html[data-skin="dome"] body {
+  background-color:#040816;
+  background-image:
+    radial-gradient(115% 66% at 50% -18%, rgba(88,190,255,.30), rgba(120,100,250,.13) 44%, transparent 70%),
+    radial-gradient(90% 58% at 50% 118%, rgba(124,232,194,.13), transparent 64%),
+    var(--dome-ring),
+    radial-gradient(1.4px 1.4px at 22px 34px, rgba(226,244,255,.85) 50%, transparent 52%),
+    radial-gradient(1.1px 1.1px at 74px 88px, rgba(180,156,255,.7) 50%, transparent 52%),
+    radial-gradient(1px 1px at 148px 150px, rgba(130,230,255,.6) 50%, transparent 52%);
+  background-size:auto,auto,auto,210px 180px,260px 240px,330px 300px;
+  background-attachment:fixed;
+}
+html[data-skin="dome"] body::before {
+  content:""; position:fixed; inset:-12%; z-index:0; pointer-events:none;
+  background:
+    conic-gradient(from 212deg at 50% -12%, transparent 0deg, rgba(130,230,255,.16) 34deg, rgba(180,156,255,.13) 86deg, transparent 142deg),
+    conic-gradient(from 26deg at 50% 112%, transparent 0deg, rgba(124,232,194,.10) 40deg, transparent 108deg);
+  filter:blur(22px);
+  animation:dome-aurora 28s ease-in-out infinite alternate;
+}
+html[data-skin="dome"] #app { position:relative; z-index:1; }
+@keyframes dome-aurora {
+  from { opacity:.6; transform:translate3d(-1.4%,0,0) rotate(-1.2deg) scale(1.04); }
+  to   { opacity:.95; transform:translate3d(1.4%,-1%,0) rotate(1.2deg) scale(1.04); }
+}
+html[data-skin="dome"][data-reduced-motion="true"] body::before { animation:none; opacity:.8; }
+@media (prefers-reduced-motion: reduce) { html[data-skin="dome"] body::before { animation:none; } }
+html[data-skin="dome"] body:has(#intro-screen) #app,
+html[data-skin="dome"] body:has(.lobby-shell) #app { max-width:none; width:100%; }
+html[data-skin="dome"] .menu-screen-bg { display:none; }
+
+/* 亮色：把穹顶换成一间玻璃天窗下的阅览室 */
+html[data-skin="dome"][data-theme="light"] body {
+  background-color:#e9f1ff;
+  background-image:
+    radial-gradient(115% 62% at 50% -16%, rgba(120,196,255,.45), rgba(190,186,255,.25) 46%, transparent 72%),
+    radial-gradient(85% 55% at 50% 118%, rgba(124,232,194,.24), transparent 66%),
+    var(--dome-ring),
+    radial-gradient(1.3px 1.3px at 22px 34px, rgba(60,110,170,.5) 50%, transparent 52%),
+    radial-gradient(1.1px 1.1px at 74px 88px, rgba(110,90,190,.4) 50%, transparent 52%);
+  background-size:auto,auto,auto,210px 180px,260px 240px;
+  background-attachment:fixed;
+}
+html[data-skin="dome"][data-theme="light"] body::before { opacity:.3; }
+
+/* ---------- 通用：标题渐变、玻璃面板、按钮 ---------- */
+html[data-skin="dome"] .lobby-shell .lobby-title,
+html[data-skin="dome"] .screen:not(.battle-bg) .screen-title {
+  background:var(--dome-title);
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+  letter-spacing:.06em;
+}
+html[data-skin="dome"] .screen-header {
+  border-bottom:1px solid var(--dome-hair);
+  background:linear-gradient(90deg,rgba(130,230,255,.22),transparent 60%) 0 100% / 100% 1px no-repeat;
+}
+html[data-skin="dome"] .screen-header .back-btn {
+  border-radius:50%; border:1px solid var(--dome-hair); color:var(--accent);
+  background:var(--dome-glass); box-shadow:inset 0 0 12px rgba(130,230,255,.08);
+}
+html[data-skin="dome"] .screen-header .back-btn:enabled:hover { border-color:var(--accent); color:var(--dome-gold); }
+
+html[data-skin="dome"] .btn { border-radius:14px; transition:background .2s ease, border-color .2s ease, box-shadow .2s ease, transform .15s ease; }
+html[data-skin="dome"] .btn-primary:enabled,
+html[data-skin="dome"] .menu-buttons .btn-primary:not(:disabled),
+html[data-skin="dome"] #swap-save:not(:disabled) {
+  background:linear-gradient(112deg,#8fe8ff 0%,#a897ff 56%,#f2d391 130%);
+  color:#06101f; border-color:transparent;
+  box-shadow:0 10px 30px rgba(127,227,255,.22), inset 0 1px 0 rgba(255,255,255,.5);
+}
+html[data-skin="dome"] .btn-primary:enabled:hover { filter:brightness(1.06); box-shadow:0 12px 36px rgba(127,227,255,.32); }
+html[data-skin="dome"] .btn-secondary,
+html[data-skin="dome"] .menu-buttons .btn-secondary {
+  background:var(--dome-card); border:1px solid var(--dome-hair); color:var(--text);
+}
+html[data-skin="dome"] .btn-secondary:hover { border-color:var(--accent); background:var(--dome-glass-hover); }
+html[data-skin="dome"] .menu-buttons .btn-primary .menu-action-arrow { color:#06101f; }
+
+/* ---------- 大厅 ---------- */
+html[data-skin="dome"] .lobby-shell.screen.active { max-width:1180px; }
+html[data-skin="dome"] .menu-topline { border-bottom:1px solid var(--dome-hair); padding-bottom:14px; }
+html[data-skin="dome"] .menu-brand-mini { letter-spacing:.28em; color:var(--text); }
+html[data-skin="dome"] .lobby-version {
+  border:1px solid var(--dome-hair); border-radius:999px; padding:2px 10px;
+  color:var(--gold); letter-spacing:.1em;
+}
+html[data-skin="dome"] .lobby-heading { align-items:center; }
+html[data-skin="dome"] .lobby-title { font-size:clamp(26px,3.4vw,40px); }
+html[data-skin="dome"] .lobby-settings { border:1px solid var(--dome-hair); border-radius:999px; padding:6px 16px; color:var(--accent); background:var(--dome-glass); }
+html[data-skin="dome"] .lobby-settings:hover { border-color:var(--accent); color:var(--gold); }
+
+html[data-skin="dome"] .lobby-battle,
+html[data-skin="dome"] .lobby-library {
+  position:relative; background:var(--dome-panel);
+  border:1px solid var(--dome-hair); border-radius:22px;
+  box-shadow:var(--dome-glow), inset 0 1px 0 rgba(224,244,255,.07);
+  backdrop-filter:blur(12px);
+}
+html[data-skin="dome"] .lobby-battle::before,
+html[data-skin="dome"] .lobby-library::before {
+  content:""; position:absolute; top:-6px; right:22px; width:10px; height:10px; rotate:45deg;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  box-shadow:0 0 14px rgba(130,230,255,.55); border-radius:2px;
+}
+html[data-skin="dome"] .lobby-battle::after,
+html[data-skin="dome"] .lobby-library::after {
+  content:""; position:absolute; inset:0; border-radius:22px; pointer-events:none;
+  background:radial-gradient(90% 120% at 100% 0%,rgba(180,156,255,.09),transparent 55%);
+}
+html[data-skin="dome"] .lobby-battle h2,
+html[data-skin="dome"] .lobby-library h2 { color:var(--gold); letter-spacing:.14em; font-size:12px; text-transform:uppercase; }
+html[data-skin="dome"] .mode-switch { background:var(--dome-glass-soft); border:1px solid var(--dome-hair); border-radius:999px; padding:4px; }
+html[data-skin="dome"] .mode-switch button { border-radius:999px; color:var(--text2); border:0; background:transparent; }
+html[data-skin="dome"] .mode-switch button[aria-pressed="true"] {
+  background:linear-gradient(112deg,rgba(130,230,255,.22),rgba(180,156,255,.22));
+  color:var(--text); box-shadow:inset 0 0 0 1px rgba(130,230,255,.35);
+}
+html[data-skin="dome"][data-theme="light"] .mode-switch button[aria-pressed="true"] { box-shadow:inset 0 0 0 1px rgba(31,107,148,.4); }
+html[data-skin="dome"] .lobby-roster { background:var(--dome-glass-soft); border:1px dashed var(--dome-hair); border-radius:16px; }
+html[data-skin="dome"] .lobby-pet { border-bottom:1px dashed rgba(130,230,255,.12); }
+html[data-skin="dome"] .lobby-pet:first-child div > span { color:var(--accent); }
+html[data-skin="dome"] .lobby-empty-team { color:var(--accent); border:1px dashed var(--dome-hair); border-radius:14px; background:var(--dome-glass-soft); }
+html[data-skin="dome"] .lobby-empty-team:hover { border-color:var(--accent); background:var(--dome-glass-hover); }
+html[data-skin="dome"] .lobby-edit-team { color:var(--accent); border-bottom:1px dashed var(--dome-hair); }
+html[data-skin="dome"] .lobby-shell #lobby-ai .opponent-ai-field select { background:var(--dome-glass-soft); border:1px solid var(--dome-hair); border-radius:12px; color:var(--text); }
+html[data-skin="dome"] .lobby-library .btn { border-radius:14px; background:var(--dome-glass-soft); }
+html[data-skin="dome"] .lobby-library .btn:hover { background:var(--dome-glass-hover); border-color:var(--accent); }
+html[data-skin="dome"] .lobby-library .menu-action-arrow { color:var(--accent); }
+
+/* ---------- 开场 ---------- */
+html[data-skin="dome"] #intro-screen { background:transparent; }
+html[data-skin="dome"] #intro-screen::before {
+  content:""; position:absolute; width:min(78vmin,620px); aspect-ratio:1; border-radius:50%;
+  border:1px solid var(--dome-hair);
+  box-shadow:0 0 0 44px rgba(130,230,255,.03), 0 0 0 88px rgba(180,156,255,.025), inset 0 0 90px rgba(130,230,255,.12);
+  pointer-events:none;
+}
+html[data-skin="dome"] #intro-screen .intro-hint { color:var(--text2); letter-spacing:.4em; }
+html[data-skin="dome"] #intro-screen .intro-rule { background:linear-gradient(90deg,transparent,var(--accent),transparent); }
+
+/* ---------- 设置 ---------- */
+html[data-skin="dome"] .settings-screen .settings-group,
+html[data-skin="dome"] .settings-screen .settings-preview {
+  background:var(--dome-panel); border:1px solid var(--dome-hair); border-radius:18px;
+  box-shadow:inset 0 1px 0 rgba(224,244,255,.06);
+}
+html[data-skin="dome"] .settings-screen .settings-tab { border:1px solid transparent; border-radius:12px; color:var(--text2); }
+html[data-skin="dome"] .settings-screen .settings-tab[aria-selected="true"] {
+  color:var(--text); background:linear-gradient(112deg,rgba(130,230,255,.18),rgba(180,156,255,.16));
+  border-color:rgba(130,230,255,.4);
+}
+html[data-skin="dome"] .settings-screen .setting-choices button { border:1px solid var(--dome-hair); border-radius:12px; background:var(--dome-glass-soft); color:var(--text2); }
+html[data-skin="dome"] .settings-screen .setting-choices button[aria-pressed="true"] {
+  color:#06101f; border-color:transparent;
+  background:linear-gradient(112deg,#8fe8ff,#a897ff);
+  box-shadow:0 4px 18px rgba(127,227,255,.25);
+}
+html[data-skin="dome"] .settings-screen .font-field select { background:var(--dome-glass-soft); border:1px solid var(--dome-hair); color:var(--text); border-radius:10px; }
+html[data-skin="dome"] .settings-screen .settings-preview-log { background:var(--dome-glass-soft); border:1px solid var(--dome-hair); }
+html[data-skin="dome"] .settings-screen .settings-reset { border:1px solid var(--dome-hair); color:var(--accent); border-radius:999px; }
+
+/* ---------- 选队 / 宠物 ---------- */
+html[data-skin="dome"] .screen .pet-grid .pet-card { background:var(--dome-panel); border:1px solid var(--dome-hair); border-radius:18px; }
+html[data-skin="dome"] .screen .pet-grid .pet-card:is(:hover,:focus-visible) { border-color:var(--accent); box-shadow:0 0 0 2px rgba(130,230,255,.16); }
+html[data-skin="dome"] .screen .pet-grid .pet-card.selected {
+  border-color:var(--accent);
+  background:var(--dome-card-hover);
+  box-shadow:0 0 0 2px rgba(130,230,255,.24),0 16px 40px rgba(0,20,50,.4);
+}
+html[data-skin="dome"] .screen .team-lineup .team-lineup-pet { background:var(--dome-glass); border:1px solid var(--dome-hair); border-radius:14px; }
+html[data-skin="dome"] .screen .team-lineup .team-lineup-slot,
+html[data-skin="dome"] .screen .skill-order { background:linear-gradient(135deg,#8fe8ff,#a897ff); color:#06101f; border-radius:8px; }
+html[data-skin="dome"] .screen .team-ready-bar .selected-count { color:var(--text2); }
+html[data-skin="dome"] .screen .team-ready-bar .selected-count strong { color:var(--accent); }
+
+/* ---------- 战斗 ---------- */
+html[data-skin="dome"] .battle-bg.screen.active { background:transparent; }
+html[data-skin="dome"] .battle-top { border-bottom:1px solid var(--dome-hair); }
+html[data-skin="dome"] .battle-weather .w-item { background:var(--dome-glass); border:1px solid var(--dome-hair); border-radius:999px; color:var(--text); }
+html[data-skin="dome"] .battle-weather .w-item.w-empty { background:transparent; color:var(--text2); border-color:var(--dome-hair); }
+html[data-skin="dome"] .battle-top .turn-indicator { color:var(--gold); letter-spacing:.08em; }
+html[data-skin="dome"] .battle-top .flee-btn { border:1px solid var(--dome-hair); border-radius:999px; color:var(--hp-red); background:var(--dome-glass); }
+html[data-skin="dome"] .battle-top .turn-timer { border:1px solid var(--dome-hair); border-radius:999px; background:var(--dome-glass-soft); }
+html[data-skin="dome"] .battle-arena .battle-side .pet-info-card {
+  border:1px solid var(--dome-hair); border-radius:18px; background:var(--dome-card);
+  box-shadow:inset 0 1px 0 rgba(224,244,255,.07);
+}
+html[data-skin="dome"] .battle-arena .pet-info-name { letter-spacing:.04em; }
+html[data-skin="dome"] .battle-arena .hp-bar-outer { background:rgba(5,10,22,.7); border-radius:999px; }
+html[data-skin="dome"][data-theme="light"] .battle-arena .hp-bar-outer { background:rgba(30,60,110,.16); }
+html[data-skin="dome"] .battle-arena .battle-bloodline-chip { border:1px solid rgba(242,211,145,.34); border-radius:999px; background:rgba(242,211,145,.08); }
+html[data-skin="dome"] .battle-actions .skill-card .skill-btn {
+  border:1px solid var(--dome-hair); border-radius:16px; background:var(--dome-card);
+}
+html[data-skin="dome"] .battle-actions .skill-card .skill-btn:enabled:hover,
+html[data-skin="dome"] .battle-actions .skill-card:focus-within .skill-btn {
+  border-color:var(--accent); background:var(--dome-card-hover);
+  box-shadow:0 0 0 1px rgba(130,230,255,.2),0 10px 30px rgba(0,30,70,.35);
+}
+html[data-skin="dome"] .battle-actions .skill-slot-label {
+  width:30px; height:30px; border-radius:50%;
+  background:linear-gradient(135deg,#8fe8ff,#a897ff); color:#06101f; font-weight:800;
+  box-shadow:0 4px 14px rgba(127,227,255,.25);
+}
+html[data-skin="dome"] .battle-actions .skill-info { border-color:var(--dome-hair); color:var(--text2); }
+html[data-skin="dome"] .battle-log .log-tab.active { background:rgba(130,230,255,.14); color:var(--accent); }
+html[data-skin="dome"] .battle-log :is(.log-tab,.log-copy) { color:var(--text2); }
+html[data-skin="dome"] .battle-log .log-copy { border-color:var(--dome-hair); }
+html[data-skin="dome"] .battle-workspace .battle-log .battle-messages { background:var(--dome-glass-soft); border:1px solid var(--dome-hair); border-radius:16px; }
+html[data-skin="dome"] .battle-arena .action-btn { border:1px solid var(--dome-hair); border-radius:12px; background:var(--dome-glass); color:var(--accent); }
+html[data-skin="dome"] .battle-arena .battle-utility-list .action-btn:enabled:hover { border-color:var(--accent); background:var(--dome-glass-hover); }
+html[data-skin="dome"] .battle-arena .battle-action-cue { color:var(--text2); }
+
+/* ---------- 资料 / 百科 / 换装 ---------- */
+html[data-skin="dome"] .screen .pet-workspace-detail,
+html[data-skin="dome"] .screen .wiki-article,
+html[data-skin="dome"] .screen .wiki-contents,
+html[data-skin="dome"] .screen .skill-swap-item,
+html[data-skin="dome"] .screen .pet-workspace-pet,
+html[data-skin="dome"] .screen .mgmt-item { border:1px solid var(--dome-hair); border-radius:16px; background:var(--dome-panel); }
+html[data-skin="dome"] .screen .skill-swap-item.equipped { border-color:rgba(130,230,255,.45); background:var(--dome-card-hover); }
+html[data-skin="dome"] .screen .skill-swap-item .skill-slot { border:1px solid var(--dome-hair); border-radius:8px; color:var(--accent); }
+html[data-skin="dome"] .screen .pet-workspace-tabs .mgmt-tab[aria-pressed="true"] { color:var(--accent); border-color:var(--accent); }
+html[data-skin="dome"] .screen .wiki-contents button[aria-current="true"] { color:var(--accent); }
+html[data-skin="dome"] .modal { background:var(--dome-panel); border:1px solid var(--dome-hair); border-radius:20px; box-shadow:0 30px 80px rgba(0,0,0,.55); }
+html[data-skin="dome"] .modal-overlay { background:rgba(3,7,18,.72); backdrop-filter:blur(6px); }
+html[data-skin="dome"] .result-overlay.show { background:rgba(4,8,20,.88); }
+html[data-skin="dome"][data-theme="light"] .modal-overlay { background:rgba(160,185,220,.5); }
+html[data-skin="dome"][data-theme="light"] .result-overlay.show { background:rgba(230,240,255,.9); }
+
+/* ---------- 细节 ---------- */
+html[data-skin="dome"] ::selection { background:rgba(130,230,255,.32); }
+html[data-skin="dome"] button:focus-visible, html[data-skin="dome"] select:focus-visible { outline-color:var(--accent); }
+html[data-skin="dome"] .battle-actions .skill-btn-prio.fast { color:var(--dome-mint); }
+html[data-skin="dome"] .battle-actions .skill-btn-prio.slow { color:var(--hp-red); }
+html[data-skin="dome"] .battle-log .msg.turn { color:var(--gold); }
+html[data-skin="dome"] .battle-log .msg-side.player { color:var(--accent); }
+html[data-skin="dome"] .battle-log .msg-side.ai { color:var(--hp-red); }
+html[data-skin="dome"] .battle-log .msg.damage .msg-text { color:var(--hp-red); }
+html[data-skin="dome"] .battle-log .msg.heal .msg-text { color:var(--green); }
+
+@media (max-width: 640px) {
+  html[data-skin="dome"] .lobby-battle::before, html[data-skin="dome"] .lobby-library::before { display:none; }
+  html[data-skin="dome"] .lobby-battle, html[data-skin="dome"] .lobby-library { border-radius:18px; }
+  html[data-skin="dome"] .lobby-title { font-size:26px; }
+  html[data-skin="dome"] .menu-topline { padding-bottom:10px; }
+}
+
+/* ---------- 穹顶刻度与拱弧：星穹的签名 ---------- */
+html[data-skin="dome"] .lobby-shell.screen.active { position:relative; }
+html[data-skin="dome"] .lobby-shell.screen.active::before {
+  content:""; position:absolute; left:0; right:0; top:60px; height:12px; pointer-events:none;
+  background:repeating-linear-gradient(90deg, rgba(130,230,255,.42) 0 1px, transparent 1px 16px);
+  -webkit-mask-image:linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+  mask-image:linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+  opacity:.5;
+}
+html[data-skin="dome"] .lobby-shell.screen.active::after {
+  content:""; position:absolute; left:50%; top:70px; width:min(1240px,96vw); height:560px;
+  transform:translateX(-50%); pointer-events:none;
+  border-radius:50% 50% 0 0 / 100% 100% 0 0;
+  border:1px solid rgba(130,230,255,.10); border-bottom:0;
+  box-shadow:inset 0 28px 70px -60px rgba(130,230,255,.45);
+}
+html[data-skin="dome"][data-theme="light"] .lobby-shell.screen.active::before { opacity:.35; }
+html[data-skin="dome"][data-theme="light"] .lobby-shell.screen.active::after { border-color:rgba(31,107,148,.14); box-shadow:none; }
+html[data-skin="dome"] .lobby-heading .lobby-title { position:relative; }
+html[data-skin="dome"] .lobby-heading .lobby-title::before {
+  content:""; display:inline-block; width:9px; height:9px; margin:0 14px 6px 0; rotate:45deg;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  box-shadow:0 0 14px rgba(130,230,255,.6);
+}
+@media (max-width: 640px) {
+  html[data-skin="dome"] .lobby-shell.screen.active::before { top:46px; opacity:.35; }
+  html[data-skin="dome"] .lobby-shell.screen.active::after { display:none; }
+}
