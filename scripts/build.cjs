@@ -26,6 +26,7 @@ const skinStyles = [
   ['gold', 'gold.css'],
   ['common', 'layout.css'],
   ['stars', 'stars.css'],
+  ['stars', 'star-scenes.css'],
 ].map(([skin, name]) => ({
   file: 'styles/themes/' + name,
   attrs: ' data-skin="' + skin + '" media="not all"',

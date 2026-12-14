@@ -78,6 +78,16 @@ function pageSetup() {
   const root = name => document.documentElement.getAttribute('data-' + name);
   const choice = (name, value) => '[data-setting="' + name + '"][data-value="' + value + '"]';
   const selected = (name, value) => eq(get(choice(name, value)).getAttribute('aria-pressed'), 'true', name + ' 当前选项');
+  const checkStarScene = moving => {
+    const sky = get('.rr-sky');
+    eq(document.querySelectorAll('.rr-sky canvas').length, 3, '只复用一组星层');
+    eq(sky.classList.contains('sky-dim'), false, '选队、设置与对局保留大厅夜空');
+    eq(getComputedStyle(sky.lastElementChild).animationName === 'rr-sidereal', moving, '星层移动遵从动效偏好');
+    if (document.querySelector('.settings-screen')) {
+      eq(getComputedStyle(get('.settings-tab'), '::before').maskImage.includes('image/svg+xml'), true, '设置星图导航');
+      eq(getComputedStyle(get('.settings-group')).backgroundImage !== 'none', true, '设置面板使用星空样式');
+    }
+  };
   const font = (selector, value) => {
     const control = get(selector);
     control.value = value;
@@ -205,7 +215,7 @@ function pageSetup() {
     eq(weather.textContent, '无天气无环境', '场地到期恢复空位');
     eq(JSON.stringify(slots()), initial, '场地到期位置稳定');
   };
-  Object.assign(window, { get, eq, click, root, choice, selected, font, layout, enterBattle, logMetrics, checkBattleHeader,
+  Object.assign(window, { get, eq, click, root, choice, selected, font, layout, enterBattle, logMetrics, checkBattleHeader, checkStarScene,
     selectionReady, startPacedRound });
 }
 
@@ -387,6 +397,7 @@ async function test(browserConnection, origin) {
     click(choice('skin', 'stars'));
     selected('skin', 'stars');
     selected('theme', 'system');
+    checkStarScene(false);
     layout();
     const expected = {
       roco_skin: 'stars', roco_theme: 'system', roco_motion: 'reduce', roco_log_size: 'expanded',
@@ -403,6 +414,14 @@ async function test(browserConnection, origin) {
     }
     eq(document.querySelectorAll('.lobby-shell button .sky-name').length,
       document.querySelectorAll('.lobby-shell button').length, '星图覆盖大厅所有按钮');
+    const sky = get('.rr-sky');
+    click('#btn-battle');
+    checkStarScene(false);
+    click('#btn-ready');
+    checkStarScene(false);
+    click('#opp-back');
+    click('#team-back');
+    eq(get('.rr-sky'), sky, '在大厅和双方选队之间切换复用同一片星空');
     click('#mode-online');
     layout();
   });
@@ -496,6 +515,23 @@ async function test(browserConnection, origin) {
       eq(get('#battle-messages'), log, '切换主题保留战报节点');
       eq(active.skills.map(skill => skill.pp).join(','), pp, '切换主题保留 PP');
       eq(document.querySelectorAll('.rr-sky').length, Number(skin === 'stars'), '星空画布按需启用');
+      if (skin === 'stars') {
+        checkStarScene(true);
+        eq(getComputedStyle(get('.battle-settings-dialog')).backgroundImage.includes('image/svg+xml'), true, '局内设置显示星图');
+        eq(getComputedStyle(get('.skill-slot-label'), '::before').content !== 'none', true, '技能序号随主题切换');
+        if (CSS.supports('grid-template-rows', 'subgrid')) {
+          eq(getComputedStyle(get('.player-side')).gridTemplateRows.startsWith('subgrid'), true, '星座连线和双方宠物共用第一行');
+        }
+        click(choice('theme', 'light'));
+        checkStarScene(true);
+        click(choice('motion', 'reduce'));
+        checkStarScene(false);
+        click(choice('motion', 'system'));
+        click(choice('theme', 'dark'));
+        checkStarScene(true);
+      } else {
+        eq(getComputedStyle(get('.settings-tab'), '::before').maskImage, 'none', '退出星空时清除星图装饰');
+      }
     }
     click('#settings-tab-battle');
     click(choice('hpDisplay', 'both'));

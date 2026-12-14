@@ -257,11 +257,16 @@ function createStarSky(signal) {
     if (frame) cancelAnimationFrame(frame);
     frame = 0;
     if (!host) mount();
-    host.classList.toggle('sky-dim',gameState.screen !== 'intro' && gameState.screen !== 'menu');
+    const lobby = gameState.screen === 'intro' || gameState.screen === 'menu';
+    const quiet = ['team','opponent','battle','settings'].includes(gameState.screen);
+    const motion = !document.hidden && root.dataset.reducedMotion !== 'true';
+    // 选队、对战与设置复用原画布，只缓移已绘制的星层，不开启逐帧重绘。
+    host.classList.toggle('sky-dim', !lobby && !quiet);
+    host.classList.toggle('sky-quiet', quiet);
+    host.classList.toggle('sky-drift', quiet && motion);
     if (!ctx) return;
     if (w !== innerWidth || h !== innerHeight) resize();
-    active = !document.hidden && root.dataset.reducedMotion !== 'true' &&
-      (gameState.screen === 'intro' || gameState.screen === 'menu');
+    active = motion && lobby;
     if (active && gameState.screen === 'intro') dustMark(document.querySelector('#intro-screen .roco-mark'));
     if (!active) aimX=aimY=px=py=0;
     paint();

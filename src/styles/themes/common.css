@@ -46,7 +46,7 @@ html .screen-header { padding-bottom:14px; margin-bottom:18px; }
 .screen .wiki-article, .skill-detail-body, .bloodline-preview-body, .mgmt-bloodline pre {
   line-height:1.85; overflow-wrap:anywhere;
 }
-html .screen .wiki-article, .screen .settings-panel, .screen .settings-preview,
+html .screen .wiki-article, .screen .settings-group, .screen .settings-preview,
 .screen .pet-workspace-detail, .screen .wiki-contents, html .modal { border-radius:var(--radius); }
 .screen .skill-swap-name, .battle-actions .skill-btn-name { letter-spacing:.025em; }
 .lobby-shell.screen.active { max-width:1136px; margin-inline:auto; padding-top:clamp(18px,4.6vh,56px); }
