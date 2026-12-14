@@ -328,6 +328,7 @@ async function test(browserConnection, origin) {
     eq(background() !== original, true, '星穹样式实际生效');
     eq(document.querySelectorAll('.rr-sky').length, 0, '星穹不启用星空画布');
     eq(getComputedStyle(get('.screen-title')).backgroundImage.includes('gradient'), true, '星穹标题使用渐变');
+    layout();
     click(choice('skin', 'original'));
     click('#settings-tab-battle');
     eq(get('#settings-panel-battle').hidden, false, '切换显示战斗设置');
@@ -554,6 +555,13 @@ async function test(browserConnection, origin) {
         click(choice('motion', 'system'));
         click(choice('theme', 'dark'));
         checkStarScene(true);
+      } else if (skin === 'dome') {
+        eq(getComputedStyle(get('.settings-tab'), '::before').maskImage, 'none', '星穹页签不使用星图遮罩');
+        const domeArena = get('.battle-arena').getBoundingClientRect();
+        const domeLog = get('#battle-log-panel').getBoundingClientRect();
+        eq(domeLog.left < domeArena.left, true, '星穹把观测记录放在左侧');
+        const domeSkills = Array.from(document.querySelectorAll('.skill-card'));
+        eq(domeSkills[1].getBoundingClientRect().top >= domeSkills[0].getBoundingClientRect().bottom, true, '星穹技能改为星轨横排');
       } else {
         eq(getComputedStyle(get('.settings-tab'), '::before').maskImage, 'none', '退出星空时清除星图装饰');
       }

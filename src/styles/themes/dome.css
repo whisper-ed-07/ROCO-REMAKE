@@ -321,3 +321,176 @@ html[data-skin="dome"] .lobby-heading .lobby-title::before {
   html[data-skin="dome"] .lobby-shell.screen.active::before { top:46px; opacity:.35; }
   html[data-skin="dome"] .lobby-shell.screen.active::after { display:none; }
 }
+
+/* ============================================================
+   星穹版式：不照搬默认界面，另起一套「观星台」
+   · 大厅：居中星盘标题、单列指挥台、四格星位、三座星门
+   · 对战：观测记录在左、技能改为星轨横排、回合罗盘
+   ============================================================ */
+@media (min-width: 761px) {
+  html[data-skin="dome"] .lobby-shell.screen.active {
+    display:grid; grid-template-columns:minmax(0,1fr);
+    gap:14px; max-width:1060px; padding-top:18px;
+  }
+  html[data-skin="dome"] .lobby-shell.screen.active::before { top:auto; bottom:4px; }
+  html[data-skin="dome"] .lobby-heading { position:relative; justify-content:center; min-height:92px; }
+  html[data-skin="dome"] .lobby-heading::before {
+    content:""; position:absolute; left:50%; top:50%; width:300px; height:300px;
+    transform:translate(-50%,-50%); border-radius:50%; pointer-events:none; z-index:0;
+    background:
+      repeating-conic-gradient(from 0deg, rgba(130,230,255,.32) 0deg .55deg, transparent .55deg 6deg),
+      radial-gradient(circle, transparent 0 47%, rgba(130,230,255,.16) 47.4% 47.8%, transparent 48.2% 70%, rgba(180,156,255,.2) 70% 70.4%, transparent 70.4%);
+    -webkit-mask-image: radial-gradient(circle, #000 0 72%, transparent 88%);
+    mask-image: radial-gradient(circle, #000 0 72%, transparent 88%);
+    opacity:.75; animation:dome-turn 120s linear infinite;
+  }
+  html[data-skin="dome"] .lobby-heading::after {
+    content:""; position:absolute; left:50%; top:50%; width:210px; height:210px; transform:translate(-50%,-50%);
+    border-radius:50%; border:1px solid rgba(130,230,255,.15); pointer-events:none;
+  }
+  html[data-skin="dome"] .lobby-heading > * { position:relative; z-index:1; }
+  html[data-skin="dome"] .lobby-heading .lobby-title { text-align:center; }
+  html[data-skin="dome"] .lobby-settings { position:absolute; right:0; top:50%; transform:translateY(-50%); z-index:2; }
+
+  html[data-skin="dome"] .lobby-battle {
+    display:grid; grid-template-columns:minmax(0,1fr) minmax(220px,280px);
+    column-gap:24px; row-gap:10px; align-items:end; padding:20px 26px 22px;
+  }
+  html[data-skin="dome"] .lobby-battle .mode-switch { grid-column:1/-1; justify-self:center; margin:0 0 2px; }
+  html[data-skin="dome"] .lobby-battle h2 { grid-column:1/-1; margin:0; text-align:center; }
+  html[data-skin="dome"] .lobby-battle .lobby-roster,
+  html[data-skin="dome"] .lobby-battle .lobby-empty-team { grid-column:1/-1; margin:0; }
+  html[data-skin="dome"] .lobby-battle .lobby-edit-team { grid-column:1/-1; justify-self:center; margin:0; }
+  html[data-skin="dome"] .lobby-battle #lobby-ai { grid-column:1; margin:0; }
+  html[data-skin="dome"] .lobby-battle > .menu-buttons { grid-column:2; margin:0; }
+  html[data-skin="dome"] .lobby-battle > .menu-buttons .btn-primary { margin:0; min-height:54px; }
+  html[data-skin="dome"] .lobby-battle .lobby-roster { grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+  html[data-skin="dome"] .lobby-battle .lobby-pet {
+    flex-direction:column; text-align:center; gap:7px; padding:14px 10px 12px;
+    border:1px solid var(--dome-hair); border-radius:16px; background:var(--dome-glass-soft);
+  }
+  html[data-skin="dome"] .lobby-battle .lobby-pet:first-child { border-color:rgba(130,230,255,.46); box-shadow:0 0 0 1px rgba(130,230,255,.14),0 10px 26px rgba(0,30,70,.25); }
+  html[data-skin="dome"] .lobby-battle .lobby-pet-emoji {
+    width:54px; height:54px; border-radius:50%; border:1px solid var(--dome-hair);
+    background:radial-gradient(circle at 35% 28%, rgba(130,230,255,.24), rgba(5,10,22,.5)); font-size:29px;
+  }
+  html[data-skin="dome"] .lobby-battle .lobby-pet div > span { margin-top:2px; }
+
+  html[data-skin="dome"] .lobby-library.menu-buttons {
+    display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px;
+    padding:16px 20px 18px; counter-reset:domeGate;
+  }
+  html[data-skin="dome"] .lobby-library h2 { grid-column:1/-1; margin:0; }
+  html[data-skin="dome"] .lobby-library .btn { min-height:72px; counter-increment:domeGate; }
+  html[data-skin="dome"] .lobby-library .menu-action-title::before {
+    content:counter(domeGate, decimal-leading-zero); display:block; font:700 11px/1 var(--label);
+    letter-spacing:.18em; color:var(--accent); margin-bottom:6px;
+  }
+}
+@keyframes dome-turn { to { transform:translate(-50%,-50%) rotate(360deg); } }
+html[data-skin="dome"][data-reduced-motion="true"] .lobby-heading::before { animation:none; }
+@media (prefers-reduced-motion: reduce) { html[data-skin="dome"] .lobby-heading::before { animation:none; } }
+
+/* ---------- 星穹版式 · 对战：观测记录在左，技能改为星轨横排 ---------- */
+@media (min-width: 761px) {
+  html[data-skin="dome"] .battle-workspace { grid-template-columns:minmax(270px,30%) minmax(0,1fr); }
+  html[data-skin="dome"] [data-log-width="wide"] .battle-workspace { grid-template-columns:minmax(300px,38%) minmax(0,1fr); }
+  html[data-skin="dome"] .battle-workspace .battle-log { grid-column:1; grid-row:1; align-self:start; position:sticky; top:8px; }
+  html[data-skin="dome"] .battle-workspace .battle-arena { grid-column:2; grid-row:1; }
+
+  html[data-skin="dome"] .battle-top {
+    grid-template-areas:"timer weather round exit";
+    grid-template-columns:minmax(0,1fr) min(40%,380px) auto minmax(0,1fr);
+    align-items:center; column-gap:10px; padding-bottom:8px;
+  }
+  html[data-skin="dome"] .battle-top .turn-indicator {
+    width:64px; height:64px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    border:1px solid rgba(130,230,255,.45); background:radial-gradient(circle at 50% 18%, rgba(130,230,255,.22), rgba(5,10,22,.82));
+    box-shadow:0 0 0 4px rgba(130,230,255,.06), inset 0 0 16px rgba(130,230,255,.16);
+    font-size:12px; letter-spacing:.02em; position:relative; justify-self:center;
+  }
+  html[data-skin="dome"] .battle-top .turn-indicator::before {
+    content:""; position:absolute; inset:-7px; border-radius:50%; pointer-events:none;
+    background:repeating-conic-gradient(from 0deg, rgba(130,230,255,.5) 0deg .5deg, transparent .5deg 15deg);
+    -webkit-mask-image:radial-gradient(circle, transparent 0 72%, #000 73% 78%, transparent 79%);
+    mask-image:radial-gradient(circle, transparent 0 72%, #000 73% 78%, transparent 79%);
+    opacity:.55;
+  }
+  html[data-skin="dome"] .battle-top .battle-weather { width:100%; }
+  html[data-skin="dome"] .battle-top .turn-timer { align-self:center; }
+  html[data-skin="dome"] .battle-top .flee-btn { align-self:center; justify-self:end; }
+
+  html[data-skin="dome"] .battle-arena .battle-side .pet-sprite {
+    border-radius:50%; border:1px solid var(--dome-hair);
+    background:radial-gradient(circle at 35% 28%, rgba(130,230,255,.2), rgba(5,10,22,.4));
+    box-shadow:0 0 0 5px rgba(130,230,255,.05), inset 0 0 18px rgba(130,230,255,.12);
+  }
+
+  html[data-skin="dome"] .battle-skill-list { display:flex; flex-direction:column; gap:6px; }
+  html[data-skin="dome"] .battle-actions .skill-card { height:auto; flex:0 0 auto; }
+  html[data-skin="dome"] .battle-actions .skill-card .skill-btn {
+    flex-direction:row; align-items:center; gap:12px; height:auto;
+    min-height:48px; padding:6px 52px 6px 52px;
+  }
+  html[data-skin="dome"] .battle-actions .skill-slot-label { width:28px; height:28px; }
+  html[data-skin="dome"] .battle-actions .skill-btn-name { font-size:15px; }
+  html[data-skin="dome"] .battle-actions .skill-btn-header { width:auto; flex:1 1 auto; min-width:0; }
+  html[data-skin="dome"] .battle-actions .skill-btn-body { padding:0; flex:0 0 auto; flex-wrap:nowrap; }
+  html[data-skin="dome"] .battle-actions .skill-btn-prio { margin-left:10px; }
+  html[data-skin="dome"] .battle-actions .skill-info { inset:50% 8px auto auto; transform:translateY(-50%); }
+}
+
+/* ---------- 星穹版式 · 设置：四枚刻度盘页签 ---------- */
+@media (min-width: 761px) {
+  html[data-skin="dome"] .settings-screen .settings-tabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; counter-reset:domeTab; }
+  html[data-skin="dome"] .settings-screen .settings-tab {
+    display:flex; flex-direction:column; align-items:flex-start; gap:3px;
+    padding:10px 14px; border:1px solid var(--dome-hair); border-radius:12px;
+    background:var(--dome-glass-soft); counter-increment:domeTab;
+  }
+  html[data-skin="dome"] .settings-screen .settings-tab::before {
+    content:counter(domeTab, decimal-leading-zero); font:700 10px/1 var(--label); letter-spacing:.18em; color:var(--accent);
+  }
+  html[data-skin="dome"] .settings-screen .settings-tab[aria-selected="true"] {
+    border-color:rgba(130,230,255,.45);
+    background:linear-gradient(112deg,rgba(130,230,255,.2),rgba(180,156,255,.2));
+    box-shadow:0 8px 24px rgba(0,30,70,.25);
+  }
+}
+
+/* ---------- 星穹版式 · 开场：地平线 -------- */
+html[data-skin="dome"] #intro-screen { overflow:hidden; }
+html[data-skin="dome"] #intro-screen::after {
+  content:""; position:absolute; left:50%; bottom:-62vmin; width:150vmin; height:150vmin; transform:translateX(-50%);
+  border-radius:50%; pointer-events:none; z-index:0;
+  background:radial-gradient(ellipse at 50% 0%, rgba(130,230,255,.22), rgba(8,14,36,.9) 42%, #040816 68%);
+  border-top:1px solid rgba(130,230,255,.4);
+  box-shadow:0 -24px 90px rgba(130,230,255,.25);
+}
+html[data-skin="dome"] #intro-screen > * { position:relative; z-index:1; }
+
+/* ---------- 星穹版式 · 选队：圆形「星位」 ---------- */
+@media (min-width: 761px) {
+  html[data-skin="dome"] .screen .pet-grid .pet-card {
+    aspect-ratio:1; border-radius:50%; padding:16px; min-height:0; justify-content:center;
+    background:radial-gradient(circle at 50% 36%, rgba(20,36,72,.86), rgba(5,10,22,.94));
+  }
+  html[data-skin="dome"] .screen .pet-grid .pet-card::before {
+    content:""; position:absolute; inset:11px; border-radius:50%; pointer-events:none;
+    border:1px dashed rgba(130,230,255,.22);
+  }
+  html[data-skin="dome"] .screen .pet-grid .pet-card .pet-card-emoji { margin-bottom:10px; }
+  html[data-skin="dome"] .screen .pet-grid .pet-card.selected {
+    border-color:rgba(130,230,255,.6);
+    background:radial-gradient(circle at 50% 36%, rgba(30,58,100,.88), rgba(8,14,34,.95));
+    box-shadow:0 0 0 1px rgba(130,230,255,.3), 0 0 44px rgba(130,230,255,.22);
+  }
+  html[data-skin="dome"] .screen .pet-grid .pet-card.selected::before { border-color:rgba(130,230,255,.55); }
+  html[data-skin="dome"] .screen .pet-grid .pet-card .pet-card-check { top:9%; right:19%; }
+}
+html[data-skin="dome"] .lobby-library.menu-buttons { counter-reset:domeGate; }
+html[data-skin="dome"] .lobby-library .btn { counter-increment:domeGate; }
+html[data-skin="dome"] .lobby-library .menu-action-title::before {
+  content:counter(domeGate, decimal-leading-zero); display:block; font:700 11px/1 var(--label);
+  letter-spacing:.18em; color:var(--accent); margin-bottom:6px;
+}
