@@ -635,12 +635,51 @@ html[data-skin="dome"] .wiki-star-name {
   transition:opacity .16s ease, transform .16s ease;
 }
 html[data-skin="dome"] .wiki-star:is(:hover,:focus-visible) .wiki-star-name { opacity:1; transform:translate(-50%, 0); }
-html[data-skin="dome"] .dome-wiki-label {
+html[data-skin="dome"] .dome-wiki-cluster {
   position:absolute; left:var(--x); top:var(--y); transform:translate(-50%,-50%);
-  color:var(--c); font:700 11px/1.4 var(--font-game-en), var(--font-game-cn); letter-spacing:.18em; opacity:.9;
-  pointer-events:none; white-space:nowrap; text-shadow:0 0 14px rgba(0,0,0,.7);
+  padding:4px 12px; border:1px solid transparent; border-radius:999px; background:none;
+  color:var(--c); font:700 11px/1.6 var(--font-game-en), var(--font-game-cn); letter-spacing:.16em;
+  opacity:.85; cursor:pointer; white-space:nowrap; text-shadow:0 0 14px rgba(0,0,0,.7);
+  transition:background .18s ease, border-color .18s ease, opacity .18s ease;
 }
-html[data-skin="dome"] .dome-wiki-label span { margin-left:.5em; font-weight:400; opacity:.65; letter-spacing:.04em; }
+html[data-skin="dome"] .dome-wiki-cluster span { margin-left:.55em; font-weight:400; opacity:.65; letter-spacing:.04em; }
+html[data-skin="dome"] .dome-wiki-cluster::after {
+  content:"飞近"; position:absolute; left:50%; top:calc(100% + 1px); transform:translateX(-50%);
+  font:600 10px/1.4 var(--font-game-en), var(--font-game-cn); letter-spacing:.24em; opacity:0; transition:opacity .18s ease;
+}
+html[data-skin="dome"] .dome-wiki-cluster:is(:hover,:focus-visible) { background:var(--dome-glass); border-color:var(--dome-hair); opacity:1; }
+html[data-skin="dome"] .dome-wiki-cluster:is(:hover,:focus-visible)::after { opacity:.66; }
+html[data-skin="dome"] .dome-wiki-cluster:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+
+/* 大星：宠物主星；小星：它的血脉与技能 */
+html[data-skin="dome"] .wiki-star--pet::before { width:9px; height:9px; margin:-4.5px 0 0 -4.5px; background:#f8e4b4; color:#f8e4b4; box-shadow:0 0 10px #f2d391, 0 0 22px rgba(242,211,145,.55); }
+html[data-skin="dome"] .wiki-star--satellite::before { width:4px; height:4px; margin:-2px 0 0 -2px; box-shadow:0 0 5px currentColor, 0 0 11px currentColor; }
+html[data-skin="dome"] .wiki-star--bloodline::before { background:var(--gold); border-radius:0; clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%); }
+html[data-skin="dome"] .wiki-star-owner { display:block; margin-top:1px; font-size:10px; letter-spacing:.06em; color:var(--text2); }
+
+/* 飞近后的星座视图 */
+html[data-skin="dome"] .dome-wiki-chips { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 0; }
+html[data-skin="dome"] .dome-wiki-chip {
+  padding:5px 12px; border:1px solid var(--dome-hair); border-radius:999px;
+  background:var(--dome-glass-soft); color:var(--text2); font-size:12px; letter-spacing:.04em; cursor:pointer;
+}
+html[data-skin="dome"] .dome-wiki-chip:hover { border-color:var(--accent); color:var(--text); }
+html[data-skin="dome"] .dome-wiki-chip[aria-pressed="true"] { color:#06101f; border-color:transparent; background:linear-gradient(112deg,#8fe8ff,#a897ff); }
+html[data-skin="dome"] .dome-wiki-chart--focus { animation:dome-wiki-focus .46s cubic-bezier(.2,.7,.2,1); }
+@keyframes dome-wiki-focus { from { transform:scale(.55); opacity:0; filter:blur(5px); } to { transform:scale(1); opacity:1; filter:blur(0); } }
+html[data-skin="dome"] .dome-wiki-chart--focus .wiki-star { width:34px; height:34px; animation:dome-wiki-star-in .4s cubic-bezier(.2,.7,.2,1) backwards; animation-delay:calc(120ms + var(--i,0) * 22ms); }
+@keyframes dome-wiki-star-in { from { opacity:0; transform:translate(-50%,-50%) scale(.3); } to { opacity:1; transform:translate(-50%,-50%) scale(1); } }
+html[data-skin="dome"] .dome-wiki-chart--focus .wiki-star-name { font-size:13px; padding:5px 11px; }
+html[data-skin="dome"] .dome-wiki-screen--focus .wiki-star--pet .wiki-star-name {
+  opacity:1; transform:translate(-50%, 0); bottom:auto; top:calc(100% + 6px);
+  padding:0; border:0; background:none; font-size:16px; font-weight:700; letter-spacing:.12em;
+  text-shadow:0 0 16px rgba(0,0,0,.85); pointer-events:none;
+}
+html[data-skin="dome"][data-reduced-motion="true"] .dome-wiki-chart--focus,
+html[data-skin="dome"][data-reduced-motion="true"] .dome-wiki-chart--focus .wiki-star { animation:none; }
+@media (prefers-reduced-motion: reduce) {
+  html[data-skin="dome"] .dome-wiki-chart--focus, html[data-skin="dome"] .dome-wiki-chart--focus .wiki-star { animation:none; }
+}
 html[data-skin="dome"] .dome-wiki-foot { padding-right:64px; display:flex; justify-content:space-between; gap:12px; color:var(--text2); font-size:12px; letter-spacing:.08em; padding-top:8px; }
 html[data-skin="dome"] .dome-wiki-article-screen .wiki-article {
   margin-top:18px; background:var(--dome-panel); border:1px solid var(--dome-hair); border-radius:18px;

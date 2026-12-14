@@ -4,6 +4,7 @@
 var domeIntroTimer = 0;
 var domeWikiView = "map";
 var domeWikiLastStar = null;
+var domeWikiFocus = null;
 
 function leaveDomeWiki() {
   showScreen('menu');
@@ -102,6 +103,25 @@ function renderDomeWiki(app) {
   renderDomeWikiMap(app);
 }
 
+function domeWikiPetOwnership() {
+  var map = {};
+  WIKI_PET_DIRECTORY.forEach(function(node) {
+    (function walk(n) {
+      if (n.articleId) map[n.articleId] = node.label;
+      (n.children || []).forEach(walk);
+    })(node);
+  });
+  return map;
+}
+
+function domeWikiStarButton(entry, group, point, index, classes, owner) {
+  var name = escapeHtml(entry.title) + (owner ? '<span class="wiki-star-owner">' + escapeHtml(owner) + '</span>' : '');
+  var label = owner ? entry.title + ' · ' + owner : entry.title;
+  return '<button type="button" class="wiki-star' + (classes ? ' ' + classes : '') + '" data-wiki-star="' + uiAttr(entry.id) + '" ' +
+    'style="--x:' + (point.x / 10).toFixed(2) + '%;--y:' + (point.y / 560 * 100).toFixed(2) + '%;--c:' + group.color + ';--i:' + index + '" ' +
+    'aria-label="' + uiAttr(label + '（' + group.title + '）') + '"><span class="wiki-star-name">' + name + '</span></button>';
+}
+
 function renderDomeWikiMap(app) {
   var loaded = loadWikiArticles();
   var byId = new Map(loaded.map(function(article) { return [article.id, article]; }));
@@ -112,6 +132,12 @@ function renderDomeWikiMap(app) {
       entries: group.articles.map(function(article) { return byId.get(article.id); }).filter(Boolean)
     };
   }).filter(function(group) { return group.entries.length; });
+  if (domeWikiFocus) {
+    var focused = groups.find(function(group) { return group.id === domeWikiFocus; });
+    if (focused) { renderDomeWikiFocus(app, groups, focused, byId); return; }
+    domeWikiFocus = null;
+  }
+  var ownership = domeWikiPetOwnership();
   var points = domeWikiChartPoints(groups);
   var total = groups.reduce(function(sum, group) { return sum + group.entries.length; }, 0);
 
@@ -126,17 +152,20 @@ function renderDomeWikiMap(app) {
     var ys = group.points.map(function(p) { return p.y; });
     var lx = (Math.min.apply(null, xs) + Math.max.apply(null, xs)) / 2;
     var ly = Math.min.apply(null, ys) - 17;
-    return '<div class="dome-wiki-label" style="--x:' + (lx / 10).toFixed(2) + '%;--y:' + (ly / 560 * 100).toFixed(2) + '%;--c:' + group.color + '">' +
-      escapeHtml(group.title) + '<span>' + group.entries.length + '</span></div>';
+    return '<button type="button" class="dome-wiki-cluster" data-wiki-cluster="' + group.id + '" ' +
+      'style="--x:' + (lx / 10).toFixed(2) + '%;--y:' + (ly / 560 * 100).toFixed(2) + '%;--c:' + group.color + '" ' +
+      'aria-label="飞近' + uiAttr(group.title) + '星座，' + group.entries.length + '颗星">' +
+      escapeHtml(group.title) + '<span>' + group.entries.length + '</span></button>';
   }).join('');
 
   var stars = '';
   groups.forEach(function(group) {
     group.entries.forEach(function(entry, i) {
       var point = group.points[i];
-      stars += '<button type="button" class="wiki-star" data-wiki-star="' + uiAttr(entry.id) + '" ' +
-        'style="--x:' + (point.x / 10).toFixed(2) + '%;--y:' + (point.y / 560 * 100).toFixed(2) + '%;--c:' + group.color + ';--i:' + i + '" ' +
-        'aria-label="' + uiAttr(entry.title) + '（' + uiAttr(group.title) + '）"><span class="wiki-star-name">' + escapeHtml(entry.title) + '</span></button>';
+      var isPet = group.id === 'pets' && entry.id.indexOf('pet-profile-') === 0;
+      var owner = ownership[entry.id] || null;
+      var classes = isPet ? 'wiki-star--pet' : (owner ? 'wiki-star--satellite' : '');
+      stars += domeWikiStarButton(entry, group, point, i, classes, owner && !isPet ? owner : null);
     });
   });
 
@@ -144,7 +173,7 @@ function renderDomeWikiMap(app) {
     '<header class="dome-wiki-head">' +
       '<button class="back-btn" id="wiki-back" type="button" aria-label="返回观星台">←</button>' +
       '<div class="dome-wiki-heading"><span class="dome-wiki-kicker">RRWIKI · 星图</span><h1 class="screen-title">星图百科</h1></div>' +
-      '<p class="dome-wiki-tip">悬停星光读出词条 · 点亮它进入正文</p>' +
+      '<p class="dome-wiki-tip">点一座星座飞近 · 悬停星光读出词条</p>' +
     '</header>' +
     '<div class="dome-wiki-chart" id="dome-wiki-chart">' +
       '<div class="dome-wiki-dial" aria-hidden="true"></div>' +
@@ -152,10 +181,17 @@ function renderDomeWikiMap(app) {
       labels + stars +
     '</div>' +
     '<footer class="dome-wiki-foot"><span>' + groups.length + ' 座星座 · ' + total + ' 颗星</span>' +
-      '<span>每颗星都是一个词条</span></footer>' +
+      '<span>每颗星都是一个词条 · 大星是宠物，小星是它的血脉与技能</span></footer>' +
   '</main>';
 
   app.querySelector('#wiki-back').addEventListener('click', leaveDomeWiki);
+  app.querySelectorAll('.dome-wiki-cluster[data-wiki-cluster]').forEach(function(cluster) {
+    cluster.addEventListener('click', function() {
+      domeWikiFocus = cluster.dataset.wikiCluster;
+      showScreen('wiki');
+      window.scrollTo(0, 0);
+    });
+  });
   app.querySelectorAll('[data-wiki-star]').forEach(function(star) {
     star.addEventListener('click', function() {
       domeWikiView = "article";
@@ -168,6 +204,96 @@ function renderDomeWikiMap(app) {
   var screen = app.querySelector('.dome-wiki-screen');
   screen.addEventListener('keydown', function(event) {
     if (event.key === 'Escape' && !event.defaultPrevented) { event.preventDefault(); leaveDomeWiki(); }
+  });
+}
+
+function renderDomeWikiFocus(app, groups, group, byId) {
+  var isPets = group.id === "pets";
+  domeWikiChartPoints(groups);
+  var lines = '', stars = '', index = 0;
+
+  if (isPets) {
+    var centers = [[250, 150], [750, 150], [250, 420], [750, 420]];
+    WIKI_PET_DIRECTORY.forEach(function(node, fi) {
+      var ids = [];
+      (function walk(n) { if (n.articleId) ids.push(n.articleId); (n.children || []).forEach(walk); })(node);
+      var main = byId.get(ids[0]);
+      if (!main) return;
+      var center = centers[fi % centers.length];
+      stars += domeWikiStarButton(main, group, { x: center[0], y: center[1] }, index++, 'wiki-star--pet', null);
+      var satellites = ids.slice(1);
+      satellites.forEach(function(id, si) {
+        var entry = byId.get(id);
+        if (!entry) return;
+        var angle = (-90 + si * (360 / satellites.length)) * Math.PI / 180;
+        var x = center[0] + Math.cos(angle) * 128;
+        var y = center[1] + Math.sin(angle) * 96;
+        var cls = 'wiki-star--satellite' + (id.indexOf('pet-bloodline-') === 0 ? ' wiki-star--bloodline' : '');
+        stars += domeWikiStarButton(entry, group, { x: x, y: y }, index++, cls, node.label);
+        lines += '<line x1="' + center[0] + '" y1="' + center[1] + '" x2="' + x.toFixed(1) + '" y2="' + y.toFixed(1) +
+          '" stroke="' + group.color + '" stroke-opacity=".26" stroke-width=".7"/>';
+      });
+    });
+  } else {
+    var cluster = DOME_WIKI_CLUSTERS[group.id] || { cx: 500, cy: 280 };
+    var scale = 2;
+    var scaled = group.points.map(function(p) { return { x: 500 + (p.x - cluster.cx) * scale, y: 280 + (p.y - cluster.cy) * scale }; });
+    lines = '<polyline fill="none" stroke="' + group.color + '" stroke-opacity=".3" stroke-width=".7" points="' +
+      scaled.map(function(p) { return p.x.toFixed(1) + ',' + p.y.toFixed(1); }).join(' ') + '"/>';
+    group.entries.forEach(function(entry, i) {
+      stars += domeWikiStarButton(entry, group, scaled[i], i, '', null);
+    });
+  }
+
+  var chips = '<nav class="dome-wiki-chips" aria-label="切换星座">' +
+    '<button type="button" class="dome-wiki-chip" id="dome-wiki-all">全图</button>' +
+    groups.map(function(g) {
+      return '<button type="button" class="dome-wiki-chip" data-wiki-cluster="' + g.id + '" aria-pressed="' + (g.id === group.id) + '">' +
+        escapeHtml(g.title) + '</button>';
+    }).join('') + '</nav>';
+  var tip = isPets ? '大星是宠物 · 小星是它的血脉与技能' : '悬停星光读出词条 · 点亮它进入正文';
+
+  app.innerHTML = '<main class="screen active dome-wiki-screen dome-wiki-screen--focus">' +
+    '<header class="dome-wiki-head">' +
+      '<button class="back-btn" id="wiki-back" type="button" aria-label="返回全图">←</button>' +
+      '<div class="dome-wiki-heading"><span class="dome-wiki-kicker">RRWIKI · 星图</span><h1 class="screen-title">' + escapeHtml(group.title) + '</h1></div>' +
+      '<p class="dome-wiki-tip">' + tip + '</p>' +
+    '</header>' + chips +
+    '<div class="dome-wiki-chart dome-wiki-chart--focus" id="dome-wiki-chart">' +
+      '<div class="dome-wiki-dial" aria-hidden="true"></div>' +
+      '<svg class="dome-wiki-links" viewBox="0 0 1000 560" preserveAspectRatio="none" aria-hidden="true">' + lines + '</svg>' +
+      stars +
+    '</div>' +
+    '<footer class="dome-wiki-foot"><span>' + escapeHtml(group.title) + ' · ' + group.entries.length + ' 颗星</span>' +
+      '<span>点亮星星进入词条</span></footer>' +
+  '</main>';
+
+  function backToAll() {
+    domeWikiFocus = null;
+    showScreen('wiki');
+    window.scrollTo(0, 0);
+  }
+  app.querySelector('#wiki-back').addEventListener('click', backToAll);
+  app.querySelector('#dome-wiki-all').addEventListener('click', backToAll);
+  app.querySelectorAll('.dome-wiki-chip[data-wiki-cluster]').forEach(function(chip) {
+    chip.addEventListener('click', function() {
+      domeWikiFocus = chip.dataset.wikiCluster;
+      showScreen('wiki');
+      window.scrollTo(0, 0);
+    });
+  });
+  app.querySelectorAll('[data-wiki-star]').forEach(function(star) {
+    star.addEventListener('click', function() {
+      domeWikiView = "article";
+      wikiArticleId = star.dataset.wikiStar;
+      domeWikiLastStar = wikiArticleId;
+      showScreen('wiki');
+      window.scrollTo(0, 0);
+    });
+  });
+  var screen = app.querySelector('.dome-wiki-screen');
+  screen.addEventListener('keydown', function(event) {
+    if (event.key === 'Escape' && !event.defaultPrevented) { event.preventDefault(); backToAll(); }
   });
 }
 

@@ -60,6 +60,7 @@ function appendWikiParagraphText(paragraph, text, entry) {
 function openWiki() {
   wikiArticleId = WIKI_ARTICLES[0].id;
   if (preferences.skin === "dome") domeWikiView = "map";
+  domeWikiFocus = null;
   showScreen("wiki");
   window.scrollTo({ top: 0, behavior: "instant" });
 }

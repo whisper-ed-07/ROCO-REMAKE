@@ -35,6 +35,10 @@
 
 **星图 RRWIKI**：`renderDomeWikiMap` 把 89 个词条散成 6 座星座（宠物资料 28、天气与环境 26、异常状态 15、强化项目 8、战斗基础 6、伤害与资源 6）：同组星星用细线相连，簇心用金色小字标出组名与数量。悬停 / 聚焦一颗星显示词条名，点击进入 `renderDomeWikiArticle` 阅读正文（保留原文小节、术语跳转、返回星图与开发者「编辑条目」）。`domeWikiView` 控制在星图 / 正文间切换；`#wiki-back` 回观星台并聚焦 RRWIKI 星。原版／素金／星空的 wiki（目录 + 正文）保持不变。
 
+**飞近星群**（`domeWikiFocus`）：星图上的星座名是按钮。点它，星群放大飞到面前（`dome-wiki-chart--focus` 缩放动画），只留这一座星座；顶部出现 6 座星座切换与「全图」按钮。非宠物星群整体放大到 2 倍（星点与 34px 点击区随之变大）；`#wiki-back` 先回全图，再回观星台；从词条返回仍落在原来的星群。
+
+**宠物资料的主次**：4 只宠物是金色大主星，`wiki-star--pet` 常显名字；每只的 5 个技能与 1 条血脉是它的从属星（`wiki-star--satellite`，血脉是金菱形），细线从主星连出。悬停从属星显示词条名与所属宠物（`wiki-star-owner`），归属来自 `WIKI_PET_DIRECTORY`。全图里宠物主星也更大更亮，页脚提示「大星是宠物，小星是它的血脉与技能」。
+
 新增 `src/ui/dome.js`（主界面、星图、待机计时），`navigation.js` / `wiki.js` / `settings.js` / `team-selection.js` 与 `scripts/build.cjs` 清单做小接入；其余主题不经过这些分支。
 
 ## 视觉语汇

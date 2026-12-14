@@ -1181,6 +1181,44 @@ async function test(browserConnection, origin) {
     eq(gameState.screen, 'wiki', 'RRWIKI 是独立子页面');
     eq(document.querySelectorAll('.wiki-star').length, 89, '每个词条都是一颗星');
     eq(getComputedStyle(get('.wiki-star .wiki-star-name')).opacity, '0', '词条名默认隐藏');
+    eq(document.querySelectorAll('.wiki-star--pet').length, 4, '宠物资料里有四颗主星');
+    eq(document.querySelectorAll('.wiki-star--satellite').length, 24, '其余 24 颗是宠物的血脉与技能');
+    document.querySelector('.dome-wiki-cluster[data-wiki-cluster="pets"]').click();
+  });
+  await inspect(() => {
+    eq(document.querySelectorAll('.wiki-star').length, 28, '宠物资料星群飞到面前');
+    eq(document.querySelectorAll('.wiki-star--pet').length, 4, '四只宠物是主星');
+    eq(document.querySelectorAll('.wiki-star--satellite').length, 24, '血脉与技能是从属星');
+    eq(getComputedStyle(get('.wiki-star--pet .wiki-star-name')).opacity, '1', '主星常显宠物名');
+    eq(document.querySelector('.wiki-star--satellite .wiki-star-owner').textContent, '创世神钟', '从属星标明归属');
+    document.querySelector('.wiki-star--pet[data-wiki-star="pet-profile-qingling"]').click();
+  });
+  await inspect(() => {
+    eq(document.querySelector('#wiki-article-title').textContent, '清灵', '点主星进入宠物档案');
+    click('#dome-wiki-back-map');
+  });
+  await inspect(() => {
+    eq(document.querySelectorAll('.wiki-star').length, 28, '返回时仍在宠物资料星群');
+    click('#dome-wiki-all');
+  });
+  await inspect(() => {
+    eq(document.querySelectorAll('.wiki-star').length, 89, '回全图');
+    document.querySelector('.dome-wiki-cluster[data-wiki-cluster="weather"]').click();
+  });
+  await inspect(() => {
+    eq(document.querySelectorAll('.wiki-star').length, 26, '天气与环境星群飞到面前');
+    document.querySelector('[data-wiki-star="weather-sun"]').click();
+  });
+  await inspect(() => {
+    eq(document.querySelector('#wiki-article-title').textContent, '暴晒', '飞近后点星进入词条');
+    click('#dome-wiki-back-map');
+  });
+  await inspect(() => {
+    eq(document.querySelectorAll('.wiki-star').length, 26, '返回飞近的天气星群');
+    click('#wiki-back');
+  });
+  await inspect(() => {
+    eq(document.querySelectorAll('.wiki-star').length, 89, '从飞近星群返回全图');
     document.querySelector('[data-wiki-star="pp-commit"]').click();
   });
   await inspect(() => {
@@ -1188,7 +1226,7 @@ async function test(browserConnection, origin) {
     click('#dome-wiki-back-map');
   });
   await inspect(() => {
-    eq(document.querySelectorAll('.wiki-star').length, 89, '返回星图');
+    eq(document.querySelectorAll('.wiki-star').length, 89, '返回全图');
     click('#wiki-back');
   });
   await inspect(() => {
