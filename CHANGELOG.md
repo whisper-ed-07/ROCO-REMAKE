@@ -6,6 +6,7 @@
 - 星穹主界面改为「星图入口」：只剩星穹标题、星盘与三颗浮动星——对战大厅（配置模式、对手 AI 与出战队伍）、宠物管理、RRWIKI。平时不显示文字，悬停或键盘聚焦才浮现名称与说明；窄屏改为三张常显卡片。对战大厅是带返回的新子页面。
 - RRWIKI 在星穹下改为星图：89 个词条散成 6 座星座（宠物资料 28、天气与环境 26、异常状态 15、强化项目 8、战斗基础 6、伤害与资源 6），悬停显示词条名，点击进入词条正文，保留术语跳转、返回星图与开发者编辑；其他主题的目录式 wiki 不变。
 - 新增 `src/ui/dome.js`（星图入口、星图百科、待机计时），`navigation.js` / `wiki.js` / `settings.js` / `team-selection.js` 与 `scripts/build.cjs` 清单做小接入；交互、文案与其它主题保持原样。
+- 统一星穹新界面的小字字体：星图星座名、编号、kicker 原先写死系统黑体（--label），现改用界面里选中的中西文字体（Cinzel + Noto Serif SC），与标题、正文一致。
 - 验证：`build.cjs --check`、`static-checks`、`settings-menu`（新增星图入口断言：3 颗星、悬停显字、大厅、宠物管理、89 星、词条、返回、待机 2 秒渐变）、`wiki-menu`、`settings-preferences`、`data-transfer`、`frontend-interactions`、`motion-regressions` 通过；另截图核对 1280×760 入口/悬停、星图/悬停、正文、大厅、待机前后与 520×960 入口/星图。未用真实手机验证。
 
 ## 2026-12-14 · 星穹主题版式重做：观星台

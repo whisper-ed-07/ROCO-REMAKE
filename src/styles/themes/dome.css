@@ -383,7 +383,7 @@ html[data-skin="dome"] .lobby-heading .lobby-title::before {
   html[data-skin="dome"] .lobby-library h2 { grid-column:1/-1; margin:0; }
   html[data-skin="dome"] .lobby-library .btn { min-height:72px; counter-increment:domeGate; }
   html[data-skin="dome"] .lobby-library .menu-action-title::before {
-    content:counter(domeGate, decimal-leading-zero); display:block; font:700 11px/1 var(--label);
+    content:counter(domeGate, decimal-leading-zero); display:block; font:700 11px/1 var(--font-game-en);
     letter-spacing:.18em; color:var(--accent); margin-bottom:6px;
   }
 }
@@ -449,7 +449,7 @@ html[data-skin="dome"][data-reduced-motion="true"] .lobby-heading::before { anim
     background:var(--dome-glass-soft); counter-increment:domeTab;
   }
   html[data-skin="dome"] .settings-screen .settings-tab::before {
-    content:counter(domeTab, decimal-leading-zero); font:700 10px/1 var(--label); letter-spacing:.18em; color:var(--accent);
+    content:counter(domeTab, decimal-leading-zero); font:700 10px/1 var(--font-game-en); letter-spacing:.18em; color:var(--accent);
   }
   html[data-skin="dome"] .settings-screen .settings-tab[aria-selected="true"] {
     border-color:rgba(130,230,255,.45);
@@ -491,7 +491,7 @@ html[data-skin="dome"] #intro-screen > * { position:relative; z-index:1; }
 html[data-skin="dome"] .lobby-library.menu-buttons { counter-reset:domeGate; }
 html[data-skin="dome"] .lobby-library .btn { counter-increment:domeGate; }
 html[data-skin="dome"] .lobby-library .menu-action-title::before {
-  content:counter(domeGate, decimal-leading-zero); display:block; font:700 11px/1 var(--label);
+  content:counter(domeGate, decimal-leading-zero); display:block; font:700 11px/1 var(--font-game-en);
   letter-spacing:.18em; color:var(--accent); margin-bottom:6px;
 }
 
@@ -597,7 +597,7 @@ html[data-skin="dome"] :is(.dome-wiki-head,.dome-wiki-article-head) .back-btn {
 }
 html[data-skin="dome"] :is(.dome-wiki-head,.dome-wiki-article-head) .back-btn:enabled:hover { border-color:var(--accent); color:var(--gold); }
 html[data-skin="dome"] .dome-wiki-heading { display:flex; flex-direction:column; gap:2px; min-width:0; }
-html[data-skin="dome"] .dome-wiki-kicker { font:700 10px/1.4 var(--label); letter-spacing:.2em; color:var(--accent); }
+html[data-skin="dome"] .dome-wiki-kicker { font:700 10px/1.4 var(--font-game-en), var(--font-game-cn); letter-spacing:.2em; color:var(--accent); }
 html[data-skin="dome"] .dome-wiki-head .screen-title { font-size:22px; letter-spacing:.14em; }
 html[data-skin="dome"] .dome-wiki-tip { margin-left:auto; color:var(--text2); font-size:12px; letter-spacing:.06em; }
 html[data-skin="dome"] .dome-wiki-chart { position:relative; flex:1; width:100%; min-height:540px; height:calc(100vh - 140px); max-height:780px; }
@@ -637,7 +637,7 @@ html[data-skin="dome"] .wiki-star-name {
 html[data-skin="dome"] .wiki-star:is(:hover,:focus-visible) .wiki-star-name { opacity:1; transform:translate(-50%, 0); }
 html[data-skin="dome"] .dome-wiki-label {
   position:absolute; left:var(--x); top:var(--y); transform:translate(-50%,-50%);
-  color:var(--c); font:700 11px/1.4 var(--label); letter-spacing:.18em; opacity:.9;
+  color:var(--c); font:700 11px/1.4 var(--font-game-en), var(--font-game-cn); letter-spacing:.18em; opacity:.9;
   pointer-events:none; white-space:nowrap; text-shadow:0 0 14px rgba(0,0,0,.7);
 }
 html[data-skin="dome"] .dome-wiki-label span { margin-left:.5em; font-weight:400; opacity:.65; letter-spacing:.04em; }
