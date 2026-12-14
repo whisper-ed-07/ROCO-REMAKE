@@ -107,6 +107,7 @@ function showScreen(id) {
   switch (id) {
     case "intro": renderIntro(app); break;
     case "menu": renderMenu(app); break;
+    case "dome-hall": renderBattleLobby(app); break;
     case "team": renderTeamSelect(app); break;
     case "battle": renderBattle(app); break;
     case "pets": renderPetManagement(app); break;
@@ -161,6 +162,7 @@ function renderIntro(app) {
     if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); }
   });
   el.focus({ preventScroll: true });
+  if (preferences.skin === "dome") scheduleDomeIntroIdle(el);
 }
 
 function uiAttr(value) { return escapeHtml(value).replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
@@ -193,6 +195,11 @@ function renderLobbyTeam() {
 }
 
 function renderMenu(app) {
+  if (preferences.skin === "dome") { renderDomeHub(app); return; }
+  renderBattleLobby(app);
+}
+
+function renderBattleLobby(app) {
   app.innerHTML = '<div class="menu-screen-bg" aria-hidden="true"><div class="aurora-band b1"></div><div class="aurora-band b2"></div><div class="aurora-band b3"></div></div>' +
     '<main class="screen active menu-shell lobby-shell">' +
       '<header class="menu-topline"><div class="lobby-brand">' + logoMarkSvg('Menu') +
@@ -232,11 +239,18 @@ function renderMenu(app) {
   });
   app.querySelector('#lobby-team-edit').addEventListener('click', function() { showScreen('team'); });
   app.querySelector('#lobby-settings').addEventListener('click', function() {
-    settingsOrigin = "menu"; settingsScrollY = window.scrollY || 0; showScreen("settings");
+    settingsOrigin = gameState.screen === "dome-hall" ? "dome-hall" : "menu"; settingsScrollY = window.scrollY || 0; showScreen("settings");
   });
   app.querySelector('#opponent-ai-select').addEventListener('change', function(event) { selectedOpponentAIId = getSoloOpponentAI(event.target.value).id; });
   document.querySelector('#btn-swap').addEventListener('click', function() { showScreen('skillswap'); });
   document.querySelector('#btn-pets').addEventListener('click', function() { showScreen('pets'); });
   app.querySelector('#btn-wiki').addEventListener('click', openWiki);
+  if (gameState.screen === "dome-hall") {
+    var heading = app.querySelector('.lobby-heading');
+    var back = document.createElement('button');
+    back.type = 'button'; back.id = 'dome-hall-back'; back.className = 'back-btn dome-hall-back';
+    back.setAttribute('aria-label', '返回星穹'); back.textContent = '←';
+    heading.insertBefore(back, heading.firstChild);
+    back.addEventListener('click', function() { showScreen('menu'); });
+  }
 }
-

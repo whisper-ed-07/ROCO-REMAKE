@@ -23,7 +23,7 @@ function renderTeamChoice(app, opponent) {
     (showAI ? renderOpponentAISelect() : '') + '<div class="team-lineup" id="team-lineup" aria-label="出战顺序"></div><div class="pet-grid">';
   pets.forEach(function(pet) { content += petChoiceCard(pet, attr, selected.includes(pet.id)); });
   app.innerHTML = content + '</div><div class="team-ready-bar"><div class="selected-count">已选择 <strong>' + selected.length + '</strong> / 6 只</div><button class="btn btn-primary" id="' + ready + '"' + (selected.length ? '' : ' disabled') + '>' + (opponent ? '确认对手并开战！' : '下一步：选择对手') + '</button></div></div>';
-  document.querySelector('#' + back).addEventListener('click', function() { showScreen(opponent ? 'team' : 'menu'); });
+  document.querySelector('#' + back).addEventListener('click', function() { showScreen(opponent ? 'team' : (preferences.skin === "dome" ? "dome-hall" : "menu")); });
   document.querySelector('#' + ready).addEventListener('click', function() { opponent ? confirmOpponentAndBattle() : startBattle(); });
   if (showAI) {
     const picker = app.querySelector("#opponent-ai-select");
@@ -115,4 +115,3 @@ function confirmOpponentAndBattle() { var allPets = getAllPets(); var aiPets = g
   stopTurnTimer();
   if (!isDeveloperBattle()) addMessage("━━━ 战斗开始 ━━━", "turn");
   showScreen("battle"); }
-

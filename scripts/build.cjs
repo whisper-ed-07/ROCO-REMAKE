@@ -69,6 +69,7 @@ const sourceFiles = [
   'ui/battle-playback.js',
   'ui/navigation.js',
   'ui/wiki.js',
+  'ui/dome.js',
   'ui/team-selection.js',
   'ui/battle.js',
   'ui/editors.js',

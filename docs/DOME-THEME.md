@@ -21,6 +21,22 @@
 
 窄屏（≤760px）仍用上下堆叠的流式布局，只继承配色与装饰；没有为手机另造布局。版式全部由 `dome.css` 的 `@media (min-width:761px)` 段完成，未新增 JS、未改 DOM 结构或文案，键盘焦点、aria 标签与快捷键路径保持原样。
 
+## 星图入口（第三阶段）
+
+待机界面（intro）在**超过 2 秒**后，RR 会从金色转为青金 → 星紫 → 星金的流光渐变（`scheduleDomeIntroIdle` 给 `#intro-screen` 加 `.dome-idle`，SVG 渐变 stop 与 drop-shadow 动画同步；减少动效时只保留渐变色，不闪）。不到 2 秒点击进入则保持原金色。
+
+进入主界面后**不再直接摊开大厅**：`renderMenu` 在星穹下改走 `renderDomeHub`，画面只剩「星穹」标题、旋转星盘与三颗浮动星——`#dome-star-battle`（对战大厅）、`#dome-star-pets`（宠物管理）、`#dome-star-wiki`（RRWIKI）。文字平时隐藏，**悬停或键盘聚焦**才浮现名字与一行说明（`:hover` / `:focus-visible`）；窄屏改为三张常显文字的卡片。三颗星依次淡入（`--i` 延迟），并缓慢上下浮动；减少动效时静止。
+
+| 入口 | 去处 | 内容 |
+| --- | --- | --- |
+| 对战大厅 | 新屏幕 `dome-hall`（复用 `renderBattleLobby`） | 模式切换、对手 AI、本次出战、开始对战，另有返回星穹的 `#dome-hall-back`。从设置返回时回到大厅（`settingsOrigin`）；从选队返回时也回大厅 |
+| 宠物管理 | 原有 `pets` 屏幕 | 宠物列表／技能列表、数值、血脉、配招；`#mgmt-back` 返回星穹 |
+| RRWIKI | `wiki` 屏幕的星图版 `renderDomeWiki` | 见下 |
+
+**星图 RRWIKI**：`renderDomeWikiMap` 把 89 个词条散成 6 座星座（宠物资料 28、天气与环境 26、异常状态 15、强化项目 8、战斗基础 6、伤害与资源 6）：同组星星用细线相连，簇心用金色小字标出组名与数量。悬停 / 聚焦一颗星显示词条名，点击进入 `renderDomeWikiArticle` 阅读正文（保留原文小节、术语跳转、返回星图与开发者「编辑条目」）。`domeWikiView` 控制在星图 / 正文间切换；`#wiki-back` 回星穹并聚焦 RRWIKI 星。原版／素金／星空的 wiki（目录 + 正文）保持不变。
+
+新增 `src/ui/dome.js`（主界面、星图、待机计时），`navigation.js` / `wiki.js` / `settings.js` / `team-selection.js` 与 `scripts/build.cjs` 清单做小接入；其余主题不经过这些分支。
+
 ## 视觉语汇
 
 | 元素 | 做法 | 位置 |
@@ -74,3 +90,7 @@
 - `settings-preferences` / `data-transfer` / `frontend-interactions` / `motion-regressions`：通过。
 - 截图：1280×760 暗色（大厅含选队/空队、战斗、设置、选队、RRWIKI）、亮色大厅、开场、520×960 移动端大厅与战斗。
 - 未用真实手机验证。
+## 第三阶段验证
+
+- `node test/settings-menu.js` 增加星穹星图入口用例：3 颗入口星、默认隐藏文字 / 悬停显字、对战大厅（模式与 AI 选择）、宠物管理、星图 89 星、点亮词条、返回星图、返回入口，以及待机 2 秒后 `.dome-idle` 生效。
+- 截图：1280×760 入口（默认 / 悬停）、星图（默认 / 悬停）、词条正文、对战大厅、待机前后；520×960 入口与星图。

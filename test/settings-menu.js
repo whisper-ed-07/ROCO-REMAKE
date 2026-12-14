@@ -1141,6 +1141,65 @@ async function test(browserConnection, origin) {
     click('#settings-back');
     eq(get('#btn-battle').disabled, false, '存储受限时仍可进入单机');
   });
+
+  // ---- 星穹：星图入口、星图百科与待机渐变 ----
+  await size(1280, 800);
+  await inspect(() => {
+    setPreference('skin', 'dome');
+    showScreen('menu');
+    eq(gameState.screen, 'menu', '星穹主界面');
+    eq(document.querySelectorAll('.dome-star').length, 3, '星穹主界面只有三颗入口星');
+    eq(document.querySelector('#btn-battle'), null, '星穹主界面不直接摊开大厅内容');
+  });
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 2, y: 2 });
+  await delay(80);
+  await inspect(() => {
+    eq(getComputedStyle(get('#dome-star-battle .dome-star-label')).opacity, '0', '入口文字默认隐藏');
+  });
+  const starCenter = JSON.parse(await inspect(() => {
+    const box = get('#dome-star-battle').getBoundingClientRect();
+    return JSON.stringify([Math.round(box.left + box.width / 2), Math.round(box.top + box.height / 2)]);
+  }));
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: starCenter[0], y: starCenter[1] });
+  await delay(350);
+  await inspect(() => {
+    eq(getComputedStyle(get('#dome-star-battle .dome-star-label')).opacity, '1', '悬停星点才显示入口文字');
+    click('#dome-star-battle');
+    eq(gameState.screen, 'dome-hall', '星穹进入对战大厅子页面');
+    eq(document.querySelector('.mode-switch') !== null, true, '对战大厅可配置模式');
+    eq(document.querySelector('#opponent-ai-select') !== null, true, '对战大厅可配置对手 AI');
+    click('#dome-hall-back');
+    eq(gameState.screen, 'menu', '返回星穹入口');
+  });
+  await inspect(() => click('#dome-star-pets'));
+  await inspect(() => {
+    eq(gameState.screen, 'pets', '宠物管理是独立子页面');
+    click('#mgmt-back');
+  });
+  await inspect(() => click('#dome-star-wiki'));
+  await inspect(() => {
+    eq(gameState.screen, 'wiki', 'RRWIKI 是独立子页面');
+    eq(document.querySelectorAll('.wiki-star').length, 89, '每个词条都是一颗星');
+    eq(getComputedStyle(get('.wiki-star .wiki-star-name')).opacity, '0', '词条名默认隐藏');
+    document.querySelector('[data-wiki-star="pp-commit"]').click();
+  });
+  await inspect(() => {
+    eq(document.querySelector('#wiki-article-title').textContent, '选招与技能的 PP', '点亮星星打开词条');
+    click('#dome-wiki-back-map');
+  });
+  await inspect(() => {
+    eq(document.querySelectorAll('.wiki-star').length, 89, '返回星图');
+    click('#wiki-back');
+  });
+  await inspect(() => {
+    eq(gameState.screen, 'menu', '从星图返回星穹入口');
+    showScreen('intro');
+    eq(document.querySelector('#intro-screen').classList.contains('dome-idle'), false, '待机 2 秒前 RR 仍是金色');
+  });
+  await delay(2300);
+  await inspect(() => {
+    eq(document.querySelector('#intro-screen').classList.contains('dome-idle'), true, '待机 2 秒后 RR 渐变点亮');
+  });
 }
 
 // 使用同一文件 URL 和隔离浏览器配置，模拟旧版本存档后替换游戏文件。

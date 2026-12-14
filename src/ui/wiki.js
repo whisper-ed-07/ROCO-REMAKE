@@ -59,11 +59,13 @@ function appendWikiParagraphText(paragraph, text, entry) {
 
 function openWiki() {
   wikiArticleId = WIKI_ARTICLES[0].id;
+  if (preferences.skin === "dome") domeWikiView = "map";
   showScreen("wiki");
   window.scrollTo({ top: 0, behavior: "instant" });
 }
 
 function renderWiki(app) {
+  if (preferences.skin === "dome") { renderDomeWiki(app); return; }
   const entries = new Map(loadWikiArticles().map(article => [article.id, article]));
   const options = WIKI_GROUPS.map(group =>
     '<option value="' + uiAttr(group.id) + '">' + escapeHtml(group.title) + '</option>'
@@ -150,7 +152,8 @@ function renderWiki(app) {
 
   function leaveWiki() {
     showScreen("menu");
-    app.querySelector("#btn-wiki").focus();
+    var backTarget = app.querySelector("#btn-wiki") || app.querySelector("#dome-star-wiki");
+    if (backTarget) backTarget.focus();
   }
 
   function showCategory(id) {
