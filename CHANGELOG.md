@@ -1,5 +1,11 @@
 # 变更记录
 
+## 2026-12-15 · Little Roco V0
+
+- 基于 db2e105，源码入口为 ROCO REMAKE.html。单机选队默认使用 V0，保留 Preview 和开发者模式。根据本局已使出的技能预测下一招，综合先手、攻击、治疗、控制与后备对位决定是否主动换宠。新增可选技能估值 aiPlan。固定复现 2026112557 显式选择 Preview。
+- 验证通过。运行 node scripts/build.cjs --check、node scripts/build.cjs --standalone、node test/static-checks.js、node test/settings-menu.js 和 node --test test/solo-ai.js test/switch-turn-regressions.js test/battle-report-regressions.js test/weather-damage.js（38 项）。检查 UTF-8、改动文档本地链接和 git diff --check。
+- node test/battle-matrix.js 双方轮选 16 场，15 场结束，极影迪莫镜像 20261211 临时扩大到 1500 回合仍未结束。node reviews/2026-11-25-random-team-battles/run.js 2026121500 64 ai 1500 完成 60 场，无结算异常。2026121513 计入削盾后第 39 回合结束。2026121504、2026121511、2026121541、2026121549 达到测试上限，末段出现跳过、换宠或循环回 PP。未改正式平局规则。
+
 ## 2026-12-14 · 星图可飞近星群，宠物资料分出主次
 
 - RRWIKI 星图：点一座星座的名字，整座星群放大飞到面前；顶部切换 6 座星座或点「全图」返回。`#wiki-back` 在群内先回全图，再回观星台；从词条返回时仍落在原来的星群。

@@ -1,4 +1,4 @@
-let selectedOpponentAIId = SOLO_OPPONENT_AIS[0].id;
+let selectedOpponentAIId = "little-roco-v0";
 
 function renderOpponentAISelect() {
   const options = SOLO_OPPONENT_AIS.map(ai => '<option value="' + uiAttr(ai.id) + '"' +

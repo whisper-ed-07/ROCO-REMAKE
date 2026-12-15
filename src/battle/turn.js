@@ -147,6 +147,7 @@ function aiDecideAndResolve(opponentMove) {
   if (gameState.battleOver || gameState.resolvingTurn) return;
   const { aiActive: ai, playerActive: player } = gameState;
   const skill = opponentMove === undefined ? chooseOpponentSkill(ai, player) : opponentMove;
+  gameState.pendingAISwitch = skill?.kind === "switch" ? skill : null;
   gameState.pendingAISkill = ai.skills.indexOf(skill);
   resolveTurn();
 }
@@ -171,6 +172,7 @@ function resolveTurn() {
     gameState.pendingPlayerAction = null;
     gameState.pendingPlayerSkill = null;
     gameState.pendingAISkill = null;
+    gameState.pendingAISwitch = null;
   }
   endTurnCleanup();
   battlePresentation.roundResolved?.();
@@ -196,9 +198,9 @@ function resolveTurnActions() {
   [player, ai].forEach(function(pet) { pet.lastDealtDamage = pet.currentDealt || 0; pet.currentDealt = 0; });
   // 无法行动的一方不出招。选定技能时已经消耗 PP，出招不依赖之后的剩余 PP。
   const playerCanAct = selected?.kind === "switch" || player.canAct();
-  const aiCanAct = ai.canAct();
+  const aiCanAct = !!gameState.pendingAISwitch || ai.canAct();
   const pAction = playerCanAct ? (selected || reserveSkillAction(player, player.skills[gameState.pendingPlayerSkill])) : null;
-  const aAction = aiCanAct ? reserveSkillAction(ai, ai.skills[gameState.pendingAISkill]) : null;
+  const aAction = gameState.pendingAISwitch || (aiCanAct ? reserveSkillAction(ai, ai.skills[gameState.pendingAISkill]) : null);
   const pSkill = pAction?.skill;
   const aSkill = aAction?.skill;
   gameState.roundActions = new Map([[player, pAction], [ai, aAction]]);
@@ -220,7 +222,7 @@ function resolveTurnActions() {
   }
   // 双方都没有行动时也照常处理持续效果和计时。
   var pPrio = pAction?.kind === "switch" ? 8 : pSkill ? getEffectiveSkillPriority(player, pSkill) : 0;
-  var aPrio = aSkill ? getEffectiveSkillPriority(ai, aSkill) : 0;
+  var aPrio = aAction?.kind === "switch" ? 8 : aSkill ? getEffectiveSkillPriority(ai, aSkill) : 0;
   if (pSkill) pAction.effectivePriority = pPrio;
   if (aSkill) aAction.effectivePriority = aPrio;
   
@@ -590,17 +592,17 @@ function callBloodlineEnter(pet) {
   }
 }
 
-function hasSwitchLock(pet) {
+function hasSwitchLock(pet, cleanup = true) {
   if (pet.switchLocked) return true;
   if (pet.deepSleepLock) {
     const { target, token } = pet.deepSleepLock;
     if (!target.isFainted() && target.status === "deep_sleep" && target.deepSleepToken === token) return true;
-    delete pet.deepSleepLock;
+    if (cleanup) delete pet.deepSleepLock;
   }
   const turn = gameState.turnCount + (gameState.resolvingTurn ? 0 : 1);
   for (const [name, throughTurn] of pet.switchLockSources || []) {
     if (throughTurn >= turn) return true;
-    pet.switchLockSources.delete(name);
+    if (cleanup) pet.switchLockSources.delete(name);
   }
   return false;
 }
@@ -631,6 +633,7 @@ function executeSwitchAction(action, who) {
   addMessage(battlePetName(user) + " 主动离场。", "action", who);
   leaveBattlefield(user);
   gameState[activeKey] = incoming;
+  if (who === "ai") incoming.lastRocoEntry = gameState.turnCount;
   incoming.lastDealtDamage = incoming.currentDealt || 0; incoming.currentDealt = 0;
   callBloodlineEnter(incoming);
   addMessage(battlePetName(incoming) + " 替换上场。", "action", who);

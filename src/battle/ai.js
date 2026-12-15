@@ -3,7 +3,8 @@ const SOLO_OPPONENT_AIS = [
     id: "little-roco-v0-preview",
     name: "Little Roco V0-Preview",
     chooseSkill(user, target) { return chooseSoloSkill(user, target); }
-  }
+  },
+  { id: "little-roco-v0", name: "Little Roco V0", chooseSkill: chooseLittleRocoAction }
 ];
 
 function getSoloOpponentAI(id) {
@@ -20,15 +21,7 @@ function chooseSoloSkill(user, target) {
   const available = user.skills.filter(canSelectSkill);
   if (available.length < 2) return available[0] || null;
 
-  const turn = gameState.turnCount + 1;
-  const previous = target.skills.find(skill => skill.id === target.lastUsedSkillId);
-  const targetPriority = previous ? getEffectiveSkillPriority(target, previous, turn) : 8;
-  const speedDifference = user.getStat("spd") - target.getStat("spd");
-  const maxHp = user.maxHp + (user.maxHpBonus || 0);
-  const inverted = user.qinglingInvertThrough >= turn || user.qinglingInvertNext ||
-    (user.healInvertTurns > 0 && user.healInvertPct > 0.5);
-  const context = { user, target, turn, maxHp, missingHp: Math.max(0, maxHp - user.hp),
-    inverted, targetPriority, speedDifference };
+  const context = soloContext(user, target);
   let best = available[0], bestScore = -Infinity;
   for (const skill of available) {
     const score = scoreSoloSkill(skill, context);
@@ -38,6 +31,18 @@ function chooseSoloSkill(user, target) {
     }
   }
   return best;
+}
+
+function soloContext(user, target) {
+  const turn = gameState.turnCount + 1;
+  const previous = target.skills.find(skill => skill.id === target.lastUsedSkillId);
+  const targetPriority = previous ? getEffectiveSkillPriority(target, previous, turn) : 8;
+  const speedDifference = user.getStat("spd") - target.getStat("spd");
+  const maxHp = user.maxHp + (user.maxHpBonus || 0);
+  const inverted = user.qinglingInvertThrough >= turn || user.qinglingInvertNext ||
+    (user.healInvertTurns > 0 && user.healInvertPct > 0.5);
+  return { user, target, turn, maxHp, missingHp: Math.max(0, maxHp - user.hp),
+    inverted, targetPriority, speedDifference };
 }
 
 function soloStatusCanHelp(pet, status) {
@@ -50,13 +55,17 @@ function soloStatusCanHelp(pet, status) {
 }
 
 function scoreSoloSkill(skill, context) {
+  return forecastSoloSkill(skill, context).score;
+}
+
+function forecastSoloSkill(skill, context) {
   const { user, target, turn, maxHp, missingHp, inverted, targetPriority, speedDifference } = context;
   const paid = Math.min(skill.pp, getRequiredPPCost(user, skill, undefined, turn));
   const element = getEffectiveSkillElement(user, skill.element, turn);
   const priority = getEffectiveSkillPriority(user, skill, turn) - targetPriority;
   const galeOrder = priority === 0 ? getGaleOrderPreference(user, target) : 0;
   const order = priority || speedDifference;
-  const first = galeOrder ? galeOrder > 0 : gameState.field === "dream" ? order < 0 : order > 0;
+  const first = context.first ?? (galeOrder ? galeOrder > 0 : gameState.field === "dream" ? order < 0 : order > 0);
   const plan = soloSkillBenefits(skill, context, paid, first);
   const canAffectTarget = target.externalEffectImmuneTurn !== turn &&
     (first || !target.reflectBackhand || gameState.banEffects?.reflect);
@@ -95,9 +104,12 @@ function scoreSoloSkill(skill, context) {
   const healWeight = 0.9 + missingHp / maxHp;
   const ppCost = (paid - 1) * 10 + (paid === skill.pp ? 7 : 0);
   const repeatedSupport = skill.category === "status" && skill.id === user.lastUsedSkillId ? 24 : 0;
-  return accuracy * (Math.min(injury, target.hp) + 0.28 * Math.min(gross, shield) +
+  const score = accuracy * (Math.min(injury, target.hp) + 0.28 * Math.min(gross, shield) +
     (canFinish ? 65 + (first ? 40 : 0) : 0) + disruption + recovery * healWeight + plan.utility)
     - ppCost - repeatedSupport;
+  const control = disruption && hasActionBlockingStatus({ status: plan.status })
+    ? Math.min(1, plan.statusValue / 65) : 0;
+  return { score, stop: accuracy * (canFinish ? 1 : control), pressure: accuracy * gross, injury: accuracy * injury };
 }
 
 function soloSkillBenefits(skill, context, paid, first) {
@@ -108,6 +120,14 @@ function soloSkillBenefits(skill, context, paid, first) {
     fixed: 0, heal: 0, utility: 0,
     status: skill.effect, statusValue: 65 * (skill.effectChance || 0) / 100,
   };
+  // 特殊技能可提供纯数据估值，决策过程不调用 onUse。
+  if (context.adaptive && skill.aiPlan) {
+    for (const key of ["power", "fixed", "heal", "utility", "statusValue"]) {
+      if (Number.isFinite(skill.aiPlan[key])) plan[key] = skill.aiPlan[key];
+    }
+    if (typeof skill.aiPlan.status === "string") plan.status = skill.aiPlan.status;
+    return plan;
+  }
   const marks = data.marks || 0;
   let ppRoom = 0;
   if (user.blockPPRecoveryOnTurn !== turn) {
@@ -219,6 +239,89 @@ function soloSkillBenefits(skill, context, paid, first) {
   if (skill.category === "status" && user.bloodline?.name === "清念灵体") plan.heal += 200;
   if (user.bloodline?.name === "明念" && !data.mingnianUses?.has(skill)) plan.utility += 22;
   return plan;
+}
+
+// 只读已结算的使用次数与最后一招。平滑权重让未展示的招式也有机会被考虑。
+function littleRocoPredictions(target) {
+  const moves = hasActionBlockingStatus(target) ? [] : target.skills.filter(canSelectSkill);
+  if (!moves.length) return [{ skill: null, weight: 1 }];
+  return moves.map(skill => ({
+    skill, weight: 1 + Math.min(6, target.skillUseCounts[skill.id] || 0) +
+      (target.lastUsedSkillId === skill.id ? 3 : 0)
+  }));
+}
+
+// 同速同先手归玩家。换宠按离场者速度、基础先手 8 判断承伤对象。
+function littleRocoFirst(user, skill, target, reply) {
+  if (!reply) return true;
+  const turn = gameState.turnCount + 1;
+  const priority = (skill ? getEffectiveSkillPriority(user, skill, turn) : 8) -
+    getEffectiveSkillPriority(target, reply, turn);
+  const gale = !priority && getGaleOrderPreference(user, target);
+  if (gale) return gale > 0;
+  const order = priority || user.getStat("spd") - target.getStat("spd");
+  return gameState.field === "dream" ? order < 0 : order > 0;
+}
+
+function littleRocoForecast(user, target, skill, first) {
+  if (!skill) return { score: 0, stop: 0, injury: 0 };
+  return forecastSoloSkill(skill, { ...soloContext(user, target), adaptive: true, first });
+}
+
+function littleRocoMatchup(user, target, predictions) {
+  const moves = hasActionBlockingStatus(user) ? [] : user.skills.filter(canSelectSkill);
+  let best = { skill: null, score: -Infinity };
+  for (const skill of moves.length ? moves : [null]) {
+    let sum = 0, total = 0;
+    for (const { skill: reply, weight } of predictions) {
+      const first = !!skill && littleRocoFirst(user, skill, target, reply);
+      const ours = littleRocoForecast(user, target, skill, first);
+      const theirs = littleRocoForecast(target, user, reply, !first);
+      // 对手耗空 PP 时优先推进战局，避免只靠回复或闪避循环。
+      if (skill && !reply && !totalSkillPP(target)) {
+        const uses = user.skillUseCounts[skill.id] || 0;
+        ours.score = ours.pressure > 0 ? ours.score + 100 :
+          Math.min(25, ours.score) - Math.min(80, uses * 12);
+      }
+      // 先手击倒或控制会让后手失去本轮的收益。
+      sum += weight * (first ? ours.score - theirs.score * (1 - ours.stop)
+        : ours.score * (1 - theirs.stop) - theirs.score);
+      total += weight;
+    }
+    if (sum / total > best.score) best = { skill, score: sum / total };
+  }
+  return best;
+}
+
+function chooseLittleRocoAction(user, target) {
+  if (hasActionBlockingStatus(user)) return null;
+  const predictions = littleRocoPredictions(target);
+  const stay = littleRocoMatchup(user, target, predictions);
+  if (user.bindTurns > 0 || hasSwitchLock(user, false)) return stay.skill;
+  let choice = stay.skill;
+  let best = stay.score;
+  if (stay.skill && user.lastRocoEntry === gameState.turnCount) return stay.skill;
+  for (const incoming of gameState.aiParty) {
+    if (incoming === user || incoming.isFainted() || hasActionBlockingStatus(incoming) ||
+        !incoming.skills.some(canSelectSkill)) continue;
+    const next = littleRocoMatchup(incoming, target, predictions);
+    let cost = 0, total = 0;
+    for (const { skill, weight } of predictions) {
+      const first = littleRocoFirst(user, null, target, skill);
+      const victim = first ? incoming : user;
+      const hit = littleRocoForecast(target, victim, skill, !first);
+      const lethalRisk = hit.injury >= victim.hp ? 150 : 0;
+      cost += weight * (Math.max(0, hit.score) + lethalRisk);
+      total += weight;
+    }
+    // 换宠让出本次攻击，折算下轮对位优势，并给留场小幅优势来抑制反复横跳。
+    const score = 0.55 * (next.score - stay.score) - cost / total - 35;
+    if (score > best || !choice) {
+      best = score;
+      choice = { kind: "switch", user, incoming };
+    }
+  }
+  return choice;
 }
 
 // 测试模式保留原有选招，供已有复现和对练使用。

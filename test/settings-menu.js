@@ -111,8 +111,8 @@ function pageSetup() {
     if (solo) {
       eq(picker?.tagName, 'SELECT', '单机显示对手 AI 下拉框');
       eq(picker.labels[0]?.textContent, '对手 AI', '选择框标注对手 AI');
-      eq(picker.value, 'little-roco-v0-preview', '默认选中 Little Roco');
-      eq(picker.selectedOptions[0]?.textContent, 'Little Roco V0-Preview', '对手 AI 名称');
+      eq(picker.value, 'little-roco-v0', '默认选中 Little Roco V0');
+      eq(picker.selectedOptions[0]?.textContent, 'Little Roco V0', '对手 AI 名称');
       picker.dispatchEvent(new Event('change', { bubbles: true }));
       layout();
     } else {

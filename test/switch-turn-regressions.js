@@ -243,7 +243,7 @@ test('替补入场效果击倒原本还活着的对手，也会完成对手替�
 });
 
 test('种子 2026112557 第 16 回合完成双侧替补，第 17 回合继续选招', () => {
-  const row = run(2026112557, false, 17);
+  const row = run(2026112557, false, 17, 'little-roco-v0-preview');
   assert.equal(row.issue, null);
   assert.equal(row.turn, 17);
   assert.deepEqual(row.active, ['pet_qy', 'pet_jydm']);

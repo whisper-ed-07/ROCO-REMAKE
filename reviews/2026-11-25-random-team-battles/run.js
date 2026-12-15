@@ -56,7 +56,7 @@ function engineIsStalemate(gs) {
   });
 }
 
-function run(seed, randomOpponent, maxTurns = 150) {
+function run(seed, randomOpponent, maxTurns = 150, opponentAIId) {
   const random = rng(seed), e = loadEngine(html, { seed: seed ^ 0x1c6f29ab });
   const { api, sandbox: engine, clock } = e;
   const gs = api.gameState;
@@ -71,6 +71,7 @@ function run(seed, randomOpponent, maxTurns = 150) {
   engine.startBattle();
   gs.opponentTeamIds = teams[1];
   engine.confirmOpponentAndBattle();
+  if (opponentAIId) gs.opponentAIId = opponentAIId;
   gs.screen = 'battle';
   for (const pet of gs.playerParty.concat(gs.aiParty)) {
     assert.deepEqual(Array.from(pet.skills, skill => skill.id), loadouts[pet.id].skillIds);
@@ -117,7 +118,7 @@ function run(seed, randomOpponent, maxTurns = 150) {
       lastRounds.push({
         turn: previous + 1,
         active: oldActive.map(pet => pet.id),
-        moves: [picked, enemySelection?.id ?? 'pass'],
+        moves: [picked, gs.pendingAISwitch ? 'switch:' + gs.pendingAISwitch.incoming.id : enemySelection?.id ?? 'pass'],
         log: gs.messages.slice(logStart).map(entry => entry.text ?? entry).slice(-20),
       });
       if (lastRounds.length > 8) lastRounds.shift();

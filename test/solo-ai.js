@@ -114,3 +114,90 @@ test('以本局选定的 AI 标识分派招式，旧状态默认使用 Little Ro
   api.playerUseSkill(0);
   assert.deepEqual(opponent.skills.map(skill => skill.pp), [5, 4]);
 });
+
+function v0() {
+  const f = fixture();
+  f.state.opponentAIId = 'little-roco-v0';
+  f.choose = () => f.sandbox.chooseOpponentSkill(f.state.aiActive, f.state.playerActive);
+  f.reserve = (id, defense) => {
+    const pet = new f.api.BattlePet({ id, name: id, element: 'normal', level: 100, skillIds: [],
+      baseStats: { hp: 200, atk: 110, def: defense, spatk: 110, spdef: 110, spd: 100 } });
+    pet.skills = [move('新招', 120)];
+    f.state.aiParty.push(pet);
+    return pet;
+  };
+  return f;
+}
+
+test('V0 根据已使出的招式改变策略，忽略未结算的输入与耗尽的招式', () => {
+  const { player, opponent, state, choose, myMath } = v0();
+  const rush = move('突袭', 400, { priority: 9 });
+  const wait = player.skills[0];
+  player.skills = [rush, wait];
+  opponent.hp = 90;
+  const fear = move('抢先控制', 0, { category: 'status', effect: 'fear', effectChance: 100, priority: 10 });
+  const strike = move('重击', 250);
+  opponent.skills = [strike, fear];
+  myMath.random = () => assert.fail('估算抽取了随机数');
+  player.lastUsedSkillId = wait.id;
+  player.skillUseCounts[wait.id] = 5;
+  state.pendingPlayerAction = { kind: 'skill', skill: rush };
+  assert.equal(choose(), strike);
+  player.lastUsedSkillId = rush.id;
+  player.skillUseCounts[rush.id] = 6;
+  state.pendingPlayerAction = { kind: 'skill', skill: wait };
+  assert.equal(choose(), fear);
+  rush.pp = 0;
+  assert.equal(choose(), strike);
+});
+
+test('V0 主动换入物防较高的新宠承伤，旧宠不扣 PP，下一轮留场', () => {
+  const { player, opponent, state, api, reserve, choose } = v0();
+  player.skills = [move('重击', 180, { priority: 7 })];
+  opponent.skills = [move('轻击', 10)];
+  opponent.hp = 30;
+  reserve('脆皮', 10);
+  const tank = reserve('新宠', 400);
+  assert.equal(choose().incoming, tank);
+  api.playerUseSkill(0);
+  assert.equal(state.aiActive, tank);
+  assert.ok(tank.hp < tank.maxHp);
+  assert.equal(opponent.hp, 30);
+  assert.equal(opponent.skills[0].pp, 5);
+  assert.equal(state.pendingAISwitch, null);
+  assert.equal(choose(), tank.skills[0]);
+});
+
+test('V0 缺 PP 时换宠，遵守束缚、换宠锁、控制和阵亡限制', () => {
+  const { opponent, reserve, choose } = v0();
+  opponent.skills.forEach(s => s.pp = 0);
+  const next = reserve('后备', 100);
+  assert.equal(choose().incoming, next);
+  for (const [key, value] of [['bindTurns', 1], ['switchLocked', true], ['status', 'sleep']]) {
+    opponent[key] = value;
+    assert.equal(choose(), null);
+    opponent[key] = null;
+  }
+  next.hp = 0;
+  assert.equal(choose(), null);
+});
+
+test('V0 读取未来特殊技能的估值，不提前执行技能', () => {
+  const { opponent, choose } = v0();
+  const custom = move('未来技能', 0, { category: 'status', aiPlan: { fixed: 350 },
+    onUse() { assert.fail('提前执行技能'); } });
+  opponent.skills[1] = custom;
+  assert.equal(choose(), custom);
+  assert.equal(custom.pp, 5);
+});
+
+test('V0 面对无 PP 的高盾目标会选择削盾', () => {
+  const { player, opponent, choose } = v0();
+  player.skills[0].pp = 0;
+  player.hp = 44;
+  player.shield = 1364;
+  const support = move('闪避', 0, { category: 'status', aiPlan: { utility: 150 } });
+  const attack = move('攻击', 100);
+  opponent.skills = [support, attack];
+  assert.equal(choose(), attack);
+});
