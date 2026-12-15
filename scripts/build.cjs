@@ -63,6 +63,7 @@ const sourceFiles = [
   'battle/status.js',
   'ui/battle-log.js',
   'battle/ai.js',
+  'battle/simulation.js',
   'battle/turn.js',
   'ui/bloodline.js',
   'ui/battle-status.js',

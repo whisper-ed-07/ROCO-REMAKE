@@ -12,7 +12,7 @@
 | 换宠、驱逐、替补 | [switch-turn-regressions.js](switch-turn-regressions.js) | 先手顺序、取消、追踪目标及连锁阵亡。涉及控制再跑防控测试 |
 | 防控、强化 | [status-immunity-regressions.js](status-immunity-regressions.js)、[stat-stage-regressions.js](stat-stage-regressions.js) | 不同免疫来源分别到期，七项强化增减、有效速度与显示一致 |
 | 属性、天气、环境 | [element-matchups.js](element-matchups.js)、[dual-elements-ui.js](dual-elements-ui.js)、[weather-actions.js](weather-actions.js)、[weather-damage.js](weather-damage.js) | 双属性克制与显示、出招顺序、命中、PP、伤害及驱逐前后时点 |
-| AI 与对局 | [solo-ai.js](solo-ai.js)、[battle-matrix.js](battle-matrix.js)、[多宠跑批](../reviews/2026-11-25-random-team-battles/run.js) | AI 决策、固定组合、随机配队分开看。下方给出种子复现方式 |
+| AI 与对局 | [solo-ai.js](solo-ai.js)、[ai-simulation.js](ai-simulation.js)、[battle-matrix.js](battle-matrix.js)、[多宠跑批](../reviews/2026-11-25-random-team-battles/run.js) | AI 决策、两回合推演与状态隔离、固定组合、随机配队分开看。下方给出种子复现方式 |
 | 战报与预警 | [battle-report-regressions.js](battle-report-regressions.js)、[developer-pp-log.js](developer-pp-log.js) | 普通日志能读出行动和结果，开发者日志可追溯每格 PP 的来源、变化与拦截 |
 | 血脉、技能正文与百科 | [bloodline-display.js](bloodline-display.js)、[skill-passive-display.js](skill-passive-display.js)、[wiki-sources.js](wiki-sources.js)、[wiki-current-rules.js](wiki-current-rules.js) | 血脉及携带被动可见，玩家原文、术语、目录及规则与来源相符 |
 | 操作与动效 | [frontend-interactions.js](frontend-interactions.js)、[motion-regressions.js](motion-regressions.js) | 按钮、详情、焦点、回合提示、动画与减少动效。真实排版另用浏览器验收 |

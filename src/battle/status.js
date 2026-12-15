@@ -6,7 +6,7 @@ function calcDamage(attacker, defender, skill) {
   var atkStat = isPhysical ? attacker.getStat("atk") : attacker.getStat("spatk");
   var defStat = isPhysical ? defender.getStat("def") : defender.getStat("spdef");
   var dmg = Math.floor(((2 * attacker.level / 5 + 2) * getSkillPower(skill, skill.power) * (atkStat / defStat)) / 50 + 2);
-  dmg = Math.floor(dmg * (0.8 + Math.random() * 0.2));
+  dmg = Math.floor(dmg * (0.8 + battleRandom() * 0.2));
   const element = getEffectiveSkillElement(attacker, skill.element);
   if (hasPetElement(attacker, element)) dmg = Math.floor(dmg * 1.5);
   var eff = getArenaEffectiveness(element, defender);
@@ -14,7 +14,7 @@ function calcDamage(attacker, defender, skill) {
   dmg = Math.floor(dmg * getWeatherDamageMod(element, defender.element));
   dmg = Math.floor(dmg * getArenaPowerDamageMod(attacker, defender, skill.category, element, eff));
   var isCrit = false;
-  if (skill.category !== "status" && Math.random() < (0.0625 + (attacker.critRateBonus || 0)) && !attacker.preventCritNext && defender.bloodline?.name !== "不灭魂体") { dmg = Math.floor(dmg * 1.5); isCrit = true; }
+  if (skill.category !== "status" && battleRandom() < (0.0625 + (attacker.critRateBonus || 0)) && !attacker.preventCritNext && defender.bloodline?.name !== "不灭魂体") { dmg = Math.floor(dmg * 1.5); isCrit = true; }
   if (attacker.preventCritNext) attacker.preventCritNext = false;
   if (attacker.status === "burn" && isPhysical) dmg = Math.floor(dmg * 0.5);
   dmg = Math.floor(dmg * getOutputMultiplier(attacker));
@@ -131,7 +131,7 @@ function tickUnableToAct(pet, skill) {
       addMessage(reason + "，该异常在本回合解除。", "status", side);
     } else addMessage(reason + "。", "status", side);
   } else if (pet.status === "freeze") {
-    if (Math.random() < 0.2) {
+    if (battleRandom() < 0.2) {
       pet.status = null;
       pet.statusTurns = 0;
       addMessage(reason + "，该异常在本回合解除。", "status", side);
@@ -152,10 +152,10 @@ function applyEffect(pet, effect, options = {}) {
       (effect === "bind" && pet.bindTurns > 0) || (effect === "leech_seed" && pet.leechSeed) ||
       (effect === "poison" && pet.poisoned)) return true;
   const turns = options.turns ?? (
-    effect === "sleep" || effect === "deep_sleep" ? 1 + Math.floor(Math.random() * 6) :
-    effect === "fear" ? 1 + Math.floor(Math.random() * 2) :
-    effect === "confuse" ? 2 + Math.floor(Math.random() * 3) :
-    effect === "bind" ? 2 + Math.floor(Math.random() * 4) : 0
+    effect === "sleep" || effect === "deep_sleep" ? 1 + Math.floor(battleRandom() * 6) :
+    effect === "fear" ? 1 + Math.floor(battleRandom() * 2) :
+    effect === "confuse" ? 2 + Math.floor(battleRandom() * 3) :
+    effect === "bind" ? 2 + Math.floor(battleRandom() * 4) : 0
   );
   const version = (pet.abnormalSequence || 0) + 1;
   pet.abnormalSequence = version;

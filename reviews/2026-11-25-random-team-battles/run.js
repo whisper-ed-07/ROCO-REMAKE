@@ -89,26 +89,28 @@ function run(seed, randomOpponent, maxTurns = 150, opponentAIId) {
   const actualUse = engine.recordRoundSkillUse;
   engine.recordRoundSkillUse = (action, target) => {
     const result = actualUse(action, target);
+    if (engine.gameState !== gs) return result;
     used[action.skill.id] = (used[action.skill.id] || 0) + 1;
     return result;
   };
   const originalSwitch = engine.executeSwitchAction;
   engine.executeSwitchAction = (action, side) => {
     const incoming = originalSwitch(action, side);
-    if (incoming) switched++;
+    if (engine.gameState === gs && incoming) switched++;
     return incoming;
   };
   const originalForce = engine.forceSwitchPet;
   engine.forceSwitchPet = (pet) => {
     const incoming = originalForce(pet);
-    if (incoming) forced++;
+    if (engine.gameState === gs && incoming) forced++;
     return incoming;
   };
   const resolved = engine.resolveTurn;
   engine.resolveTurn = () => {
     const previous = gs.turnCount;
     const oldActive = [gs.playerActive, gs.aiActive];
-    const enemySelection = gs.aiActive.skills[gs.pendingAISkill];
+    const enemySelection = gs.pendingAISwitch ? 'switch:' + gs.pendingAISwitch.incoming.id :
+      gs.aiActive.skills[gs.pendingAISkill]?.id ?? 'pass';
     const logStart = gs.messages.length;
     try {
       resolved();
@@ -118,7 +120,7 @@ function run(seed, randomOpponent, maxTurns = 150, opponentAIId) {
       lastRounds.push({
         turn: previous + 1,
         active: oldActive.map(pet => pet.id),
-        moves: [picked, gs.pendingAISwitch ? 'switch:' + gs.pendingAISwitch.incoming.id : enemySelection?.id ?? 'pass'],
+        moves: [picked, enemySelection],
         log: gs.messages.slice(logStart).map(entry => entry.text ?? entry).slice(-20),
       });
       if (lastRounds.length > 8) lastRounds.shift();

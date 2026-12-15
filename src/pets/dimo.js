@@ -42,14 +42,14 @@ const DIMO_SKILLS = [
       ctx.grantStatusImmunity(u, "化念作刃", 4, { statuses: ABNORMAL_WITHOUT_BIND });
       const through = gameState.turnCount + 3;
       u.dimoEjectImmuneThrough = Math.max(u.dimoEjectImmuneThrough ?? -1, through);
-      const recover = function(p) {
+      const recover = function(p, ctx) {
         for (const skill of p.lastPPDeletedSkills || []) gainPP(p, skill, 1, "sk_jydm_2");
         ctx.doHeal(p, Math.floor((p.maxHp + (p.maxHpBonus || 0)) * 0.3));
       };
-      recover(u);
+      recover(u, ctx);
       const removeMiddleCost = ctx.setPPCostEffect(t, "化念中段", 3, { multiplier: 2 });
-      startSkillContinuation(u, "sk_jydm_2", 4, function(stage, opponent) {
-        recover(u);
+      startSkillContinuation(u, "sk_jydm_2", 4, bindBattleEffect(function(u, ctx, stage, opponent) {
+        recover(u, ctx);
         const marked = isMingnianMarked(u) && u.bloodlineData.markTarget === opponent;
         if (stage === 4) {
           if (marked && u.bloodlineData.marks > 2 && STAGE_FIELDS.filter(key => opponent[key] < 0).length >= 2) {
@@ -61,11 +61,11 @@ const DIMO_SKILLS = [
         const slot = u.skills[1]?.id === "sk_jydm_1" ? 2 : 1;
         gainPP(u, u.skills[slot], 1, "sk_jydm_2");
         ctx.doFixedDamage(opponent, marked ? 72 : 60, u);
-      }, () => {
+      }, u, ctx), bindBattleEffect((u, ctx, removeMiddleCost) => {
         ctx.revokeStatusImmunity(u, "化念作刃");
         u.dimoEjectImmuneThrough = -1;
         removeMiddleCost?.();
-      });
+      }, u, ctx, removeMiddleCost));
       const first = gameState.pendingFirstMove === (gameState.playerActive === u ? "player" : "ai");
       if (first && ctx.skillAction && gameState.resolvingTurn) {
         u.dimoPendingAttack = { target: t, ctx, action: ctx.skillAction, turn: gameState.turnCount };
@@ -91,13 +91,13 @@ const DIMO_SKILLS = [
       ctx.grantStatusImmunity(u, "极影光幕", 5, { stats: true });
       const speed = 1 + Math.min(10, 5 + (u.lastTurnOutput || 0) / 220) / 100;
       u.spdMod *= speed;
-      ctx.addTurnEffect(u, "光幕速度", 5, null, p => p.spdMod /= speed);
-      const shield = function(p) {
+      ctx.addTurnEffect(u, "光幕速度", 5, null, bindBattleEffect((factor, p) => p.spdMod /= factor, speed));
+      const shield = bindBattleEffect(function(ctx, p) {
         const opponent = getActiveOpponent(p);
         const amount = Math.floor((70 + 0.2 * (opponent?.lastTurnOutput || 0) + 0.1 * p.getStat("spd")) *
             (p.dimoScreenShieldBoost ? 1.2 : 1));
         ctx.addShield(p, Math.max(0, Math.min(amount, p.maxHp + (p.maxHpBonus || 0) - p.shield)));
-      };
+      }, ctx);
       u.dimoScreenShieldThrough = gameState.turnCount + 3;
       u.dimoScreenShieldBoost = false;
       shield(u);
@@ -151,9 +151,9 @@ const DIMO_SKILLS = [
       ctx.detail("计算伤害 " + r.damage + " 点。" + getEffLabel(r.effectiveness) + (r.isCrit ? " 命中要害！" : ""));
       // 烧伤效果
       if (ctx.applyStatus(t, "burn")) {
-        var segs = 2 + Math.floor(Math.random() * 3); // 2~4段
+        var segs = 2 + Math.floor(battleRandom() * 3); // 2~4段
         for (var i = 0; i < segs; i++) {
-          ctx.doFixedDamage(t, 70 + Math.floor(Math.random() * 31));
+          ctx.doFixedDamage(t, 70 + Math.floor(battleRandom() * 31));
         }
         ctx.msg("对方被烧伤，追加 " + segs + " 段固定伤害，每段的基础伤害在 70–100 点之间随机。");
       } else {

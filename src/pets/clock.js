@@ -25,9 +25,9 @@ const CLOCK_SKILLS = [
       data.creationThrough = turn + 2;
       data.creationTarget = skillEffectTarget(ctx, target, "stat");
       data.creationActive = true;
-      startSkillContinuation(user, "sk_cszn", 3, (stage, opponent) => {
+      startSkillContinuation(user, "sk_cszn", 3, bindBattleEffect((user, ctx, stage, opponent) => {
         resolveCreationStage(user, opponent, stage, ctx);
-      }, () => endCreation(user));
+      }, user, ctx), bindBattleEffect(endCreation, user));
       (user.creationSpeedSources ||= new Set()).add(user);
       if (data.creationTarget) (data.creationTarget.creationSpeedSources ||= new Set()).add(user);
 
@@ -161,15 +161,15 @@ const CLOCK_SKILLS = [
         ctx.msg("本回合所受伤害减少 70%。");
         ctx.detail("治疗按 400 点计算。");
         ctx.addTurnEffect(user, "覆体疗愈", 4,
-          function(p) {
+          bindBattleEffect(function(ctx, p) {
             ctx.doHeal(p, Math.floor(p.maxHp * 0.2));
             var lowest = p.skills.reduce(function(a,b) { return (a.pp <= b.pp) ? a : b; }, p.skills[0]);
             if (lowest) gainPP(p, lowest, 1, "sk_fthy");
             // 每回合给自身一个负面强化
             const stats = Object.keys(STAGE_LABELS);
-            const rnd = stats[Math.floor(Math.random() * stats.length)];
+            const rnd = stats[Math.floor(battleRandom() * stats.length)];
             ctx.modifyStat(p, rnd, -1);
-          }, null
+          }, ctx), null
         );
       } else {
         // 扣除15%当前HP
@@ -192,11 +192,11 @@ const CLOCK_SKILLS = [
       ctx.msg(user.name + " 物防和魔防各+2，净化异常，反转负面强化！");
       // 若场上有天气/环境：防控回合内每回合回复
       if (gameState.weather || gameState.field) {
-        ctx.addTurnEffect(user, "覆体天气", 4, function(p) {
+        ctx.addTurnEffect(user, "覆体天气", 4, bindBattleEffect(function(ctx, p) {
           ctx.doHeal(p, 120);
           p.skills.forEach(function(s){ gainPP(p, s, 1, undefined, "覆体魂衣·场地回复"); });
           ctx.detail("覆体魂衣受天气或环境影响，治疗按 120 点计算，并尝试回复各技能 1 PP。");
-        }, null);
+        }, ctx), null);
         ctx.msg("场上有天气或环境。防控期间，每回合回复自身 120 点精力，并尝试为每个技能回复 1 PP。");
       }
     }

@@ -6,9 +6,9 @@ function setPPCostEffect(pet, source, turns, options) {
   const effects = options.followOpponent ? (pet.opponentPPCostEffects ||= new Map()) : (pet.ppCostEffects ||= new Map());
   const effect = { ...options, throughTurn: gameState.turnCount + turns - 1 };
   effects.set(source, effect);
-  return () => {
-    if (effects.get(source) === effect) effects.delete(source);
-  };
+  return bindBattleEffect((map, key, entry) => {
+    if (map.get(key) === entry) map.delete(key);
+  }, effects, source, effect);
 }
 
 function getPPCostSourceLabel(source) {
@@ -128,7 +128,7 @@ function resolvePlayerChoice(action, opponentMove) {
 }
 
 function stopTurnTimer() {
-  clearInterval(gameState.turnTimer);
+  if (!gameState.simulationRandom) clearInterval(gameState.turnTimer);
   gameState.turnTimer = null;
   battlePresentation.timerStopped?.();
 }
@@ -153,6 +153,10 @@ function aiDecideAndResolve(opponentMove) {
 }
 
 function resolveTurn() {
+  settleBattleRound();
+}
+
+function settleBattleRound() {
   if (gameState.battleOver || gameState.resolvingTurn) return;
   gameState.resolvingTurn = true;
   gameState.isPlayerTurn = false;
@@ -376,7 +380,7 @@ function executeSkillTurn(user, target, skill, who, action) {
     createBattleContext().deletePP(user, -1, 1, "雷暴");
   }
   // 迷雾天气：主动行动结算前 80% 概率令自身混乱
-  if (gameState.weather === "mist" && !hasStatusImmunity(user, "confuse") && Math.random() < 0.8) {
+  if (gameState.weather === "mist" && !hasStatusImmunity(user, "confuse") && battleRandom() < 0.8) {
     applyEffect(user, "confuse", { turns: 1, message: "迷雾缭绕，" + battlePetName(user) + " 在行动前陷入混乱！" });
   }
   var ctx = createBattleContext();
@@ -412,7 +416,7 @@ function resolveSkillEffects(user, target, skill, who, action, ctx, ppChange) {
   // 混乱判定
   if (user.confuseTurns > 0) {
     addMessage(battlePetName(user) + " 处于混乱状态！", "status", who);
-    if (Math.random() < 0.5) {
+    if (battleRandom() < 0.5) {
       var selfDmg = Math.floor(((2 * user.level / 5 + 2) * 40 * (user.getStat("atk") / user.getStat("def"))) / 50 + 2);
       user.takeDamage(selfDmg);
       user.confuseTurns--;
@@ -449,7 +453,7 @@ function resolveSkillEffects(user, target, skill, who, action, ctx, ppChange) {
       if (skill.onMiss) skill.onMiss(user, target, ctx);
       return;
     }
-  } else if (accuracy < 100 && (accuracy <= 0 || Math.random() * 100 > accuracy)) {
+  } else if (accuracy < 100 && (accuracy <= 0 || battleRandom() * 100 > accuracy)) {
     applyQingnianSuppression(user, skill);
     addMessage(move + " 未命中" + defender + ppChange + "。", "action", who);
     return;
@@ -489,7 +493,7 @@ function resolveSkillEffects(user, target, skill, who, action, ctx, ppChange) {
   } else {
     const result = ctx.doDamage(user, target, skill.power, skill.category, skill.element);
     lastEff = result.effectiveness; lastDmgVal = result.damage;
-    if (skill.effect && skill.effectChance > 0 && Math.random() * 100 < skill.effectChance) {
+    if (skill.effect && skill.effectChance > 0 && battleRandom() * 100 < skill.effectChance) {
       var eff = getArenaEffectiveness(getEffectiveSkillElement(user, skill.element), target);
       if (eff > 0) ctx.applyStatus(target, skill.effect);
     }
@@ -500,7 +504,7 @@ function resolveSkillEffects(user, target, skill, who, action, ctx, ppChange) {
   if (user.dimoPendingAttack?.ctx !== ctx) flushWarzoneFollowup(ctx, target);
 
   // 迷雾天气：主动行动结算后 80% 概率令对手混乱
-  if (gameState.weather === "mist" && !target.isFainted() && !hasStatusImmunity(target, "confuse") && Math.random() < 0.8) {
+  if (gameState.weather === "mist" && !target.isFainted() && !hasStatusImmunity(target, "confuse") && battleRandom() < 0.8) {
     applyEffect(target, "confuse", { turns: 1, message: "迷雾缭绕，" + battlePetName(target) + " 在行动后陷入混乱！" });
   }
   // 瞬华环境：技能伤害被抵抗则追加原伤害30%固伤
@@ -534,8 +538,8 @@ function applyLegacyStatusSkill(user, target, skill, ctx = createBattleContext()
   else if (name === "冰冻之风") {
     ctx.modifyStat(target, "spd", -1);
     ctx.doDamage(user, target, 55, "special", skill.element); }
-  else if (name === "寄生种子") { if (Math.random() * 100 < 90) ctx.applyStatus(target, "leech_seed"); }
-  else if (skill.effect && skill.effectChance > 0 && Math.random() * 100 < skill.effectChance) ctx.applyStatus(target, skill.effect);
+  else if (name === "寄生种子") { if (battleRandom() * 100 < 90) ctx.applyStatus(target, "leech_seed"); }
+  else if (skill.effect && skill.effectChance > 0 && battleRandom() * 100 < skill.effectChance) ctx.applyStatus(target, skill.effect);
 }
 
 // ---------- SWITCH ----------

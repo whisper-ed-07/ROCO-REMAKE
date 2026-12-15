@@ -1,5 +1,13 @@
 # 变更记录
 
+## 2026-12-15 · Little Roco V0 两回合推演
+
+- 基于 1cc971a，入口为 ROCO REMAKE.html 和 dist/ROCO REMAKE.html。单机 V0 对技能和主动换宠推演两回合，独立复制战斗对象、延迟效果依赖与历史，分离随机数、计时器和表现层。第二回合采用估值策略，未绑定持续回调退回估值。未调整技能数值、战斗裁定、宠物原文或存档结构。
+- 多宠跑批只统计正式行动，正确记录 AI 换宠。种子 104 的旧战报显式选 Preview 复现，V0 先使出微灵封体，第二回合结束仍有 43 点精力。2026121501 的僵局通过换宠在第 33 回合结束。
+- 构建与检查使用 node scripts/build.cjs --check、node scripts/build.cjs --standalone、node test/static-checks.js、node test/settings-menu.js --standalone、UTF-8、本地链接和 git diff --check。单文件 SHA-256 为 ED15DE1A947515FC4DC21C7676912013FA6F46E4F70BD0C0EA8E7CFB0EC6EE27。
+- 回归命令 `node --test test/ai-simulation.js test/solo-ai.js test/clock-rulings.js test/dimo-rulings.js test/qingling-rulings.js test/core-regressions.js test/regression-extras.js test/stat-stage-regressions.js test/status-immunity-regressions.js test/switch-turn-regressions.js test/battle-report-regressions.js test/weather-actions.js test/weather-damage.js test/element-matchups.js`，86 项通过。
+- node test/battle-matrix.js 双方轮选 16 场，15 场结束，极影迪莫镜像 20261211 延长至 1500 回合仍未结束。node reviews/2026-11-25-random-team-battles/run.js 2026121500 64 ai 1500 覆盖 20 个技能，62 场结束，0 个结算异常。复查 2026121503 与 2026121504，分别为玩家与 AI 耗空 PP，另一方清羽循环使用技能。正式对局没有新增回合上限。
+
 ## 2026-12-15 · Little Roco V0
 
 - 基于 db2e105，源码入口为 ROCO REMAKE.html。单机选队默认使用 V0，保留 Preview 和开发者模式。根据本局已使出的技能预测下一招，综合先手、攻击、治疗、控制与后备对位决定是否主动换宠。新增可选技能估值 aiPlan。固定复现 2026112557 显式选择 Preview。

@@ -92,7 +92,7 @@ function advanceMingnian(pet, target, ctx, skill) {
   ctx.grantStatusImmunity(pet, "明念", Infinity, {
     statuses: ["sleep", "freeze", "paralyze", "fear", "confuse", "bind"],
     stats: ["spatk", "spd"],
-    active: () => isMingnianMarked(pet)
+    active: bindBattleEffect(isMingnianMarked, pet)
   });
   pet.mingNianDmg = 40;
   ctx.msg("【明念】标记" + target.name + bd.markTurns + "回合，光明之印×" + bd.marks + "！");
@@ -340,9 +340,9 @@ function startQingnianChannel(owner, samples, turns, ctx) {
   const data = owner.bloodlineData ||= {};
   const channel = data.qingnianChannel = { samples, attackingPlayer: gameState.playerActive === owner };
   owner.turnEffects = owner.turnEffects.filter(effect => effect.name !== "清念沉脉");
-  ctx.addTurnEffect(owner, "清念沉脉", turns, null, () => {
-    channel.due = true;
-  });
+  ctx.addTurnEffect(owner, "清念沉脉", turns, null, bindBattleEffect(current => {
+    current.due = true;
+  }, channel));
 }
 
 function updateQingnianSamples(channel, resume = false) {
@@ -529,7 +529,7 @@ function forceSwitchPet(pet, beforeLeave) {
   if (isEjectImmune(pet)) { addMessage(pet.name + " 免疫了驱逐效果！"); return; }
   const candidates = getForcedSwitchCandidates(pet);
   if (!candidates.length) return;
-  const next = candidates[Math.floor(Math.random() * candidates.length)];
+  const next = candidates[Math.floor(battleRandom() * candidates.length)];
   if (beforeLeave?.() === false) return null;
   leaveBattlefield(pet);
   const isPlayer = gameState.playerActive === pet;

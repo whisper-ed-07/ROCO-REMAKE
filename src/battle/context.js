@@ -92,7 +92,7 @@ function createBattleContext() {
       }
       var defStat = isPhysical ? def.getStat("def") : def.getStat("spdef");
       var dmg = Math.floor(((2 * att.level / 5 + 2) * power * (atkStat / defStat)) / 50 + 2);
-      dmg = Math.floor(dmg * (0.8 + Math.random() * 0.2));
+      dmg = Math.floor(dmg * (0.8 + battleRandom() * 0.2));
       if (hasPetElement(att, el)) dmg = Math.floor(dmg * 1.5);
       var eff = getArenaEffectiveness(el, def);
       dmg = Math.floor(dmg * eff);
@@ -100,7 +100,7 @@ function createBattleContext() {
       dmg = Math.floor(dmg * getArenaPowerDamageMod(att, def, cat, el, eff));
       var isCrit = false;
       var critBlocked = !!att.preventCritNext || def.bloodline?.name === "不灭魂体";
-      if (cat !== "status" && !critBlocked && (opts.guaranteedCrit || Math.random() < (0.0625 + (att.critRateBonus || 0)))) {
+      if (cat !== "status" && !critBlocked && (opts.guaranteedCrit || battleRandom() < (0.0625 + (att.critRateBonus || 0)))) {
         dmg = Math.floor(dmg * 1.5); isCrit = true;
       }
       if (att.preventCritNext) att.preventCritNext = false;

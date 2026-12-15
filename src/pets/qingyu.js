@@ -11,11 +11,11 @@ const QINGYU_SKILLS = [
       var q = bd.qfzn || 0, inQ = bd.mode === "清念";
       if (q < 3 || !inQ) {
         u.immuneBackhand = true;
-        ctx.addTurnEffect(u, "清翎护盾", 2, function(p) {
+        ctx.addTurnEffect(u, "清翎护盾", 2, bindBattleEffect(function(ctx, p) {
           var cap = p.maxHp + (p.maxHpBonus || 0);
           var sh = Math.floor(200 + 0.4 * (cap - p.hp));
           ctx.addShield(p, sh, "清翎覆尘");
-        }, null);
+        }, ctx), null);
         ctx.msg("发动当回合免疫对手后手伤害。");
         ctx.msg(gameState.banEffects?.shield
           ? "后续护盾受微灵封体封锁，不能获得护盾。"
@@ -102,17 +102,17 @@ const QINGYU_SKILLS = [
       } else if (q >= 1) {
         endSkillContinuation(u, "sk_qy_2");
         u.lightWindThroughTurn = gameState.turnCount + 2;
-        const drain = owner => {
+        const drain = (owner, ctx) => {
           const opponent = gameState.playerActive === owner ? gameState.aiActive : gameState.playerActive;
           if (!opponent || opponent.isFainted() || hasPetElement(opponent, "flying")) return;
           const amount = 50 + Math.floor(0.2 * Math.abs(owner.getStat("spd") - opponent.getStat("spd")));
           ctx.doFixedDamage(opponent, amount, owner);
           ctx.doHeal(owner, amount);
         };
-        drain(u);
-        startSkillContinuation(u, "sk_qy_2", 3, () => drain(u), () => {
-          u.lightWindThroughTurn = -1;
-        });
+        drain(u, ctx);
+        startSkillContinuation(u, "sk_qy_2", 3, bindBattleEffect(drain, u, ctx), bindBattleEffect(owner => {
+          owner.lightWindThroughTurn = -1;
+        }, u));
         ctx.msg("清风之念为 1–2 层。接下来两回合使用其他技能时，可带出轻风散魂当回合的效果。");
       }
     } },
@@ -194,7 +194,7 @@ const QINGYU_SKILLS = [
         ctx.detail("尝试让对方累计使用超过 6 次的技能各失去 " + cut + " PP。");
       }
       u.spdMod = (u.spdMod || 1) * 0.7;
-      ctx.addTurnEffect(u, "残风减速", 99, null, function(p){ p.spdMod = (p.spdMod || 1) / 0.7; });
+      ctx.addTurnEffect(u, "残风减速", 99, null, bindBattleEffect(p => { p.spdMod = (p.spdMod || 1) / 0.7; }));
       var cap = u.maxHp + (u.maxHpBonus || 0);
       var sh = Math.floor((20 + 0.8 * spdDiff) * (1 + (1 - u.hp / cap) * 2.5));
       ctx.addShield(u, sh);
@@ -342,7 +342,7 @@ const QINGYU_PET = { id: "pet_qy", name: "清羽", element: "flying", secondaryE
           }
           // (2) 3回合速度-25%
           pet.spdMod = (pet.spdMod || 1) * 0.75;
-          ctx.addTurnEffect(pet, "清念翼速", 3, null, function(p){ p.spdMod = (p.spdMod || 1) / 0.75; });
+          ctx.addTurnEffect(pet, "清念翼速", 3, null, bindBattleEffect(p => { p.spdMod = (p.spdMod || 1) / 0.75; }));
           // 30%减伤4回合；清翎覆尘PP=0时可叠加（最多60%）
           var ql = pet.skills.find(function(s){ return s.id === "sk_qy_1"; });
           var canStack = ql && ql.pp === 0;
@@ -350,7 +350,7 @@ const QINGYU_PET = { id: "pet_qy", name: "清羽", element: "flying", secondaryE
           if (ctx.setDamageReduction(pet, reduction, 4)) {
             ctx.msg("【清念】速度-25%（3回合），减伤" + reduction + "%（4回合）" + (canStack?"（可叠加）":"") + "！");
           } else ctx.msg("【清念】速度-25%（3回合）！");
-          ctx.addTurnEffect(pet, "清念翼愈", 4, owner => {
+          ctx.addTurnEffect(pet, "清念翼愈", 4, bindBattleEffect((ctx, owner) => {
             const target = getActiveOpponent(owner);
             const cap = owner.maxHp + (owner.maxHpBonus || 0);
             const lost = cap - owner.hp +
@@ -358,7 +358,7 @@ const QINGYU_PET = { id: "pet_qy", name: "清羽", element: "flying", secondaryE
             const source = { source: battlePetName(owner) + "·清念翼愈" };
             ctx.doHeal(owner, Math.ceil(cap * 0.1), source);
             if (target && !target.isFainted() && lost > 0) ctx.doHeal(target, Math.ceil(lost * 0.2), source);
-          });
+          }, ctx));
         }
         // 冰系技能触发血脉效果（仅残脉态）
         if (element === "ice" && bd.mode === "残脉") {

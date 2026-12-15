@@ -5,6 +5,37 @@
 const STAGE_LABELS = Object.freeze({ atk: "物攻", def: "物防", spatk: "魔攻", spdef: "魔防", spd: "速度", accuracy: "命中", evasion: "闪避" });
 const STAGE_FIELDS = Object.keys(STAGE_LABELS).map(function(stat) { return stat + "Stage"; });
 
+// 延迟执行的效果显式绑定可变依赖，使推演分支能重新绑定到自己的对象。
+const battleBindings = new WeakMap();
+function bindBattleEffect(callback, ...dependencies) {
+  const bound = (...args) => callback(...dependencies, ...args);
+  battleBindings.set(bound, { callback, dependencies });
+  return bound;
+}
+
+function battleRandom() {
+  return gameState.simulationRandom ? gameState.simulationRandom() : Math.random();
+}
+
+function defineReactiveStage(pet, key, value) {
+  Object.defineProperty(pet, key, {
+    enumerable: true,
+    get: () => value,
+    set: next => {
+      const before = value;
+      value = next;
+      const fell = before !== 0 && (Math.sign(before) !== Math.sign(next) || Math.abs(next) < Math.abs(before));
+      if (!fell || !(pet.futiThrough >= gameState.turnCount)) return;
+      const opponent = pet === gameState.playerActive ? gameState.aiActive : pet === gameState.aiActive ? gameState.playerActive : null;
+      if (opponent && !opponent.isFainted()) {
+        const lost = Math.abs(before - next);
+        createBattleContext().doFixedDamage(opponent, lost * 80, pet);
+        addMessage("【覆体魂衣】强化消失" + lost + "级！");
+      }
+    }
+  });
+}
+
 class BattlePet {
   constructor(petData) {
     this.id = petData.id; this.name = petData.name; this.element = petData.element;
@@ -16,23 +47,7 @@ class BattlePet {
     this.spatk = s.spatk; this.spdef = s.spdef; this.spd = s.spd;
     for (const key of STAGE_FIELDS) {
       if (petData.bloodline?.name !== "不灭魂体") { this[key] = 0; continue; }
-      let value = 0;
-      Object.defineProperty(this, key, {
-        enumerable: true,
-        get: () => value,
-        set: next => {
-          const before = value;
-          value = next;
-          const fell = before !== 0 && (Math.sign(before) !== Math.sign(next) || Math.abs(next) < Math.abs(before));
-          if (!fell || !(this.futiThrough >= gameState.turnCount)) return;
-          const opponent = this === gameState.playerActive ? gameState.aiActive : this === gameState.aiActive ? gameState.playerActive : null;
-          if (opponent && !opponent.isFainted()) {
-            const lost = Math.abs(before - next);
-            createBattleContext().doFixedDamage(opponent, lost * 80, this);
-            addMessage("【覆体魂衣】强化消失" + lost + "级！");
-          }
-        }
-      });
+      defineReactiveStage(this, key, 0);
     }
     this.status = null; this.statusTurns = 0;
     this.poisoned = false;
@@ -99,7 +114,7 @@ class BattlePet {
       var creationSkill = this.skills.find(skill => skill.id === "sk_cszn");
       if (creationSkill) {
         grantStatusImmunity(this, "创世之能", Infinity, { statuses: ["freeze", "sleep", "fear", "bind"] });
-        grantStatusImmunity(this, "创世之能（0 PP）", Infinity, { active: () => creationSkill.pp === 0 });
+        grantStatusImmunity(this, "创世之能（0 PP）", Infinity, { active: bindBattleEffect(skill => skill.pp === 0, creationSkill) });
       }
     }
   }
@@ -122,7 +137,7 @@ class BattlePet {
     if (this.status !== "paralyze") return true;
     var turn = gameState.turnCount || 0;
     if (this.__canActTurn === turn && this.__canActValue !== undefined) return this.__canActValue;
-    var v = Math.random() >= 0.25;
+    var v = battleRandom() >= 0.25;
     this.__canActTurn = turn; this.__canActValue = v;
     return v;
   }
@@ -299,6 +314,7 @@ function battlePetName(pet) {
 }
 
 function addMessage(msg, type, side, turn = gameState.turnCount || 0) {
+  if (gameState.simulationRandom) return;
   var text = String(msg);
   gameState.messages.push({
     text: text,

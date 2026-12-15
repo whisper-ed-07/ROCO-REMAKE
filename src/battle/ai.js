@@ -294,6 +294,12 @@ function littleRocoMatchup(user, target, predictions) {
 }
 
 function chooseLittleRocoAction(user, target) {
+  const baseline = estimateLittleRocoAction(user, target);
+  if (!baseline || !canSimulateBattle()) return baseline;
+  return planLittleRocoAction(user, target, baseline);
+}
+
+function estimateLittleRocoAction(user, target) {
   if (hasActionBlockingStatus(user)) return null;
   const predictions = littleRocoPredictions(target);
   const stay = littleRocoMatchup(user, target, predictions);

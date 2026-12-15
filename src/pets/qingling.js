@@ -21,7 +21,7 @@ const QINGLING_SKILLS = [
       ctx.grantStatusImmunity(u, "微灵封体", Infinity, { stats: true });
       u.powerDamageImmuneThroughTurn = gameState.turnCount + 1;
       ctx.msg("永久免疫异常与负面强化，威力伤害免疫持续至下回合结束！");
-      ctx.addTurnEffect(u, "微灵封体印", 6, function(owner) {
+      ctx.addTurnEffect(u, "微灵封体印", 6, bindBattleEffect(function(ctx, owner) {
         var lost = Math.max(0, owner.maxHp + (owner.maxHpBonus || 0) - owner.hp);
         var add = Math.min(15, Math.ceil(5 + lost / 50));
         for (const pet of [ctx.playerActive, ctx.aiActive]) {
@@ -30,7 +30,7 @@ const QINGLING_SKILLS = [
           pet.bloodlineData.microLing = (pet.bloodlineData.microLing || 0) + add;
           ctx.msg("【微灵封体】" + pet.name + " 获得 " + add + " 点微灵印记。");
         }
-      });
+      }, ctx));
     }
   },
   { id: "sk_ql_2", name: "万念俱灰", element: "ghost", power: 150, pp: 6, maxPp: 6, accuracy: 100, category: "physical", priority: 11, immuneToPP: true, ppRecoverySource: "sk_ql_1",
@@ -75,7 +75,7 @@ const QINGLING_SKILLS = [
     onUse: function(u, t, ctx) {
       var isFirst = (gameState.pendingFirstMove === (gameState.playerActive === u ? "player" : "ai"));
       var currentOpp = function(p){ return gameState.playerActive === p ? gameState.aiActive : gameState.playerActive; };
-      var perTurn = function(owner) {
+      var perTurn = function(owner, ctx) {
         owner.bloodlineData = owner.bloodlineData || {};
         owner.bloodlineData.microLing = (owner.bloodlineData.microLing || 0) + 10;
         ctx.addShield(owner, 100);
@@ -83,25 +83,25 @@ const QINGLING_SKILLS = [
         if (firstZero) ctx.doHeal(owner, 100);
         ctx.msg("获得 10 点微灵印记。");
       };
-      var strike = function(owner, guaranteedCrit = false) {
+      var strike = function(owner, ctx, guaranteedCrit = false) {
         var opp = currentOpp(owner);
         if (!opp || opp.isFainted()) return;
         const power = Math.min(150, Math.floor(70 + getWannenPower(owner) * 0.2));
         var r = ctx.doDamage(owner, opp, power, "special", "ghost", { guaranteedCrit });
         ctx.detail("封灵千噬计算伤害 " + r.damage + " 点。" + (r.isCrit ? "命中要害！" : ""));
-        perTurn(owner);
+        perTurn(owner, ctx);
       };
       endSkillContinuation(u, "sk_ql_3");
       ctx.grantStatusImmunity(u, "封灵千噬", 3, { statuses: ABNORMAL_WITHOUT_BIND });
       const removeExtraCost = ctx.setPPCostEffect(t, "封灵千噬", 3, { extra: 1, followOpponent: true });
-      strike(u, isFirst);
+      strike(u, ctx, isFirst);
       u.immuneBackhandEffects = true;
       const slot = getRoundSkillSlot(t);
       if (slot >= 0) ctx.deletePP(t, slot, 1);
       ctx.markQinglingSeal(t);
       ctx.msg("首回合：免疫对方后手，给予封灵印记（换下失效）！");
-      startSkillContinuation(u, "sk_ql_3", 3, function(stage, opp) {
-        strike(u);
+      startSkillContinuation(u, "sk_ql_3", 3, bindBattleEffect(function(u, ctx, stage, opp) {
+        strike(u, ctx);
         if (stage === 2) {
           var extra = Math.floor((opp.lastTurnOutput || 0) * 0.6);
           if (extra > 0 && !opp.isFainted()) {
@@ -118,17 +118,17 @@ const QINGLING_SKILLS = [
             var opp2 = currentOpp(u);
             var pool = opp2 ? opp2.skills.filter(function(s){ return s.pp > 0 && !s.immuneToPP && !s.ppLocked; }) : [];
             if (pool.length) {
-              var victim = pool[Math.floor(Math.random() * pool.length)];
+              var victim = pool[Math.floor(battleRandom() * pool.length)];
               ctx.deletePP(opp2, opp2.skills.indexOf(victim), victim.pp);
             }
             setSkillPP(u, txw, 0, "联动清空 PP", "封灵千噬·末回合");
             ctx.msg("太虚灵威的 PP 已清空。");
           } else { ctx.msg("太虚灵威的 PP 未满，未触发联动。"); }
         }
-      }, () => {
+      }, u, ctx), bindBattleEffect((u, ctx, removeExtraCost) => {
         ctx.revokeStatusImmunity(u, "封灵千噬");
         removeExtraCost?.();
-      });
+      }, u, ctx, removeExtraCost));
     }
   },
   { id: "sk_ql_4", name: "太虚灵威", element: "ghost", power: 0, pp: 8, maxPp: 8, accuracy: 100, category: "status", priority: 9, semiSure: true, ppLocked: true,

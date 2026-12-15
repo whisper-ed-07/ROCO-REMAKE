@@ -21,6 +21,8 @@ function setup(playerIds, opponentIds, seed = 104) {
 for (const mode of ['solo', 'developer']) {
   test('种子 104：清念开场及翼愈倒置，已选动作取消 · ' + mode, () => {
     const { api, sandbox, state, log } = setup(['pet_qy'], ['pet_qingling']);
+    // 固定复现原战报的选招策略，避免新版 AI 主动避开治疗倒置。
+    state.opponentAIId = 'little-roco-v0-preview';
     if (mode === 'developer') {
       state.battleMode = mode;
       sandbox.chooseOpponentSkill = sandbox.chooseSoloSkill;
