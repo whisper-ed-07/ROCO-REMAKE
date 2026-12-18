@@ -24,7 +24,7 @@ function renderDomeHub(app) {
   app.innerHTML = '<main class="screen active dome-hub">' +
     '<header class="dome-hub-top">' +
       '<div class="lobby-brand">' + logoMarkSvg('Hub') + '<span class="menu-brand-mini">ROCO REMAKE</span></div>' +
-      '<div class="dome-hub-meta"><span class="lobby-version">V0.0.1-Beta</span>' +
+      '<div class="dome-hub-meta"><span class="lobby-version">V0.0.1 Omega</span>' +
         '<button class="lobby-settings" id="lobby-settings" type="button">设置</button></div>' +
     '</header>' +
     '<section class="dome-hub-stage" aria-label="观星台入口">' +

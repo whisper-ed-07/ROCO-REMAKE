@@ -151,13 +151,16 @@ switch (process.argv[2]) {
     }
     break;
   }
-  case '--standalone':
+  case '--standalone': {
+    const license = fs.readFileSync(path.join(root, 'LICENSE'), 'utf8').replaceAll('\r\n', '\n');
+    const notice = 'MIT 许可仅适用于程序代码。原创宠物与技能设定及原文由作者保留版权。字体按 SIL OFL 1.1 分发。';
     writeIfChanged(path.join(root, 'dist', entryName), renderPage(
       ['<style>\n' + styles.join('') + '</style>']
         .concat(skins.map(({ attrs, css }) => '<style' + attrs + '>\n' + css + '\n</style>')).join('\n'),
-      '<script>\n' + petText + scripts.join('\n') + '</script>'
+      '<!-- ' + notice + '\n' + license + '\n-->\n<script>\n' + petText + scripts.join('\n') + '</script>'
     ));
     break;
+  }
   case undefined:
     for (const [file, contents] of artifacts) writeIfChanged(file, contents);
     break;
